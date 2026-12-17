@@ -4,11 +4,25 @@ const INVENTORY_ID = process.env.SHEET_INVENTORY_ID || '1ZF6EvksqQrW70tYjELziup4
 const ABSEN_ID = process.env.SHEET_ABSEN_ID || '1bWz0yzrkhMUC3w5t7zR7gCUYByrtavYT0fqdJ5VNpFA';
 const JADWAL_ID = process.env.SHEET_JADWAL_ID || '1QO5SvKgEL6bPlU9Z1hipdtyzy0U1Q1FGy9SQjGuZDWk';
 
+function normalizePrivateKey(raw) {
+  let key = String(raw || '').trim();
+  // Hapus tanda kutip luar jika ter-copy ikut JSON
+  if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
+    key = key.slice(1, -1);
+  }
+  // Ubah \\n atau \n literal menjadi baris baru asli
+  key = key.replace(/\\\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').trim();
+  return key;
+}
+
 function getSheetsClient() {
-  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
-  const key = (process.env.GOOGLE_PRIVATE_KEY || '').replace(/\\n/g, '\n');
+  const email = String(process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || '').trim().replace(/^["']|["']$/g, '');
+  const key = normalizePrivateKey(process.env.GOOGLE_PRIVATE_KEY);
   if (!email || !key) {
-    throw new Error('Environment variable GOOGLE_SERVICE_ACCOUNT_EMAIL / GOOGLE_PRIVATE_KEY belum diisi di Vercel.');
+    throw new Error('GOOGLE_SERVICE_ACCOUNT_EMAIL atau GOOGLE_PRIVATE_KEY belum diisi di Vercel.');
+  }
+  if (!key.includes('BEGIN PRIVATE KEY')) {
+    throw new Error('Format GOOGLE_PRIVATE_KEY tidak valid (pastikan mulai dari -----BEGIN PRIVATE KEY-----).');
   }
   const auth = new google.auth.JWT(email, null, key, ['https://www.googleapis.com/auth/spreadsheets']);
   return google.sheets({ version: 'v4', auth });
@@ -81,7 +95,6 @@ export default async function handler(req, res) {
       if (!col || isNaN(dayNum) || dayNum < 1 || dayNum > 31) {
         return res.status(400).json({ ok: false, error: 'Parameter absen tidak valid' });
       }
-      // Baris 1 Desember di tab Nico/Rere/Akbar = baris 6 (5 + dayNum)
       const tab = ['Nico', 'Rere', 'Akbar'].find(t => t.toLowerCase() === String(petugas).toLowerCase());
       if (!tab) return res.status(400).json({ ok: false, error: 'Tab petugas tidak ditemukan' });
 

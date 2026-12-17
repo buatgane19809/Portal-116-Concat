@@ -313,7 +313,7 @@
         return {
           currentUser: null,
           activeTab: 'dashboard',
-          invSubTab: 'stock', // stock | masuk | keluar | order | opname
+          invSubTab: 'keluar', // keluar | masuk | stock | order | opname
           invFilter: 'ALL', // ALL | POKOK | PENDUKUNG | RESTOCK
           invSearch: '',
           absenSubTab: 'clock', // clock | izin | libur | riwayat
@@ -543,8 +543,20 @@
                 found.stok = stokVal;
                 updated++;
               }
-              if (statusRestock === 'Nonaktif') found.aktif = false;
+              if (statusRestock.toLowerCase() === 'nonaktif') found.aktif = false;
               else if (statusRestock) found.aktif = true;
+            } else {
+              const satuan = String(row[2] || '').trim();
+              state.inventory.push({
+                no: state.inventory.length + 1,
+                nama,
+                jenis: 'POKOK',
+                satuan,
+                stok: Number.isNaN(stokVal) ? 0 : stokVal,
+                min: 1,
+                aktif: statusRestock.toLowerCase() !== 'nonaktif'
+              });
+              updated++;
             }
           });
           if (updated > 0) {
@@ -1195,9 +1207,9 @@
       function renderInventory() {
         const u = getCurrentUserObj();
         const tabs = [
-          { id: 'stock', label: 'Stock Sistem' },
+          { id: 'keluar', label: 'Barang Keluar' },
           { id: 'masuk', label: 'Barang Masuk' },
-          { id: 'keluar', label: 'Barang Keluar' }
+          { id: 'stock', label: 'Stock Sistem' }
         ];
         if (isAdmin()) {
           tabs.push({ id: 'order', label: 'Order Gudang (Admin)' });
@@ -1210,6 +1222,7 @@
         let body = '';
         if (activeSub === 'stock') {
           const filtered = state.inventory.filter(item => {
+            if (!item.aktif) return false;
             const st = getStockStatus(item);
             if (state.invFilter === 'POKOK' && item.jenis !== 'POKOK') return false;
             if (state.invFilter === 'PENDUKUNG' && item.jenis !== 'PENDUKUNG') return false;
@@ -1420,7 +1433,7 @@
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-lineWarm/70">
-                    ${activeItems.slice(0, 18).map(item => {
+                    ${activeItems.map(item => {
                       const val = state.soDraft[item.nama];
                       const hasVal = val !== undefined && val !== '';
                       const numFisik = hasVal ? Number(val) : null;
@@ -1447,7 +1460,7 @@
                   </tbody>
                 </table>
               </div>
-              <div class="text-[11px] text-mocha mt-3">Menampilkan 18 bahan aktif utama pada preview; seluruh 42+ item aktif ikut tersinkron pada versi produksi Vercel.</div>
+              <div class="text-[11px] text-mocha mt-3">Menampilkan seluruh ${activeItems.length} bahan aktif sesuai data Google Sheet.</div>
             </div>
           `;
         }

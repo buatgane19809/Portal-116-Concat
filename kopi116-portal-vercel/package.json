@@ -1,0 +1,12 @@
+{
+  "name": "kopi116-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portal Operasional Kopi 116 Condongcatur (Inventory, Absen GPS, Jadwal Pekanan) terintegrasi Google Sheets di Vercel",
+  "scripts": {
+    "build": "echo Static build ready"
+  },
+  "dependencies": {
+    "googleapis": "^144.0.0"
+  }
+}

@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Kopi 116 Condongcatur</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#F7F1E8',
+            paper: '#FFFDF9',
+            sage: '#DCE7E0',
+            sageDark: '#4D6B5D',
+            peach: '#FCE4D3',
+            peachDeep: '#F2C6A7',
+            espresso: '#1E1B18',
+            mocha: '#6E6459',
+            lineWarm: '#E7DDD0',
+            sesi1: '#0F766E',
+            sesi1Light: '#CCFBF1',
+            sesi2: '#EA580C',
+            sesi2Light: '#FFEDD5'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+          },
+          boxShadow: {
+            soft: '0 10px 26px -14px rgba(30,27,24,0.14), 0 1px 2px rgba(30,27,24,0.04)',
+            tactile: '0 6px 16px -8px rgba(30,27,24,0.12), inset 0 1px 0 rgba(255,255,255,0.85)',
+            darkCard: '0 14px 30px -12px rgba(20,17,15,0.45)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: #F7F1E8;
+      color: #1E1B18;
+      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.7; }
+    }
+    .live-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.25s ease-out both; }
+    .tactile-btn {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .tactile-btn:active { transform: scale(0.97); }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #1E1B18;
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-cream text-espresso min-h-screen antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full px-3 sm:px-0"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-xs"></div>
+
+  <!-- App Root -->
+  <div id="app" class="min-h-screen"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. KONFIGURASI & DATA GROUNDED KOPI 116 CONDONGCATUR
+      // =========================================================
+      const CONFIG = {
+        storeName: 'Kopi 116 Condongcatur',
+        outletShort: '116 Brew Condongcatur',
+        address: 'Jl. Candi Gebang No.234, Dero, Condongcatur, Depok, Sleman, DIY',
+        phone: '089618822992',
+        supplierName: 'gudang pusat 116',
+        supplierWA: '6281234567890',
+        outletCoords: { lat: -7.7524, lng: 110.4092 },
+        maxRadiusM: 120,
+        sheets: {
+          inventoryId: '1ZF6EvksqQrW70tYjELziup4ljiyISrSq1QHpcByYACQ',
+          absenId: '1bWz0yzrkhMUC3w5t7zR7gCUYByrtavYT0fqdJ5VNpFA',
+          jadwalId: '1QO5SvKgEL6bPlU9Z1hipdtyzy0U1Q1FGy9SQjGuZDWk'
+        }
+      };
+
+      const USERS = [
+        { id: 'nico', nama: 'Nico', role: 'staff', status: 'Full Time', targetJam: 8, jatahLibur: 1, pin: '1111', warna: '#0F766E', bg: '#E6F4F1', catatan: 'Barista Full-time' },
+        { id: 'rere', nama: 'Rere', role: 'staff', status: 'Part Time', targetJam: 6, jatahLibur: 1, pin: '1234', warna: '#C2410C', bg: '#FDECE4', catatan: 'Barista Part-time' },
+        { id: 'akbar', nama: 'Akbar', role: 'staff', status: 'Part Time', targetJam: 6, jatahLibur: 1, pin: '3333', warna: '#4F46E5', bg: '#EEF2FF', catatan: 'Jadwal kampus, sering split shift' },
+        { id: 'sadam', nama: 'Sadam', role: 'admin', status: 'Owner / Admin', targetJam: 8, jatahLibur: 1, pin: '9999', warna: '#1E1B18', bg: '#EAE5DF', catatan: 'Akses penuh & kunci jadwal' }
+      ];
+
+      const QUOTES = [
+        { text: 'Secangkir kopi yang jujur selalu dimulai dari meja bar yang rapi dan hati yang tenang.', author: 'Catatan Bar 116' },
+        { text: 'Konsistensi rasa kecil hari ini membangun kepercayaan pelanggan untuk jangka panjang.', author: 'Kopi 116 Brew' },
+        { text: 'Pelanggan mungkin lupa promo kemarin, tapi mereka selalu ingat senyum saat disapa pagi.', author: 'Kopi 116 Brew' },
+        { text: 'Cek stok lebih awal itu jauh lebih santai daripada panik saat jam ramai tiba.', author: 'SOP Gudang 116' },
+        { text: 'Kerja tim bukan soal siapa paling cepat, tapi siapa yang saling menutup celah saat rush hour.', author: 'Catatan Bar 116' },
+        { text: 'Satu takaran presisi hari ini menjaga kualitas puluhan cangkir yang keluar dari mesin.', author: 'Kopi 116 Brew' },
+        { text: 'Tarik napas sebentar, rapikan pikiran, lalu mulai shift dengan ritme terbaikmu.', author: 'Semangat Harian' }
+      ];
+
+      // Data asli Master Bahan & Stok (Stock Opname Kopi 116 Condongcatur - Baru, 17 Des 2026)
+      const INITIAL_INVENTORY = [
+        { no: 1, nama: 'Beans Houseblend', jenis: 'POKOK', satuan: '1 kg/pouch', stok: 4, min: 7, aktif: true },
+        { no: 2, nama: 'Beans Arabica', jenis: 'POKOK', satuan: '1 kg/pouch', stok: 0, min: 2, aktif: false },
+        { no: 3, nama: 'UHT Indomilk', jenis: 'POKOK', satuan: 'kotak', stok: 12, min: 5, aktif: true },
+        { no: 4, nama: 'UHT Diamond', jenis: 'POKOK', satuan: 'kotak', stok: 6, min: 15, aktif: true },
+        { no: 5, nama: 'SKM', jenis: 'POKOK', satuan: 'kaleng', stok: 35, min: 10, aktif: true },
+        { no: 6, nama: 'Kremer', jenis: 'POKOK', satuan: '500gr', stok: 5, min: 7, aktif: true },
+        { no: 7, nama: 'Cinamon bubuk', jenis: 'POKOK', satuan: '35gr/botol', stok: 5, min: 1, aktif: true },
+        { no: 8, nama: 'Cup 14oz 50pcs', jenis: 'PENDUKUNG', satuan: '50pcs/bag', stok: 18, min: 9, aktif: true },
+        { no: 9, nama: 'Cup Gratis 50pcs', jenis: 'PENDUKUNG', satuan: '50pcs/bag', stok: 2, min: 1, aktif: true },
+        { no: 10, nama: 'Cup Paper (panas) 50pcs', jenis: 'PENDUKUNG', satuan: '50pcs/bag', stok: 2, min: 1, aktif: true },
+        { no: 11, nama: 'Tutup Cup', jenis: 'PENDUKUNG', satuan: 'pcs', stok: 2, min: 1, aktif: true },
+        { no: 12, nama: 'Kantong isi 1', jenis: 'PENDUKUNG', satuan: '1 plastik', stok: 14, min: 15, aktif: true },
+        { no: 13, nama: 'Kantong isi 2', jenis: 'PENDUKUNG', satuan: '1 plastik', stok: 40, min: 15, aktif: true },
+        { no: 14, nama: 'Trash Bag M (60x80)', jenis: 'PENDUKUNG', satuan: '1 plastik', stok: 0, min: 5, aktif: false },
+        { no: 15, nama: 'Sedotan 250pcs', jenis: 'PENDUKUNG', satuan: '250pcs/bag', stok: 30, min: 1, aktif: true },
+        { no: 16, nama: 'Kresek sedang', jenis: 'PENDUKUNG', satuan: '1 plastik', stok: 4, min: 3, aktif: true },
+        { no: 17, nama: 'Makaroni Pedas Manis', jenis: 'POKOK', satuan: 'pcs', stok: 21, min: 5, aktif: true },
+        { no: 18, nama: 'Oreo', jenis: 'POKOK', satuan: '1kg/pouch', stok: 1, min: 2, aktif: true },
+        { no: 19, nama: 'Plastik Cup Siler 1000', jenis: 'PENDUKUNG', satuan: 'roll', stok: 0, min: 1, aktif: false },
+        { no: 20, nama: 'Plastik Cup Siler 1200', jenis: 'PENDUKUNG', satuan: 'roll', stok: 0, min: 1, aktif: false },
+        { no: 21, nama: 'Plastik Cup Siler 2000', jenis: 'PENDUKUNG', satuan: 'roll', stok: 1, min: 2, aktif: true },
+        { no: 22, nama: 'Plastik sampah L 80x100 Pack', jenis: 'PENDUKUNG', satuan: '1 pak', stok: 2, min: 1, aktif: true },
+        { no: 23, nama: 'Plastik Sampah XL 90x120 Pack', jenis: 'PENDUKUNG', satuan: '1 pak', stok: 0, min: 2, aktif: false },
+        { no: 24, nama: 'Plastik Tik', jenis: 'PENDUKUNG', satuan: '100pcs/plastik', stok: 0, min: 2, aktif: false },
+        { no: 25, nama: 'Pouder Chocolate 1kg', jenis: 'POKOK', satuan: '1 kg/pouch', stok: 1, min: 2, aktif: true },
+        { no: 26, nama: 'Pouder Lechea 800gr', jenis: 'POKOK', satuan: '800 gr/pouch', stok: 1, min: 2, aktif: true },
+        { no: 27, nama: 'Pouder Matcha 1 kg', jenis: 'POKOK', satuan: '1 kg/pouch', stok: 1, min: 2, aktif: true },
+        { no: 28, nama: 'Pouder Redvelvet 1kg', jenis: 'POKOK', satuan: '1 kg/pouch', stok: 0, min: 2, aktif: true },
+        { no: 29, nama: 'Sedotan Panas', jenis: 'PENDUKUNG', satuan: '50 pcs/pouch', stok: 2, min: 1, aktif: true },
+        { no: 30, nama: 'Selai Stawberry', jenis: 'POKOK', satuan: '2,3kg/botol', stok: 1, min: 2, aktif: true },
+        { no: 31, nama: 'Sirup Aren Tiger', jenis: 'POKOK', satuan: 'botol', stok: 0, min: 3, aktif: true },
+        { no: 32, nama: 'Sirup Aren Verlin', jenis: 'POKOK', satuan: 'botol', stok: 1, min: 3, aktif: true },
+        { no: 33, nama: 'Sirup Butterscoth', jenis: 'POKOK', satuan: 'botol', stok: 0, min: 2, aktif: true },
+        { no: 34, nama: 'Sirup Caramel', jenis: 'POKOK', satuan: 'botol', stok: 3, min: 2, aktif: true },
+        { no: 35, nama: 'Sirup Vanilla', jenis: 'POKOK', satuan: 'botol', stok: 2, min: 3, aktif: true },
+        { no: 36, nama: 'Tisuu', jenis: 'PENDUKUNG', satuan: '1 bag', stok: 5, min: 4, aktif: true },
+        { no: 37, nama: 'Trash Bag Kopi', jenis: 'PENDUKUNG', satuan: '1 pcs', stok: 1, min: 3, aktif: true },
+        { no: 38, nama: 'Kresek Putih doff Besar 30x60', jenis: 'PENDUKUNG', satuan: '1 plastik', stok: 2, min: 3, aktif: true },
+        { no: 39, nama: 'Sanmol', jenis: 'PENDUKUNG', satuan: 'pcs', stok: 5, min: 2, aktif: true },
+        { no: 40, nama: 'Imboost Original Tablet', jenis: 'PENDUKUNG', satuan: 'botol', stok: 1, min: 2, aktif: true },
+        { no: 41, nama: 'Kertas Stiker Label', jenis: 'PENDUKUNG', satuan: 'roll', stok: 1, min: 2, aktif: true },
+        { no: 42, nama: 'Tutup Cup Paper (panas)', jenis: 'PENDUKUNG', satuan: 'pcs', stok: 2, min: 1, aktif: true }
+      ];
+
+      // Riwayat Mutasi awal (dari sheet Barang_Keluar 17 Des 2026)
+      const INITIAL_MUTASI = [
+        { id: 'MK-1', tipe: 'keluar', tanggal: '2026-12-17', nama: 'Cup 14oz 50pcs', satuan: '50pcs/bag', qty: 1, pic: 'Akbar', keterangan: 'Pemakaian shift' },
+        { id: 'MK-2', tipe: 'keluar', tanggal: '2026-12-17', nama: 'Sedotan 250pcs', satuan: '250pcs/bag', qty: 1, pic: 'Akbar', keterangan: 'Pemakaian shift' }
+      ];
+
+      // Riwayat Order Gudang awal (dari sheet Order_Gudang)
+      const INITIAL_ORDERS = [
+        { id: 'ORD-10', tanggal: '2026-12-11', nama: 'Sanmol', satuan: 'pcs', qty: 5, pic: 'Sadam', diterima: 5, status: 'Selesai', ket: '' },
+        { id: 'ORD-11', tanggal: '2026-12-11', nama: 'Imboost Original Tablet', satuan: 'botol', qty: 1, pic: 'Sadam', diterima: 1, status: 'Selesai', ket: '' },
+        { id: 'ORD-12', tanggal: '2026-12-11', nama: 'Pouder Matcha 1 kg', satuan: '1 kg/pouch', qty: 1, pic: 'Sadam', diterima: 1, status: 'Selesai', ket: '' },
+        { id: 'ORD-13', tanggal: '2026-12-11', nama: 'Selai Stawberry', satuan: '2,3kg/botol', qty: 1, pic: 'Sadam', diterima: 0, status: 'Menunggu Kiriman', ket: 'CANCEL' }
+      ];
+
+      // Rekap Absen Desember 2026 (real dari Absen 116 Brew Condongcatur s.d. 17 Des 2026)
+      const INITIAL_ABSEN_SUMMARY = {
+        Nico: { totalJam: 127.42, lembur: 16.18, libur: 2, izin: 0, hariKerja: 14 },
+        Rere: { totalJam: 80.47, lembur: 11.83, libur: 2, izin: 0, hariKerja: 14 },
+        Akbar: { totalJam: 97.68, lembur: 23.57, libur: 1, izin: 0, hariKerja: 15 },
+        Sadam: { totalJam: 104.0, lembur: 0, libur: 2, izin: 0, hariKerja: 13 }
+      };
+
+      const INITIAL_ABSEN_LOG = [
+        { id: 'a1', tanggal: '2026-12-16', petugas: 'Nico', m1: '06:30', k1: '15:59', m2: '16:00', k2: '18:00', totalJam: 11.48, gps: '-7.7524, 110.4092', status: 'Hadir' },
+        { id: 'a2', tanggal: '2026-12-16', petugas: 'Rere', m1: '10:45', k1: '18:08', m2: '', k2: '', totalJam: 7.38, gps: '-7.7524, 110.4092', status: 'Hadir' },
+        { id: 'a3', tanggal: '2026-12-16', petugas: 'Akbar', m1: '16:56', k1: '23:29', m2: '', k2: '', totalJam: 6.55, gps: '-7.7525, 110.4091', status: 'Hadir' },
+        { id: 'a4', tanggal: '2026-12-17', petugas: 'Rere', m1: '15:22', k1: '', m2: '', k2: '', totalJam: 0, gps: '-7.7524, 110.4092', status: 'Sedang Bekerja (S1)' },
+        { id: 'a5', tanggal: '2026-12-17', petugas: 'Akbar', m1: '15:22', k1: '', m2: '', k2: '', totalJam: 0, gps: '-7.7524, 110.4093', status: 'Sedang Bekerja (S1)' }
+      ];
+
+      // Jadwal Pekanan Real dari Jadwal Shift Kopi 116 Condongcatur
+      const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+      const INITIAL_SCHEDULES = {
+        '2026-12-14': {
+          locked: false,
+          rows: {
+            Nico: {
+              Senin: { tipe: 'MASUK', s1m: '09:00', s1s: '18:00', s2m: '', s2s: '' },
+              Selasa: { tipe: 'MASUK', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Rabu: { tipe: 'MASUK', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Kamis: { tipe: 'LIBUR', s1m: '', s1s: '', s2m: '', s2s: '' },
+              Jumat: { tipe: 'FLEKSIBEL', s1m: '14:00', s1s: '22:00', s2m: '', s2s: '' },
+              Sabtu: { tipe: 'MASUK', s1m: '14:00', s1s: '22:00', s2m: '', s2s: '' },
+              Minggu: { tipe: 'MASUK', s1m: '14:00', s1s: '22:00', s2m: '', s2s: '' }
+            },
+            Rere: {
+              Senin: { tipe: 'MASUK', s1m: '15:00', s1s: '22:00', s2m: '', s2s: '' },
+              Selasa: { tipe: 'MASUK', s1m: '15:00', s1s: '22:00', s2m: '', s2s: '' },
+              Rabu: { tipe: 'MASUK', s1m: '10:00', s1s: '16:00', s2m: '', s2s: '' },
+              Kamis: { tipe: 'MASUK', s1m: '15:00', s1s: '22:00', s2m: '', s2s: '' },
+              Jumat: { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' },
+              Sabtu: { tipe: 'LIBUR', s1m: '', s1s: '', s2m: '', s2s: '' },
+              Minggu: { tipe: 'MASUK', s1m: '15:00', s1s: '22:00', s2m: '', s2s: '' }
+            },
+            Akbar: {
+              Senin: { tipe: 'MASUK', s1m: '12:00', s1s: '15:00', s2m: '17:00', s2s: '22:00' },
+              Selasa: { tipe: 'MASUK', s1m: '12:00', s1s: '15:00', s2m: '17:00', s2s: '22:00' },
+              Rabu: { tipe: 'MASUK', s1m: '17:00', s1s: '22:00', s2m: '', s2s: '' },
+              Kamis: { tipe: 'MASUK', s1m: '15:00', s1s: '22:00', s2m: '', s2s: '' },
+              Jumat: { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' },
+              Sabtu: { tipe: 'MASUK', s1m: '15:00', s1s: '22:00', s2m: '', s2s: '' },
+              Minggu: { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' }
+            },
+            Sadam: {
+              Senin: { tipe: 'FLEKSIBEL', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Selasa: { tipe: 'FLEKSIBEL', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Rabu: { tipe: 'LIBUR', s1m: '', s1s: '', s2m: '', s2s: '' },
+              Kamis: { tipe: 'FLEKSIBEL', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Jumat: { tipe: 'FLEKSIBEL', s1m: '', s1s: '', s2m: '', s2s: '' },
+              Sabtu: { tipe: 'FLEKSIBEL', s1m: '', s1s: '', s2m: '', s2s: '' },
+              Minggu: { tipe: 'FLEKSIBEL', s1m: '', s1s: '', s2m: '', s2s: '' }
+            }
+          }
+        },
+        '2026-12-07': {
+          locked: true,
+          rows: {
+            Nico: {
+              Senin: { tipe: 'MASUK', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Selasa: { tipe: 'LIBUR', s1m: '', s1s: '', s2m: '', s2s: '' },
+              Rabu: { tipe: 'MASUK', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Kamis: { tipe: 'MASUK', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Jumat: { tipe: 'MASUK', s1m: '14:00', s1s: '22:00', s2m: '', s2s: '' },
+              Sabtu: { tipe: 'MASUK', s1m: '14:00', s1s: '22:00', s2m: '', s2s: '' },
+              Minggu: { tipe: 'MASUK', s1m: '14:00', s1s: '22:00', s2m: '', s2s: '' }
+            },
+            Rere: {
+              Senin: { tipe: 'MASUK', s1m: '15:00', s1s: '21:00', s2m: '', s2s: '' },
+              Selasa: { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' },
+              Rabu: { tipe: 'LIBUR', s1m: '', s1s: '', s2m: '', s2s: '' },
+              Kamis: { tipe: 'MASUK', s1m: '15:00', s1s: '21:00', s2m: '', s2s: '' },
+              Jumat: { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' },
+              Sabtu: { tipe: 'MASUK', s1m: '15:00', s1s: '21:00', s2m: '', s2s: '' },
+              Minggu: { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' }
+            },
+            Akbar: {
+              Senin: { tipe: 'LIBUR', s1m: '', s1s: '', s2m: '', s2s: '' },
+              Selasa: { tipe: 'MASUK', s1m: '12:00', s1s: '15:00', s2m: '17:00', s2s: '22:00' },
+              Rabu: { tipe: 'MASUK', s1m: '17:00', s1s: '22:00', s2m: '', s2s: '' },
+              Kamis: { tipe: 'MASUK', s1m: '15:00', s1s: '22:00', s2m: '', s2s: '' },
+              Jumat: { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' },
+              Sabtu: { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' },
+              Minggu: { tipe: 'MASUK', s1m: '15:00', s1s: '22:00', s2m: '', s2s: '' }
+            },
+            Sadam: {
+              Senin: { tipe: 'MASUK', s1m: '14:00', s1s: '22:00', s2m: '', s2s: '' },
+              Selasa: { tipe: 'FLEKSIBEL', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Rabu: { tipe: 'MASUK', s1m: '14:00', s1s: '22:00', s2m: '', s2s: '' },
+              Kamis: { tipe: 'FLEKSIBEL', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Jumat: { tipe: 'FLEKSIBEL', s1m: '14:00', s1s: '22:00', s2m: '', s2s: '' },
+              Sabtu: { tipe: 'FLEKSIBEL', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' },
+              Minggu: { tipe: 'FLEKSIBEL', s1m: '06:00', s1s: '14:00', s2m: '', s2s: '' }
+            }
+          }
+        }
+      };
+
+      // Status Running Timer per petugas (persisten selama sesi)
+      function makeDefaultTimers() {
+        const now = Date.now();
+        return {
+          Nico: { phase: 'idle', accumulatedMs: 0, runningSince: null, m1: '', k1: '', m2: '', k2: '' },
+          Rere: { phase: 's1', accumulatedMs: 0, runningSince: now - (42 * 60 * 1000), m1: '15:22', k1: '', m2: '', k2: '' },
+          Akbar: { phase: 's1', accumulatedMs: 0, runningSince: now - (42 * 60 * 1000), m1: '15:22', k1: '', m2: '', k2: '' },
+          Sadam: { phase: 'idle', accumulatedMs: 0, runningSince: null, m1: '', k1: '', m2: '', k2: '' }
+        };
+      }
+
+      // =========================================================
+      // 2. STATE & STORAGE (SAFE FOR SANDBOX)
+      // =========================================================
+      const STORAGE_KEY = 'kopi116_portal_state_v1';
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.inventory && parsed.schedules) {
+              return parsed;
+            }
+          }
+        } catch (e) {}
+        return {
+          currentUser: null,
+          activeTab: 'dashboard',
+          invSubTab: 'stock', // stock | masuk | keluar | order | opname
+          invFilter: 'ALL', // ALL | POKOK | PENDUKUNG | RESTOCK
+          invSearch: '',
+          absenSubTab: 'clock', // clock | izin | libur | riwayat
+          absenSelectedJenis: 'Jam Masuk 1',
+          absenTargetPic: 'Nico',
+          selectedWeek: '2026-12-14',
+          quoteIdx: 0,
+          inventory: INITIAL_INVENTORY,
+          mutasi: INITIAL_MUTASI,
+          orders: INITIAL_ORDERS,
+          soDraft: {},
+          soPic: 'Rere',
+          orderPic: 'Sadam',
+          absenSummary: INITIAL_ABSEN_SUMMARY,
+          absenLog: INITIAL_ABSEN_LOG,
+          izinLog: [],
+          schedules: INITIAL_SCHEDULES,
+          timers: makeDefaultTimers()
+        };
+      }
+
+      let state = loadState();
+      let selectedLoginUser = null;
+      let pinBuffer = '';
+      let gpsState = {
+        status: 'watching',
+        lat: CONFIG.outletCoords.lat,
+        lng: CONFIG.outletCoords.lng,
+        accuracy: 14,
+        distanceM: 12,
+        simulated: true,
+        updatedAt: formatClockShort(new Date())
+      };
+      let gpsWatchId = null;
+      let liveInterval = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      // =========================================================
+      // 3. HELPER FUNCTIONS
+      // =========================================================
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatClock(d) {
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        return `${hh}:${mm}:${ss}`;
+      }
+
+      function formatClockShort(d) {
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getTodayDayName() {
+        const map = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        return map[new Date().getDay()];
+      }
+
+      function formatDurationMs(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function getTimerElapsedMs(name) {
+        const t = state.timers[name];
+        if (!t) return 0;
+        if ((t.phase === 's1' || t.phase === 's2') && t.runningSince) {
+          return t.accumulatedMs + (Date.now() - t.runningSince);
+        }
+        return t.accumulatedMs || 0;
+      }
+
+      function timeToHours(start, end) {
+        if (!start || !end) return 0;
+        const [sh, sm] = start.split(':').map(Number);
+        const [eh, em] = end.split(':').map(Number);
+        if (isNaN(sh) || isNaN(eh)) return 0;
+        let diff = (eh * 60 + em) - (sh * 60 + sm);
+        if (diff < 0) diff += 24 * 60;
+        return diff / 60;
+      }
+
+      function calcShiftHours(cell) {
+        if (!cell || cell.tipe === 'LIBUR') return 0;
+        return timeToHours(cell.s1m, cell.s1s) + timeToHours(cell.s2m, cell.s2s);
+      }
+
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = (v) => v * Math.PI / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      }
+
+      function getStockStatus(item) {
+        if (!item.aktif) return 'Nonaktif';
+        if (Number(item.stok) < Number(item.min)) return 'PERLU RESTOCK';
+        return 'Aman';
+      }
+
+      function getCurrentUserObj() {
+        return USERS.find(u => u.id === state.currentUser) || null;
+      }
+
+      function isAdmin() {
+        const u = getCurrentUserObj();
+        return u && u.role === 'admin';
+      }
+
+      function showToast(msg, type = 'ok') {
+        const wrap = document.getElementById('toast-container');
+        if (!wrap) return;
+        const el = document.createElement('div');
+        const colors = type === 'err'
+          ? 'bg-red-600 text-white'
+          : type === 'warn'
+            ? 'bg-amber-600 text-white'
+            : 'bg-espresso text-white';
+        el.className = `pointer-events-auto ${colors} px-4 py-3 rounded-2xl shadow-darkCard text-sm font-medium flex items-center gap-2 fade-up`;
+        el.innerHTML = `<span>${esc(msg)}</span>`;
+        wrap.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          el.style.transition = 'all 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function openModal(html) {
+        const root = document.getElementById('modal-root');
+        root.innerHTML = html;
+        root.classList.remove('hidden');
+        root.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeModal() {
+        const root = document.getElementById('modal-root');
+        root.classList.add('hidden');
+        root.classList.remove('flex');
+        root.innerHTML = '';
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast(successMsg); } catch (e) { showToast('Gagal menyalin teks', 'err'); }
+        ta.remove();
+      }
+
+      // =========================================================
+      // 4. GPS TRACKING
+      // =========================================================
+      function startGpsTracking(manual = false) {
+        if (!navigator.geolocation) {
+          gpsState.simulated = true;
+          gpsState.updatedAt = formatClockShort(new Date());
+          if (manual) showToast('GPS tidak didukung browser, memakai koordinat outlet');
+          return;
+        }
+        if (gpsWatchId !== null && !manual) return;
+        if (gpsWatchId !== null && manual) {
+          navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = null;
+        }
+        const onPos = (pos) => {
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          const dist = haversineMeters(lat, lng, CONFIG.outletCoords.lat, CONFIG.outletCoords.lng);
+          gpsState = {
+            status: 'live',
+            lat,
+            lng,
+            accuracy: Math.round(pos.coords.accuracy || 10),
+            distanceM: dist,
+            simulated: false,
+            updatedAt: formatClockShort(new Date())
+          };
+          if (manual) showToast(`GPS diperbarui (±${gpsState.accuracy} m)`);
+          updateGpsBadge();
+        };
+        const onErr = () => {
+          gpsState = {
+            status: 'watching',
+            lat: CONFIG.outletCoords.lat,
+            lng: CONFIG.outletCoords.lng,
+            accuracy: 14,
+            distanceM: 12,
+            simulated: true,
+            updatedAt: formatClockShort(new Date())
+          };
+          if (manual) showToast('Izin GPS belum aktif — memakai mode simulasi outlet', 'warn');
+          updateGpsBadge();
+        };
+        try {
+          navigator.geolocation.getCurrentPosition(onPos, onErr, { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 });
+          gpsWatchId = navigator.geolocation.watchPosition(onPos, () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 });
+        } catch (e) {
+          onErr();
+        }
+      }
+
+      function updateGpsBadge() {
+        const coordsEl = document.getElementById('live-gps-coords');
+        const statusEl = document.getElementById('live-gps-status');
+        if (coordsEl) {
+          coordsEl.textContent = `${gpsState.lat.toFixed(5)}, ${gpsState.lng.toFixed(5)} (±${gpsState.accuracy}m)`;
+        }
+        if (statusEl) {
+          const inRange = gpsState.distanceM <= CONFIG.maxRadiusM;
+          statusEl.textContent = gpsState.simulated
+            ? `Mode Simulasi • Di Area Outlet (${gpsState.updatedAt})`
+            : inRange
+              ? `Aktif Real-Time • Dalam Radius ${gpsState.distanceM}m`
+              : `Aktif Real-Time • Di Luar Radius (${gpsState.distanceM}m)`;
+        }
+      }
+
+      // =========================================================
+      // 5. LIVE CLOCK & RUNNING TIMER LOOP
+      // =========================================================
+      function startLiveLoop() {
+        if (liveInterval) clearInterval(liveInterval);
+        liveInterval = setInterval(() => {
+          const now = new Date();
+          const clockEl = document.getElementById('live-clock-main');
+          if (clockEl) clockEl.textContent = formatClock(now);
+          const clockMini = document.getElementById('live-clock-mini');
+          if (clockMini) clockMini.textContent = formatClockShort(now) + ' WIB';
+
+          const u = getCurrentUserObj();
+          if (u) {
+            const tEl = document.getElementById('hero-timer-display');
+            if (tEl) tEl.textContent = formatDurationMs(getTimerElapsedMs(u.nama));
+
+            const ringEl = document.getElementById('hero-timer-ring');
+            if (ringEl) {
+              const targetMs = u.targetJam * 3600 * 1000;
+              const pct = Math.min(1, getTimerElapsedMs(u.nama) / Math.max(1, targetMs));
+              const circ = 2 * Math.PI * 52;
+              ringEl.setAttribute('stroke-dashoffset', String(circ * (1 - pct)));
+            }
+
+            if (isAdmin()) {
+              ['Nico', 'Rere', 'Akbar'].forEach(n => {
+                const el = document.getElementById(`admin-timer-${n}`);
+                if (el) el.textContent = formatDurationMs(getTimerElapsedMs(n));
+              });
+            }
+          }
+        }, 1000);
+      }
+
+      // =========================================================
+      // 6. AKSI ABSEN & TIMER
+      // =========================================================
+      function applyAbsenAction(petugas, jenis, fromAdmin = false) {
+        const now = new Date();
+        const jam = formatClockShort(now);
+        const t = state.timers[petugas] || { phase: 'idle', accumulatedMs: 0, runningSince: null, m1: '', k1: '', m2: '', k2: '' };
+
+        if (jenis === 'Jam Masuk 1') {
+          t.phase = 's1';
+          t.m1 = jam;
+          t.runningSince = Date.now();
+          t.accumulatedMs = 0;
+        } else if (jenis === 'Jam Keluar 1') {
+          if (t.runningSince && t.phase === 's1') {
+            t.accumulatedMs += Date.now() - t.runningSince;
+          }
+          t.runningSince = null;
+          t.phase = 'break';
+          t.k1 = jam;
+        } else if (jenis === 'Jam Masuk 2') {
+          t.phase = 's2';
+          t.m2 = jam;
+          t.runningSince = Date.now();
+        } else if (jenis === 'Jam Keluar 2') {
+          if (t.runningSince && (t.phase === 's2' || t.phase === 's1')) {
+            t.accumulatedMs += Date.now() - t.runningSince;
+          }
+          t.runningSince = null;
+          t.phase = 'done';
+          t.k2 = jam;
+        }
+        state.timers[petugas] = t;
+
+        // Update riwayat hari ini
+        const today = todayISO();
+        let entry = state.absenLog.find(x => x.tanggal === today && x.petugas === petugas);
+        if (!entry) {
+          entry = { id: `abs-${Date.now()}`, tanggal: today, petugas, m1: '', k1: '', m2: '', k2: '', totalJam: 0, gps: `${gpsState.lat.toFixed(4)}, ${gpsState.lng.toFixed(4)}`, status: 'Hadir' };
+          state.absenLog.unshift(entry);
+        }
+        if (jenis === 'Jam Masuk 1') { entry.m1 = jam; entry.status = 'Sedang Bekerja (S1)'; }
+        if (jenis === 'Jam Keluar 1') { entry.k1 = jam; entry.status = 'Istirahat / Selesai S1'; }
+        if (jenis === 'Jam Masuk 2') { entry.m2 = jam; entry.status = 'Sedang Bekerja (S2)'; }
+        if (jenis === 'Jam Keluar 2') { entry.k2 = jam; entry.status = 'Selesai Shift'; }
+        entry.gps = `${gpsState.lat.toFixed(4)}, ${gpsState.lng.toFixed(4)}`;
+        entry.totalJam = Number((getTimerElapsedMs(petugas) / 3600000).toFixed(2));
+
+        saveState();
+        showToast(`${jenis} ${petugas} tercatat (${jam} WIB)${fromAdmin ? ' via Admin' : ''}`);
+        render();
+      }
+
+      // =========================================================
+      // 7. RENDER LOGIN SCREEN
+      // =========================================================
+      function renderLogin() {
+        const picked = USERS.find(u => u.id === selectedLoginUser);
+        return `
+          <div class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-cream">
+            <div class="w-full max-w-4xl grid md:grid-cols-12 gap-5 items-stretch">
+              <!-- Panel Kiri: Identitas Kopi 116 -->
+              <div class="md:col-span-5 bg-sage rounded-3xl p-6 sm:p-7 flex flex-col justify-between shadow-soft border border-white/60">
+                <div>
+                  <div class="flex items-center gap-3 mb-6">
+                    <div class="w-11 h-11 rounded-2xl bg-espresso text-white flex items-center justify-center font-bold text-sm tracking-tight shadow-darkCard">
+                      116
+                    </div>
+                    <div>
+                      <div class="font-bold text-base leading-tight text-espresso">${esc(CONFIG.storeName)}</div>
+                      <div class="text-xs text-sageDark">Portal Operasional Tim</div>
+                    </div>
+                  </div>
+                  <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-espresso leading-tight">
+                    Selamat datang di shift hari ini.
+                  </h1>
+                  <p class="mt-3 text-sm text-espresso/75 leading-relaxed">
+                    Pilih nama petugas lalu masukkan PIN 4 digit. Data stok, absensi GPS, dan jadwal pekanan langsung mengikuti akun masing-masing.
+                  </p>
+                </div>
+
+                <div class="mt-6 bg-espresso text-white rounded-2xl p-4 shadow-darkCard">
+                  <div class="flex items-center justify-between text-xs text-white/65 mb-1">
+                    <span>Waktu Server Lokal</span>
+                    <span class="inline-flex items-center gap-1.5 text-emerald-400">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> Aktif
+                    </span>
+                  </div>
+                  <div id="live-clock-main" class="text-2xl font-bold tabular tracking-tight">${formatClock(new Date())}</div>
+                  <div class="text-xs text-white/65 mt-1">${esc(getTodayDayName())}, ${esc(todayISO())} • Sleman, DIY</div>
+                </div>
+              </div>
+
+              <!-- Panel Kanan: Pilih Akun / Input PIN -->
+              <div class="md:col-span-7 bg-paper rounded-3xl p-6 sm:p-7 shadow-soft border border-lineWarm flex flex-col justify-center">
+                ${!picked ? `
+                  <div class="mb-5">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-mocha">Pilih Akun Petugas</div>
+                    <h2 class="text-xl font-bold text-espresso mt-1">Siapa yang login?</h2>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                    ${USERS.filter(u => u.role === 'staff').map(u => `
+                      <button type="button" data-select-user="${esc(u.id)}" class="tactile-btn text-left p-4 rounded-2xl bg-cream/70 hover:bg-peach/50 border border-lineWarm shadow-tactile flex flex-col items-start gap-3">
+                        <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg text-white" style="background:${u.warna}">
+                          ${esc(u.nama.charAt(0))}
+                        </div>
+                        <div>
+                          <div class="font-bold text-espresso text-base">${esc(u.nama)}</div>
+                          <div class="text-xs text-mocha">${esc(u.status)} • ${u.targetJam}j</div>
+                        </div>
+                      </button>
+                    `).join('')}
+                  </div>
+
+                  <button type="button" data-select-user="sadam" class="tactile-btn w-full p-4 rounded-2xl bg-espresso text-white shadow-darkCard flex items-center justify-between hover:bg-espresso/90">
+                    <div class="flex items-center gap-3 text-left">
+                      <div class="w-10 h-10 rounded-xl bg-sesi2 flex items-center justify-center text-white">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                      </div>
+                      <div>
+                        <div class="font-bold text-sm">Masuk sebagai Admin (Sadam)</div>
+                        <div class="text-xs text-white/70">Kendali penuh timer, order gudang, SO, absen & kunci jadwal</div>
+                      </div>
+                    </div>
+                    <i data-lucide="arrow-right" class="w-5 h-5 text-white/70"></i>
+                  </button>
+
+                  <div class="mt-4 text-[11px] text-mocha bg-cream/80 rounded-xl px-3.5 py-2.5 border border-lineWarm flex flex-wrap items-center justify-between gap-2">
+                    <span>PIN Demo Preview:</span>
+                    <span class="font-medium tabular text-espresso">Nico 1111 · Rere 1234 · Akbar 3333 · Admin 9999</span>
+                  </div>
+                ` : `
+                  <div class="flex items-center justify-between mb-5">
+                    <button type="button" id="btn-back-users" class="tactile-btn inline-flex items-center gap-1.5 text-sm font-medium text-mocha hover:text-espresso px-3 py-1.5 rounded-xl bg-cream border border-lineWarm">
+                      <i data-lucide="chevron-left" class="w-4 h-4"></i> Ganti Akun
+                    </button>
+                    <span class="text-xs font-semibold px-2.5 py-1 rounded-full ${picked.role === 'admin' ? 'bg-espresso text-white' : 'bg-sage text-espresso'}">
+                      ${picked.role === 'admin' ? 'Mode Admin' : esc(picked.status)}
+                    </span>
+                  </div>
+
+                  <div class="flex items-center gap-3 mb-6">
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg text-white shadow-tactile" style="background:${picked.warna}">
+                      ${esc(picked.nama.charAt(0))}
+                    </div>
+                    <div>
+                      <div class="text-lg font-bold text-espresso">Halo, ${esc(picked.nama)}</div>
+                      <div class="text-xs text-mocha">Masukkan 4 digit PIN untuk masuk</div>
+                    </div>
+                  </div>
+
+                  <!-- PIN Dots -->
+                  <div class="flex items-center justify-center gap-3 mb-6">
+                    ${[0, 1, 2, 3].map(i => `
+                      <div class="w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-2xl font-bold tabular transition-all ${
+                        pinBuffer.length > i ? 'border-espresso bg-peach/60 text-espresso' : 'border-lineWarm bg-cream/60 text-mocha/30'
+                      }">
+                        ${pinBuffer.length > i ? '•' : ''}
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  <!-- Numpad -->
+                  <div class="grid grid-cols-3 gap-2.5 max-w-xs mx-auto w-full">
+                    ${['1','2','3','4','5','6','7','8','9'].map(n => `
+                      <button type="button" data-pin-key="${n}" class="tactile-btn h-13 py-3.5 rounded-2xl bg-cream hover:bg-peach/50 border border-lineWarm font-bold text-lg text-espresso tabular shadow-tactile">
+                        ${n}
+                      </button>
+                    `).join('')}
+                    <button type="button" data-pin-key="clear" class="tactile-btn py-3.5 rounded-2xl bg-cream/60 hover:bg-lineWarm/60 border border-lineWarm font-semibold text-xs text-mocha">
+                      Hapus
+                    </button>
+                    <button type="button" data-pin-key="0" class="tactile-btn py-3.5 rounded-2xl bg-cream hover:bg-peach/50 border border-lineWarm font-bold text-lg text-espresso tabular shadow-tactile">
+                      0
+                    </button>
+                    <button type="button" data-pin-key="back" class="tactile-btn py-3.5 rounded-2xl bg-cream/60 hover:bg-lineWarm/60 border border-lineWarm font-semibold text-espresso flex items-center justify-center">
+                      <i data-lucide="delete" class="w-5 h-5"></i>
+                    </button>
+                  </div>
+
+                  <p class="text-center text-[11px] text-mocha mt-4">
+                    Petunjuk PIN demo <strong>${esc(picked.nama)}</strong>: <span class="font-mono font-bold text-espresso">${esc(picked.pin)}</span>
+                  </p>
+                `}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================
+      // 8. RENDER SHELL (SIDEBAR DESKTOP + BOTTOM NAV MOBILE)
+      // =========================================================
+      function renderShell(contentHtml) {
+        const u = getCurrentUserObj();
+        const restockCount = state.inventory.filter(i => getStockStatus(i) === 'PERLU RESTOCK').length;
+        const navItems = [
+          { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+          { id: 'inventory', label: 'Inventory', icon: 'package', badge: restockCount > 0 ? restockCount : null },
+          { id: 'absen', label: 'Absen', icon: 'map-pin-check' },
+          { id: 'jadwal', label: 'Jadwal', icon: 'calendar-days' }
+        ];
+
+        return `
+          <div class="min-h-screen flex flex-col lg:flex-row bg-cream">
+            <!-- Desktop Sidebar (Sage Aesthetic ala 1000010508.jpg) -->
+            <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-sage border-r border-black/5 p-5 justify-between sticky top-0 h-screen">
+              <div>
+                <div class="flex flex-col items-center text-center mb-6 pt-2">
+                  <div class="w-16 h-16 rounded-full flex items-center justify-center font-bold text-2xl text-white shadow-tactile border-4 border-paper" style="background:${u.warna}">
+                    ${esc(u.nama.charAt(0))}
+                  </div>
+                  <div class="mt-3 font-bold text-base text-espresso">Hai, ${esc(u.nama)}!</div>
+                  <div class="text-xs text-sageDark font-medium">${isAdmin() ? 'Admin / Owner' : esc(u.status)}</div>
+                </div>
+
+                <nav class="space-y-2">
+                  ${navItems.map(n => {
+                    const active = state.activeTab === n.id;
+                    return `
+                      <button type="button" data-nav-tab="${n.id}" class="tactile-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold ${
+                        active ? 'bg-paper text-espresso shadow-tactile' : 'text-espresso/75 hover:bg-white/40'
+                      }">
+                        <span class="flex items-center gap-3">
+                          <i data-lucide="${n.icon}" class="w-4 h-4 ${active ? 'text-sesi2' : ''}"></i>
+                          ${n.label}
+                        </span>
+                        ${n.badge ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sesi2 text-white tabular">${n.badge}</span>` : ''}
+                      </button>
+                    `;
+                  }).join('')}
+                </nav>
+              </div>
+
+              <div class="space-y-3">
+                <div class="bg-peach/90 rounded-2xl p-3.5 border border-peachDeep/60 shadow-tactile">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-espresso/70">Outlet Aktif</div>
+                  <div class="font-bold text-sm text-espresso mt-0.5">${esc(CONFIG.outletShort)}</div>
+                  <div class="text-[11px] text-espresso/65 mt-1 tabular" id="live-clock-mini">${formatClockShort(new Date())} WIB</div>
+                </div>
+                <button type="button" id="btn-logout" class="tactile-btn w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-paper/80 hover:bg-paper text-espresso text-xs font-semibold border border-lineWarm">
+                  <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Akun
+                </button>
+              </div>
+            </aside>
+
+            <!-- Main Content -->
+            <div class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-8">
+              <!-- Mobile Top Header -->
+              <header class="lg:hidden sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-lineWarm px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm" style="background:${u.warna}">
+                    ${esc(u.nama.charAt(0))}
+                  </div>
+                  <div>
+                    <div class="font-bold text-sm leading-tight text-espresso">${esc(CONFIG.storeName)}</div>
+                    <div class="text-[11px] text-mocha">${esc(u.nama)} • ${isAdmin() ? 'Admin' : esc(u.status)}</div>
+                  </div>
+                </div>
+                <button type="button" id="btn-logout-mobile" class="tactile-btn px-3 py-1.5 rounded-xl bg-paper border border-lineWarm text-xs font-semibold text-espresso inline-flex items-center gap-1">
+                  <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+                </button>
+              </header>
+
+              <main class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 fade-up">
+                ${contentHtml}
+              </main>
+            </div>
+
+            <!-- Mobile Bottom Navigation (ala 1000010512.jpg) -->
+            <nav class="lg:hidden fixed bottom-3 left-3 right-3 z-40 bg-paper/95 backdrop-blur-md border border-lineWarm rounded-3xl shadow-soft px-2 py-2 flex items-center justify-around">
+              ${navItems.map(n => {
+                const active = state.activeTab === n.id;
+                return `
+                  <button type="button" data-nav-tab="${n.id}" class="tactile-btn relative flex flex-col items-center justify-center gap-0.5 px-3.5 py-1.5 rounded-2xl ${
+                    active ? 'bg-sesi2 text-white shadow-tactile' : 'text-mocha'
+                  }">
+                    <i data-lucide="${n.icon}" class="w-4 h-4"></i>
+                    <span class="text-[10px] font-semibold">${n.label}</span>
+                    ${n.badge && !active ? `<span class="absolute top-1 right-2 w-2 h-2 rounded-full bg-sesi2"></span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </nav>
+          </div>
+        `;
+      }
+
+      // =========================================================
+      // 9. TAB 1: DASHBOARD
+      // =========================================================
+      function renderDashboard() {
+        const u = getCurrentUserObj();
+        const t = state.timers[u.nama] || { phase: 'idle', accumulatedMs: 0, runningSince: null };
+        const elapsedMs = getTimerElapsedMs(u.nama);
+        const targetMs = u.targetJam * 3600 * 1000;
+        const pct = Math.min(1, elapsedMs / Math.max(1, targetMs));
+        const circ = 2 * Math.PI * 52;
+        const isSesi2 = t.phase === 's2';
+        const isRunning = t.phase === 's1' || t.phase === 's2';
+        const ringColor = isSesi2 ? '#F97316' : '#14B8A6';
+        const phaseLabel =
+          t.phase === 's1' ? 'Sesi 1 Berjalan' :
+          t.phase === 's2' ? 'Sesi 2 Berjalan' :
+          t.phase === 'break' ? 'Istirahat (Jeda)' :
+          t.phase === 'done' ? 'Shift Selesai' : 'Belum Absen Masuk';
+
+        const todayDay = getTodayDayName();
+        const weekData = state.schedules[state.selectedWeek] || state.schedules['2026-12-14'];
+        const myShift = weekData.rows[u.nama] ? weekData.rows[u.nama][todayDay] : null;
+        const summary = state.absenSummary[u.nama] || { totalJam: 0, lembur: 0, libur: 0, hariKerja: 0 };
+        const restockItems = state.inventory.filter(i => getStockStatus(i) === 'PERLU RESTOCK');
+        const quote = QUOTES[state.quoteIdx % QUOTES.length];
+
+        const shiftText = !myShift
+          ? 'Belum ada jadwal'
+          : myShift.tipe === 'LIBUR'
+            ? 'Hari Libur'
+            : `${myShift.s1m || '--'}–${myShift.s1s || '--'}${myShift.s2m ? ` & ${myShift.s2m}–${myShift.s2s}` : ''} (${myShift.tipe})`;
+
+        const teamToday = ['Nico', 'Rere', 'Akbar'].map(nama => {
+          const sh = weekData.rows[nama]?.[todayDay];
+          const tm = state.timers[nama];
+          return { nama, sh, tm };
+        });
+
+        return `
+          <!-- Header -->
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+            <div>
+              <div class="text-xs font-semibold text-mocha">${esc(todayDay)}, ${esc(todayISO())}</div>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-espresso">Halo, ${esc(u.nama)}</h1>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" data-quick-nav="absen" class="tactile-btn px-3.5 py-2 rounded-2xl bg-espresso text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-darkCard">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-sesi2"></i> Buka Absen
+              </button>
+              <button type="button" data-quick-nav="inventory:keluar" class="tactile-btn px-3.5 py-2 rounded-2xl bg-paper border border-lineWarm text-espresso text-xs font-semibold inline-flex items-center gap-1.5 shadow-tactile">
+                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-sesi1"></i> Input Keluar
+              </button>
+            </div>
+          </div>
+
+          <!-- Hero Grid: Dark Running Timer Card + Peach Quote & Shift Card -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
+            <!-- Circular Running Timer (High contrast dark card ala 1000010512.jpg) -->
+            <div class="lg:col-span-5 bg-espresso text-white rounded-3xl p-5 shadow-darkCard flex items-center gap-5">
+              <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+                <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.12)" stroke-width="10" fill="none" />
+                  <circle id="hero-timer-ring" cx="60" cy="60" r="52" stroke="${ringColor}" stroke-width="10" fill="none"
+                    stroke-linecap="round"
+                    stroke-dasharray="${circ}"
+                    stroke-dashoffset="${circ * (1 - pct)}" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span class="w-2.5 h-2.5 rounded-full mb-1 ${isRunning ? 'live-dot' : ''}" style="background:${isRunning ? ringColor : '#6B7280'}"></span>
+                  <span id="hero-timer-display" class="text-base font-bold tabular tracking-tight">${formatDurationMs(elapsedMs)}</span>
+                  <span class="text-[10px] text-white/60">${isSesi2 ? 'SESI 2' : t.phase === 's1' ? 'SESI 1' : 'TIMER'}</span>
+                </div>
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-white/60">Time Running Harian</div>
+                <div id="live-clock-main" class="text-2xl font-bold tabular mt-0.5">${formatClock(new Date())}</div>
+                <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background:${isRunning ? (isSesi2 ? 'rgba(249,115,22,0.2)' : 'rgba(20,184,166,0.2)') : 'rgba(255,255,255,0.1)'};color:${isRunning ? (isSesi2 ? '#FDBA74' : '#5EEAD4') : '#D1D5DB'}">
+                  ${esc(phaseLabel)}
+                </div>
+                <div class="text-[11px] text-white/60 mt-2.5">
+                  S1: <strong class="text-teal-300 tabular">${t.m1 || '--'}–${t.k1 || '--'}</strong> ·
+                  S2: <strong class="text-orange-300 tabular">${t.m2 || '--'}–${t.k2 || '--'}</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Greeting + Shift + Quotes Card (Peach aesthetic ala 1000010508.jpg) -->
+            <div class="lg:col-span-7 bg-peach rounded-3xl p-5 sm:p-6 border border-peachDeep/60 shadow-soft flex flex-col justify-between">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-paper/80 text-[11px] font-semibold text-espresso">
+                    <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-sesi2"></i> Jadwal Hari Ini (${esc(todayDay)})
+                  </span>
+                  <div class="text-lg sm:text-xl font-bold text-espresso mt-2">${esc(shiftText)}</div>
+                </div>
+                <button type="button" id="btn-next-quote" class="tactile-btn px-3 py-1.5 rounded-xl bg-paper/80 hover:bg-paper text-[11px] font-semibold text-espresso inline-flex items-center gap-1">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i> Ganti Quote
+                </button>
+              </div>
+
+              <div class="mt-4 pt-4 border-t border-espresso/10">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-espresso/60 mb-1">Quote of the Day</div>
+                <p class="text-sm sm:text-[15px] font-medium text-espresso leading-relaxed">“${esc(quote.text)}”</p>
+                <div class="text-xs text-espresso/65 mt-1">— ${esc(quote.author)}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Stat Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+            <div class="bg-paper rounded-2xl p-4 border border-lineWarm shadow-tactile">
+              <div class="w-9 h-9 rounded-xl bg-sesi1Light text-sesi1 flex items-center justify-center mb-3">
+                <i data-lucide="timer" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs text-mocha font-medium">Total Jam Kerja</div>
+              <div class="text-2xl font-bold text-espresso tabular mt-0.5">${summary.totalJam.toFixed(1)}<span class="text-xs font-medium text-mocha ml-1">jam</span></div>
+              <div class="text-[11px] text-mocha mt-1">Desember 2026 (${summary.hariKerja} hari)</div>
+            </div>
+
+            <div class="bg-paper rounded-2xl p-4 border border-lineWarm shadow-tactile">
+              <div class="w-9 h-9 rounded-xl bg-peach text-sesi2 flex items-center justify-center mb-3">
+                <i data-lucide="sun" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs text-mocha font-medium">Total Libur</div>
+              <div class="text-2xl font-bold text-espresso tabular mt-0.5">${summary.libur}<span class="text-xs font-medium text-mocha ml-1">hari</span></div>
+              <div class="text-[11px] text-mocha mt-1">Jatah 1x / pekan</div>
+            </div>
+
+            <div class="bg-paper rounded-2xl p-4 border border-lineWarm shadow-tactile">
+              <div class="w-9 h-9 rounded-xl bg-sage text-sageDark flex items-center justify-center mb-3">
+                <i data-lucide="trending-up" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs text-mocha font-medium">Total Lembur</div>
+              <div class="text-2xl font-bold text-espresso tabular mt-0.5">${summary.lembur.toFixed(1)}<span class="text-xs font-medium text-mocha ml-1">jam</span></div>
+              <div class="text-[11px] text-mocha mt-1">Akumulasi bulan ini</div>
+            </div>
+
+            <button type="button" data-quick-nav="inventory:restock" class="tactile-btn text-left bg-paper rounded-2xl p-4 border border-lineWarm shadow-tactile hover:border-sesi2/50">
+              <div class="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center mb-3">
+                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+              </div>
+              <div class="text-xs text-mocha font-medium">Perlu Restock</div>
+              <div class="text-2xl font-bold text-red-700 tabular mt-0.5">${restockItems.length}<span class="text-xs font-medium text-mocha ml-1">item</span></div>
+              <div class="text-[11px] text-sesi2 font-medium mt-1">Lihat daftar stok →</div>
+            </button>
+          </div>
+
+          ${isAdmin() ? `
+            <!-- KHUSUS ADMIN: View & Kontrol Running Time Semua Petugas -->
+            <div class="bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft mb-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-espresso text-white text-[11px] font-bold">ADMIN</span>
+                  <h2 class="text-base font-bold text-espresso">Monitor & Kendali Running Time Karyawan</h2>
+                </div>
+                <span class="text-xs text-mocha">Kontrol langsung Sesi 1 (Teal) & Sesi 2 (Orange)</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                ${['Nico', 'Rere', 'Akbar'].map(nama => {
+                  const tm = state.timers[nama];
+                  const activeS1 = tm.phase === 's1';
+                  const activeS2 = tm.phase === 's2';
+                  return `
+                    <div class="rounded-2xl p-4 border ${activeS1 ? 'border-sesi1/40 bg-sesi1Light/40' : activeS2 ? 'border-sesi2/40 bg-sesi2Light/40' : 'border-lineWarm bg-cream/50'}">
+                      <div class="flex items-center justify-between mb-2">
+                        <div class="font-bold text-sm text-espresso">${esc(nama)}</div>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${activeS1 ? 'bg-sesi1 text-white' : activeS2 ? 'bg-sesi2 text-white' : 'bg-lineWarm text-mocha'}">
+                          ${activeS1 ? 'Sesi 1 Aktif' : activeS2 ? 'Sesi 2 Aktif' : tm.phase === 'break' ? 'Istirahat' : tm.phase === 'done' ? 'Selesai' : 'Idle'}
+                        </span>
+                      </div>
+                      <div id="admin-timer-${nama}" class="text-xl font-bold tabular text-espresso">${formatDurationMs(getTimerElapsedMs(nama))}</div>
+                      <div class="text-[11px] text-mocha mt-1 tabular">S1: ${tm.m1 || '--'}–${tm.k1 || '--'} · S2: ${tm.m2 || '--'}–${tm.k2 || '--'}</div>
+                      <div class="grid grid-cols-2 gap-1.5 mt-3">
+                        <button type="button" data-admin-timer="${nama}|Jam Masuk 1" class="tactile-btn py-1.5 rounded-xl bg-sesi1 text-white text-[11px] font-semibold">Masuk 1</button>
+                        <button type="button" data-admin-timer="${nama}|Jam Keluar 1" class="tactile-btn py-1.5 rounded-xl bg-paper border border-sesi1/40 text-sesi1 text-[11px] font-semibold">Keluar 1</button>
+                        <button type="button" data-admin-timer="${nama}|Jam Masuk 2" class="tactile-btn py-1.5 rounded-xl bg-sesi2 text-white text-[11px] font-semibold">Masuk 2</button>
+                        <button type="button" data-admin-timer="${nama}|Jam Keluar 2" class="tactile-btn py-1.5 rounded-xl bg-paper border border-sesi2/40 text-sesi2 text-[11px] font-semibold">Keluar 2</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- UX Tambahan yang Relevan: Shift Tim Hari Ini & Alert Restock Cepat -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-6 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
+              <h2 class="text-sm font-bold text-espresso mb-3 flex items-center gap-2">
+                <i data-lucide="users" class="w-4 h-4 text-sesi1"></i> Tim Hari Ini (${esc(todayDay)})
+              </h2>
+              <div class="space-y-2.5">
+                ${teamToday.map(({ nama, sh, tm }) => {
+                  const statusLbl = tm.phase === 's1' ? 'Sedang Shift 1' : tm.phase === 's2' ? 'Sedang Shift 2' : (sh?.tipe === 'LIBUR' ? 'Libur' : 'Belum Masuk');
+                  const badgeCls = tm.phase === 's1' ? 'bg-sesi1Light text-sesi1' : tm.phase === 's2' ? 'bg-sesi2Light text-sesi2' : sh?.tipe === 'LIBUR' ? 'bg-cream text-mocha' : 'bg-lineWarm/60 text-mocha';
+                  return `
+                    <div class="flex items-center justify-between p-3 rounded-2xl bg-cream/60 border border-lineWarm/80">
+                      <div>
+                        <div class="font-semibold text-sm text-espresso">${esc(nama)}</div>
+                        <div class="text-xs text-mocha">${sh?.tipe === 'LIBUR' ? 'Libur terjadwal' : `${sh?.s1m || '--'}–${sh?.s1s || '--'}${sh?.s2m ? ` & ${sh.s2m}–${sh.s2s}` : ''}`}</div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${badgeCls}">${esc(statusLbl)}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-6 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
+              <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-espresso flex items-center gap-2">
+                  <i data-lucide="package-minus" class="w-4 h-4 text-sesi2"></i> Bahan Perlu Restock Teratas
+                </h2>
+                <button type="button" data-quick-nav="inventory:restock" class="text-xs font-semibold text-sesi2 hover:underline">Semua</button>
+              </div>
+              <div class="space-y-2">
+                ${restockItems.slice(0, 4).map(item => `
+                  <div class="flex items-center justify-between p-2.5 rounded-2xl bg-cream/60 border border-lineWarm/80">
+                    <div class="min-w-0">
+                      <div class="font-semibold text-xs sm:text-sm text-espresso truncate">${esc(item.nama)}</div>
+                      <div class="text-[11px] text-mocha">Min: ${item.min} ${esc(item.satuan)}</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-red-100 text-red-700 tabular shrink-0">Sisa ${item.stok}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================
+      // 10. TAB 2: INVENTORY
+      // =========================================================
+      function renderInventory() {
+        const u = getCurrentUserObj();
+        const tabs = [
+          { id: 'stock', label: 'Stock Sistem' },
+          { id: 'masuk', label: 'Barang Masuk' },
+          { id: 'keluar', label: 'Barang Keluar' }
+        ];
+        if (isAdmin()) {
+          tabs.push({ id: 'order', label: 'Order Gudang (Admin)' });
+          tabs.push({ id: 'opname', label: 'Stock Opname (Admin)' });
+        }
+
+        const activeSub = state.invSubTab;
+        const activeItems = state.inventory.filter(i => i.aktif);
+
+        let body = '';
+        if (activeSub === 'stock') {
+          const filtered = state.inventory.filter(item => {
+            const st = getStockStatus(item);
+            if (state.invFilter === 'POKOK' && item.jenis !== 'POKOK') return false;
+            if (state.invFilter === 'PENDUKUNG' && item.jenis !== 'PENDUKUNG') return false;
+            if (state.invFilter === 'RESTOCK' && st !== 'PERLU RESTOCK') return false;
+            if (state.invSearch && !item.nama.toLowerCase().includes(state.invSearch.toLowerCase())) return false;
+            return true;
+          });
+
+          body = `
+            <div class="flex flex-col sm:flex-row gap-2.5 mb-4">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-mocha absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="inv-search" type="text" value="${esc(state.invSearch)}" placeholder="Cari bahan baku (Beans, UHT, Cup...)"
+                  class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-paper border border-lineWarm text-sm" />
+              </div>
+              <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+                ${['ALL', 'POKOK', 'PENDUKUNG', 'RESTOCK'].map(f => `
+                  <button type="button" data-inv-filter="${f}" class="tactile-btn px-3.5 py-2 rounded-2xl text-xs font-semibold shrink-0 border ${
+                    state.invFilter === f ? 'bg-espresso text-white border-espresso' : 'bg-paper text-mocha border-lineWarm'
+                  }">
+                    ${f === 'ALL' ? 'Semua' : f === 'RESTOCK' ? 'Perlu Restock' : f}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-paper rounded-3xl border border-lineWarm shadow-soft overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-cream/80 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
+                    <tr>
+                      <th class="px-4 py-3 font-semibold">Bahan Baku</th>
+                      <th class="px-3 py-3 font-semibold">Kategori</th>
+                      <th class="px-3 py-3 font-semibold">Satuan</th>
+                      <th class="px-3 py-3 font-semibold text-right">Stok</th>
+                      <th class="px-3 py-3 font-semibold text-right">Min</th>
+                      <th class="px-4 py-3 font-semibold text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-lineWarm/70">
+                    ${filtered.map(item => {
+                      const st = getStockStatus(item);
+                      const badge = st === 'PERLU RESTOCK'
+                        ? 'bg-red-100 text-red-700'
+                        : st === 'Nonaktif'
+                          ? 'bg-gray-100 text-gray-500'
+                          : 'bg-sesi1Light text-sesi1';
+                      return `
+                        <tr class="hover:bg-cream/40">
+                          <td class="px-4 py-3 font-semibold text-espresso">${esc(item.nama)}</td>
+                          <td class="px-3 py-3 text-xs text-mocha">${esc(item.jenis)}</td>
+                          <td class="px-3 py-3 text-xs text-mocha">${esc(item.satuan)}</td>
+                          <td class="px-3 py-3 text-right font-bold tabular text-espresso">${item.stok}</td>
+                          <td class="px-3 py-3 text-right text-xs tabular text-mocha">${item.min}</td>
+                          <td class="px-4 py-3 text-center">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${badge} whitespace-nowrap">${esc(st)}</span>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        } else if (activeSub === 'masuk' || activeSub === 'keluar') {
+          const isMasuk = activeSub === 'masuk';
+          const recent = state.mutasi.filter(m => m.tipe === (isMasuk ? 'masuk' : 'keluar'));
+          body = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <form id="form-mutasi" data-mutasi-tipe="${isMasuk ? 'masuk' : 'keluar'}" class="lg:col-span-5 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-base font-bold text-espresso">${isMasuk ? 'Input Barang Masuk' : 'Input Barang Keluar'}</h2>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sage text-espresso">PIC: ${esc(u.nama)}</span>
+                </div>
+                <p class="text-xs text-mocha">PIC otomatis tercatat sesuai akun login kamu (${esc(u.nama)}).</p>
+                <div>
+                  <label class="block text-xs font-semibold text-mocha mb-1">Nama Bahan Baku</label>
+                  <select id="mutasi-nama" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm">
+                    ${activeItems.map(i => `<option value="${esc(i.nama)}">${esc(i.nama)} (Sisa: ${i.stok} ${esc(i.satuan)})</option>`).join('')}
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-mocha mb-1">Jumlah (${isMasuk ? 'Masuk' : 'Keluar'})</label>
+                    <input id="mutasi-qty" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm tabular font-semibold" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-mocha mb-1">Tanggal</label>
+                    <input id="mutasi-tgl" type="date" value="${todayISO()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-mocha mb-1">Keterangan (opsional)</label>
+                  <input id="mutasi-ket" type="text" placeholder="${isMasuk ? 'Kiriman gudang pusat...' : 'Pemakaian shift / rusak...'}" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm" />
+                </div>
+                <button type="submit" class="tactile-btn w-full py-3 rounded-2xl ${isMasuk ? 'bg-sesi1' : 'bg-sesi2'} text-white font-bold text-sm shadow-tactile">
+                  Simpan ${isMasuk ? 'Barang Masuk' : 'Barang Keluar'}
+                </button>
+              </form>
+
+              <div class="lg:col-span-7 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
+                <h3 class="text-sm font-bold text-espresso mb-3">Riwayat ${isMasuk ? 'Barang Masuk' : 'Barang Keluar'} Terbaru</h3>
+                ${recent.length === 0 ? `<div class="text-sm text-mocha py-8 text-center">Belum ada transaksi tercatat.</div>` : `
+                  <div class="space-y-2.5">
+                    ${recent.map(m => `
+                      <div class="flex items-center justify-between p-3 rounded-2xl bg-cream/60 border border-lineWarm/80">
+                        <div>
+                          <div class="font-semibold text-sm text-espresso">${esc(m.nama)}</div>
+                          <div class="text-xs text-mocha">${esc(m.tanggal)} • PIC: <strong>${esc(m.pic)}</strong>${m.keterangan ? ` • ${esc(m.keterangan)}` : ''}</div>
+                        </div>
+                        <span class="px-3 py-1 rounded-xl text-xs font-bold tabular ${isMasuk ? 'bg-sesi1Light text-sesi1' : 'bg-sesi2Light text-sesi2'}">
+                          ${isMasuk ? '+' : '-'}${m.qty} ${esc(m.satuan)}
+                        </span>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            </div>
+          `;
+        } else if (activeSub === 'order' && isAdmin()) {
+          body = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <form id="form-order" class="lg:col-span-5 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-base font-bold text-espresso">Buat Order Gudang</h2>
+                  <span class="px-2 py-0.5 rounded-md bg-espresso text-white text-[10px] font-bold">ADMIN</span>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-mocha mb-1">PIC Order</label>
+                  <select id="order-pic" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm font-medium">
+                    ${['Sadam', 'Nico', 'Rere', 'Akbar'].map(p => `<option value="${p}" ${state.orderPic === p ? 'selected' : ''}>${p}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-mocha mb-1">Bahan Baku</label>
+                  <select id="order-nama" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm">
+                    ${activeItems.map(i => `<option value="${esc(i.nama)}">${esc(i.nama)} (Stok: ${i.stok}, Min: ${i.min})</option>`).join('')}
+                  </select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-mocha mb-1">Jumlah Order</label>
+                    <input id="order-qty" type="number" min="1" value="5" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm font-bold tabular" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-mocha mb-1">Keterangan</label>
+                    <input id="order-ket" type="text" placeholder="Urgent / reguler" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm" />
+                  </div>
+                </div>
+                <button type="submit" class="tactile-btn w-full py-3 rounded-2xl bg-espresso text-white font-bold text-sm">
+                  + Tambah ke Order Gudang
+                </button>
+                <button type="button" id="btn-wa-order" class="tactile-btn w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA ke ${esc(CONFIG.supplierName)}
+                </button>
+              </form>
+
+              <div class="lg:col-span-7 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
+                <h3 class="text-sm font-bold text-espresso mb-3">Daftar Order Gudang (${state.orders.length})</h3>
+                <div class="space-y-2.5">
+                  ${state.orders.slice().reverse().map(o => `
+                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-cream/60 border border-lineWarm/80">
+                      <div>
+                        <div class="font-semibold text-sm text-espresso">${esc(o.nama)} <span class="text-xs font-normal text-mocha">(${o.qty} ${esc(o.satuan)})</span></div>
+                        <div class="text-xs text-mocha">${esc(o.tanggal)} • PIC: <strong>${esc(o.pic)}</strong>${o.ket ? ` • ${esc(o.ket)}` : ''}</div>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${o.status === 'Selesai' ? 'bg-sesi1Light text-sesi1' : 'bg-amber-100 text-amber-800'}">
+                        ${esc(o.status)}
+                      </span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (activeSub === 'opname' && isAdmin()) {
+          body = `
+            <div class="bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded-md bg-espresso text-white text-[10px] font-bold">ADMIN</span>
+                    <h2 class="text-base font-bold text-espresso">Stock Opname Mingguan (Setiap Rabu)</h2>
+                  </div>
+                  <p class="text-xs text-mocha mt-1">Isi jumlah fisik aktual di rak; selisih dihitung otomatis.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="so-pic" class="px-3 py-2 rounded-xl bg-cream border border-lineWarm text-xs font-semibold">
+                    ${['Sadam', 'Nico', 'Rere', 'Akbar'].map(p => `<option value="${p}" ${state.soPic === p ? 'selected' : ''}>PIC: ${p}</option>`).join('')}
+                  </select>
+                  <button type="button" id="btn-wa-so" class="tactile-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA Hasil SO
+                  </button>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-cream/80 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
+                    <tr>
+                      <th class="px-3 py-2.5">Nama Bahan Baku</th>
+                      <th class="px-3 py-2.5 text-right">Sistem</th>
+                      <th class="px-3 py-2.5 text-center w-28">Fisik Aktual</th>
+                      <th class="px-3 py-2.5 text-right">Selisih</th>
+                      <th class="px-3 py-2.5 text-center">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-lineWarm/70">
+                    ${activeItems.slice(0, 18).map(item => {
+                      const val = state.soDraft[item.nama];
+                      const hasVal = val !== undefined && val !== '';
+                      const numFisik = hasVal ? Number(val) : null;
+                      const selisih = hasVal ? numFisik - item.stok : null;
+                      const st = !hasVal ? 'Belum Dihitung' : selisih === 0 ? 'Sesuai' : selisih < 0 ? 'Selisih Kurang' : 'Selisih Lebih';
+                      const cls = !hasVal ? 'bg-gray-100 text-gray-500' : selisih === 0 ? 'bg-sesi1Light text-sesi1' : selisih < 0 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800';
+                      return `
+                        <tr>
+                          <td class="px-3 py-2.5 font-medium text-espresso">${esc(item.nama)} <span class="text-[11px] text-mocha">(${esc(item.satuan)})</span></td>
+                          <td class="px-3 py-2.5 text-right tabular font-semibold">${item.stok}</td>
+                          <td class="px-3 py-2.5 text-center">
+                            <input type="number" min="0" data-so-input="${esc(item.nama)}" value="${hasVal ? esc(val) : ''}" placeholder="-"
+                              class="w-20 px-2.5 py-1.5 rounded-xl bg-cream border border-lineWarm text-center tabular font-bold text-sm" />
+                          </td>
+                          <td class="px-3 py-2.5 text-right tabular font-bold ${selisih < 0 ? 'text-red-700' : selisih > 0 ? 'text-amber-700' : 'text-espresso'}">
+                            ${selisih === null ? '-' : (selisih > 0 ? '+' + selisih : selisih)}
+                          </td>
+                          <td class="px-3 py-2.5 text-center">
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${cls} whitespace-nowrap">${st}</span>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div class="text-[11px] text-mocha mt-3">Menampilkan 18 bahan aktif utama pada preview; seluruh 42+ item aktif ikut tersinkron pada versi produksi Vercel.</div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="mb-5">
+            <h1 class="text-2xl font-bold tracking-tight text-espresso">Inventory Gudang</h1>
+            <p class="text-sm text-mocha">Pantau stok sistem & catat mutasi masuk/keluar langsung atas nama <strong>${esc(u.nama)}</strong>.</p>
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar mb-5 pb-1">
+            ${tabs.map(t => `
+              <button type="button" data-inv-tab="${t.id}" class="tactile-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shrink-0 border ${
+                activeSub === t.id ? 'bg-espresso text-white border-espresso shadow-darkCard' : 'bg-paper text-mocha border-lineWarm'
+              }">
+                ${esc(t.label)}
+              </button>
+            `).join('')}
+          </div>
+          ${body}
+        `;
+      }
+
+      // =========================================================
+      // 11. TAB 3: ABSEN
+      // =========================================================
+      function renderAbsen() {
+        const u = getCurrentUserObj();
+        const targetPic = isAdmin() ? state.absenTargetPic : u.nama;
+        const tm = state.timers[targetPic] || { phase: 'idle', m1: '', k1: '', m2: '', k2: '' };
+        const jenisList = [
+          { id: 'Jam Masuk 1', sesi: 1, cls: 'border-sesi1 bg-sesi1 text-white', idle: 'border-sesi1/30 bg-sesi1Light/40 text-sesi1' },
+          { id: 'Jam Keluar 1', sesi: 1, cls: 'border-sesi1 bg-sesi1 text-white', idle: 'border-sesi1/30 bg-paper text-sesi1' },
+          { id: 'Jam Masuk 2', sesi: 2, cls: 'border-sesi2 bg-sesi2 text-white', idle: 'border-sesi2/30 bg-sesi2Light/40 text-sesi2' },
+          { id: 'Jam Keluar 2', sesi: 2, cls: 'border-sesi2 bg-sesi2 text-white', idle: 'border-sesi2/30 bg-paper text-sesi2' }
+        ];
+
+        const subTabs = [
+          { id: 'clock', label: 'Absen Masuk/Keluar' },
+          { id: 'izin', label: 'Pengajuan Izin' },
+          { id: 'libur', label: 'Pengajuan Libur' },
+          { id: 'riwayat', label: 'Riwayat Bulan Ini' }
+        ];
+
+        let body = '';
+        if (state.absenSubTab === 'clock') {
+          body = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div class="lg:col-span-6 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft space-y-4">
+                <!-- GPS Real-time Bar -->
+                <div class="rounded-2xl p-3.5 bg-cream border border-lineWarm flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold text-sesi1">
+                      <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
+                      <span id="live-gps-status">${gpsState.simulated ? `Mode Simulasi • Di Area Outlet (${gpsState.updatedAt})` : `Aktif Real-Time • Radius ${gpsState.distanceM}m`}</span>
+                    </div>
+                    <div id="live-gps-coords" class="text-xs font-mono text-espresso mt-0.5 truncate">${gpsState.lat.toFixed(5)}, ${gpsState.lng.toFixed(5)} (±${gpsState.accuracy}m)</div>
+                  </div>
+                  <button type="button" id="btn-refresh-gps" class="tactile-btn px-3 py-2 rounded-xl bg-paper border border-lineWarm text-xs font-semibold text-espresso shrink-0">
+                    Refresh GPS
+                  </button>
+                </div>
+
+                ${isAdmin() ? `
+                  <div>
+                    <label class="block text-xs font-semibold text-espresso mb-1">Pilih PIC (Khusus Admin)</label>
+                    <select id="admin-absen-pic" class="w-full px-3.5 py-2.5 rounded-2xl bg-peach/40 border border-peachDeep text-sm font-semibold">
+                      ${['Nico', 'Rere', 'Akbar'].map(p => `<option value="${p}" ${state.absenTargetPic === p ? 'selected' : ''}>${p}</option>`).join('')}
+                    </select>
+                  </div>
+                ` : `
+                  <div class="text-xs text-mocha bg-sage/50 px-3.5 py-2.5 rounded-2xl flex items-center justify-between">
+                    <span>Akun Absen Aktif: <strong class="text-espresso">${esc(u.nama)}</strong></span>
+                    <span class="tabular font-semibold">Des: ${(state.absenSummary[u.nama]?.totalJam || 0).toFixed(1)} jam</span>
+                  </div>
+                `}
+
+                <div>
+                  <div class="text-xs font-semibold text-mocha mb-2">Pilih Jenis Absensi (Sesi 1 Teal · Sesi 2 Orange)</div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    ${jenisList.map(j => {
+                      const active = state.absenSelectedJenis === j.id;
+                      return `
+                        <button type="button" data-select-jenis="${j.id}" class="tactile-btn py-3.5 px-3 rounded-2xl border-2 text-sm font-bold ${active ? j.cls + ' shadow-tactile' : j.idle}">
+                          ${esc(j.id)}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <button type="button" id="btn-submit-absen" class="tactile-btn w-full py-3.5 rounded-2xl bg-espresso text-white font-bold text-sm shadow-darkCard flex items-center justify-center gap-2">
+                  <i data-lucide="check-circle-2" class="w-4 h-4 text-sesi2"></i>
+                  Submit ${esc(state.absenSelectedJenis)} (${esc(targetPic)})
+                </button>
+              </div>
+
+              <div class="lg:col-span-6 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
+                <h3 class="text-sm font-bold text-espresso mb-3">Status Hari Ini — ${esc(targetPic)}</h3>
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                  <div class="p-3.5 rounded-2xl bg-sesi1Light/50 border border-sesi1/25">
+                    <div class="text-[11px] font-bold text-sesi1">SESI 1</div>
+                    <div class="text-sm font-bold tabular text-espresso mt-1">Masuk: ${tm.m1 || '--:--'}</div>
+                    <div class="text-sm font-bold tabular text-espresso">Keluar: ${tm.k1 || '--:--'}</div>
+                  </div>
+                  <div class="p-3.5 rounded-2xl bg-sesi2Light/50 border border-sesi2/25">
+                    <div class="text-[11px] font-bold text-sesi2">SESI 2</div>
+                    <div class="text-sm font-bold tabular text-espresso mt-1">Masuk: ${tm.m2 || '--:--'}</div>
+                    <div class="text-sm font-bold tabular text-espresso">Keluar: ${tm.k2 || '--:--'}</div>
+                  </div>
+                </div>
+                <div class="text-xs font-semibold text-mocha mb-2">Log Absen Terbaru</div>
+                <div class="space-y-2 max-h-56 overflow-y-auto">
+                  ${state.absenLog.slice(0, 6).map(a => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream/60 border border-lineWarm/70 text-xs">
+                      <div>
+                        <span class="font-bold text-espresso">${esc(a.petugas)}</span>
+                        <span class="text-mocha ml-1">${esc(a.tanggal)}</span>
+                        <div class="text-[11px] text-mocha tabular">S1: ${a.m1 || '-'}/${a.k1 || '-'} · S2: ${a.m2 || '-'}/${a.k2 || '-'}</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full bg-sage text-espresso font-semibold text-[10px]">${esc(a.status)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (state.absenSubTab === 'izin' || state.absenSubTab === 'libur') {
+          const isIzin = state.absenSubTab === 'izin';
+          body = `
+            <div class="max-w-xl bg-paper rounded-3xl p-5 sm:p-6 border border-lineWarm shadow-soft">
+              <h2 class="text-base font-bold text-espresso mb-1">${isIzin ? 'Form Pengajuan Izin' : 'Form Pengajuan Libur'}</h2>
+              <p class="text-xs text-mocha mb-4">Pengajuan dikirim atas nama <strong>${esc(targetPic)}</strong> & dapat diteruskan ke WhatsApp Admin.</p>
+              <form id="form-izin" data-izin-tipe="${isIzin ? 'IZIN' : 'LIBUR'}" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-mocha mb-1">Tanggal</label>
+                  <input id="izin-tgl" type="date" value="${todayISO()}" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-mocha mb-1">Alasan / Keterangan</label>
+                  <textarea id="izin-alasan" rows="3" required placeholder="${isIzin ? 'Misal: izin kuliah / urusan keluarga...' : 'Misal: ambil jatah libur mingguan...'}"
+                    class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm"></textarea>
+                </div>
+                <button type="submit" class="tactile-btn w-full py-3 rounded-2xl bg-espresso text-white font-bold text-sm">
+                  Kirim Pengajuan ${isIzin ? 'Izin' : 'Libur'}
+                </button>
+              </form>
+              ${state.izinLog.length ? `
+                <div class="mt-5 pt-4 border-t border-lineWarm space-y-2">
+                  <div class="text-xs font-bold text-mocha">Pengajuan Tersimpan</div>
+                  ${state.izinLog.map(z => `
+                    <div class="p-3 rounded-2xl bg-cream/70 border border-lineWarm text-xs flex items-center justify-between">
+                      <div><strong>${esc(z.petugas)}</strong> (${esc(z.tipe)}) • ${esc(z.tanggal)}<div class="text-mocha">${esc(z.alasan)}</div></div>
+                      <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Menunggu</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        } else {
+          body = `
+            <div class="bg-paper rounded-3xl border border-lineWarm shadow-soft overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead class="bg-cream/80 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
+                    <tr>
+                      <th class="px-4 py-3">Tanggal</th>
+                      <th class="px-3 py-3">Petugas</th>
+                      <th class="px-3 py-3 text-center">Masuk 1</th>
+                      <th class="px-3 py-3 text-center">Keluar 1</th>
+                      <th class="px-3 py-3 text-center">Masuk 2</th>
+                      <th class="px-3 py-3 text-center">Keluar 2</th>
+                      <th class="px-3 py-3 text-right">Jam</th>
+                      <th class="px-4 py-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-lineWarm/70">
+                    ${state.absenLog.map(a => `
+                      <tr>
+                        <td class="px-4 py-2.5 text-xs tabular">${esc(a.tanggal)}</td>
+                        <td class="px-3 py-2.5 font-semibold text-espresso">${esc(a.petugas)}</td>
+                        <td class="px-3 py-2.5 text-center tabular text-sesi1 font-semibold">${esc(a.m1 || '-')}</td>
+                        <td class="px-3 py-2.5 text-center tabular text-sesi1">${esc(a.k1 || '-')}</td>
+                        <td class="px-3 py-2.5 text-center tabular text-sesi2 font-semibold">${esc(a.m2 || '-')}</td>
+                        <td class="px-3 py-2.5 text-center tabular text-sesi2">${esc(a.k2 || '-')}</td>
+                        <td class="px-3 py-2.5 text-right tabular font-bold">${a.totalJam.toFixed(2)}</td>
+                        <td class="px-4 py-2.5 text-xs">${esc(a.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="mb-5">
+            <h1 class="text-2xl font-bold tracking-tight text-espresso">Absensi Harian & GPS</h1>
+            <p class="text-sm text-mocha">GPS aktif real-time, timer dashboard otomatis berjalan sesuai Jam Masuk 1/2 & Keluar 1/2.</p>
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar mb-5 pb-1">
+            ${subTabs.map(t => `
+              <button type="button" data-absen-tab="${t.id}" class="tactile-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shrink-0 border ${
+                state.absenSubTab === t.id ? 'bg-espresso text-white border-espresso shadow-darkCard' : 'bg-paper text-mocha border-lineWarm'
+              }">
+                ${esc(t.label)}
+              </button>
+            `).join('')}
+          </div>
+          ${body}
+        `;
+      }
+
+      // =========================================================
+      // 12. TAB 4: JADWAL PEKANAN
+      // =========================================================
+      function renderJadwal() {
+        const u = getCurrentUserObj();
+        const weekKey = state.selectedWeek;
+        const weekObj = state.schedules[weekKey] || state.schedules['2026-12-14'];
+        const isLocked = !!weekObj.locked;
+        const staffOrder = ['Nico', 'Rere', 'Akbar', 'Sadam'];
+        const weekKeys = Object.keys(state.schedules).sort().reverse();
+
+        // Hitung rekap mingguan otomatis
+        const rekap = staffOrder.map(nama => {
+          const row = weekObj.rows[nama] || {};
+          let hariMasuk = 0, hariLibur = 0, totalJam = 0;
+          DAYS.forEach(d => {
+            const c = row[d];
+            if (!c) return;
+            if (c.tipe === 'LIBUR') hariLibur++;
+            else {
+              hariMasuk++;
+              totalJam += calcShiftHours(c);
+            }
+          });
+          const statusLibur = hariLibur === 1 ? 'Sesuai Jatah (1x)' : hariLibur === 0 ? 'Full 7 Hari (0 Libur)' : `${hariLibur}x Libur`;
+          return { nama, hariMasuk, hariLibur, statusLibur, totalJam };
+        });
+
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+            <div>
+              <h1 class="text-2xl font-bold tracking-tight text-espresso">Jadwal Pekanan Shift</h1>
+              <p class="text-sm text-mocha">
+                ${isAdmin()
+                  ? 'Mode Admin: Kamu dapat mengunci pekan & mengubah jadwal semua petugas.'
+                  : isLocked
+                    ? 'Jadwal pekan ini sudah dikunci oleh Admin (hanya lihat).'
+                    : `Kamu hanya dapat mengisi/mengubah ketersediaan pada baris ${esc(u.nama)}.`}
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="jadwal-week-select" class="px-3.5 py-2 rounded-2xl bg-paper border border-lineWarm text-xs font-semibold">
+                ${weekKeys.map(k => `<option value="${k}" ${k === weekKey ? 'selected' : ''}>Pekan mulai ${k}</option>`).join('')}
+              </select>
+              ${isAdmin() ? `
+                <button type="button" id="btn-toggle-lock" class="tactile-btn px-4 py-2 rounded-2xl text-xs font-bold inline-flex items-center gap-1.5 ${
+                  isLocked ? 'bg-sesi2 text-white' : 'bg-espresso text-white'
+                }">
+                  <i data-lucide="${isLocked ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i>
+                  ${isLocked ? 'Buka Kunci Pekan' : 'Kunci Pekan'}
+                </button>
+              ` : `
+                <span class="px-3 py-2 rounded-2xl text-xs font-bold inline-flex items-center gap-1.5 ${isLocked ? 'bg-red-100 text-red-700' : 'bg-sesi1Light text-sesi1'}">
+                  <i data-lucide="${isLocked ? 'lock' : 'edit-3'}" class="w-3.5 h-3.5"></i>
+                  ${isLocked ? 'Terkunci' : 'Terbuka'}
+                </span>
+              `}
+            </div>
+          </div>
+
+          <!-- Matriks Jadwal -->
+          <div class="bg-paper rounded-3xl border border-lineWarm shadow-soft overflow-hidden mb-5">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left min-w-[780px]">
+                <thead class="bg-sage/60 border-b border-lineWarm text-espresso">
+                  <tr>
+                    <th class="px-4 py-3 font-bold w-28 sticky left-0 bg-sage/90">Petugas</th>
+                    ${DAYS.map(d => `<th class="px-2.5 py-3 font-bold text-center">${d}</th>`).join('')}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-lineWarm">
+                  ${staffOrder.map(nama => {
+                    const row = weekObj.rows[nama] || {};
+                    const canEdit = isAdmin() || (!isLocked && nama === u.nama);
+                    return `
+                      <tr class="${nama === u.nama ? 'bg-peach/20' : ''}">
+                        <td class="px-4 py-3 sticky left-0 ${nama === u.nama ? 'bg-peach/40' : 'bg-paper'} border-r border-lineWarm/60">
+                          <div class="font-bold text-sm text-espresso flex items-center gap-1.5">
+                            ${esc(nama)}
+                            ${!canEdit ? `<i data-lucide="lock" class="w-3 h-3 text-mocha/60"></i>` : ''}
+                          </div>
+                          <div class="text-[10px] text-mocha">${nama === 'Nico' || nama === 'Sadam' ? 'Full Time' : 'Part Time'}</div>
+                        </td>
+                        ${DAYS.map(hari => {
+                          const c = row[hari] || { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
+                          const hrs = calcShiftHours(c);
+                          const pillCls = c.tipe === 'LIBUR'
+                            ? 'bg-cream text-mocha border-lineWarm'
+                            : c.tipe === 'FLEKSIBEL'
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-sesi1Light/60 text-sesi1 border-sesi1/25';
+                          return `
+                            <td class="p-1.5 align-top">
+                              <button type="button" ${canEdit ? `data-edit-cell="${nama}|${hari}"` : 'disabled'}
+                                class="w-full text-left p-2 rounded-xl border ${pillCls} ${canEdit ? 'hover:ring-2 hover:ring-espresso/30 tactile-btn cursor-pointer' : 'opacity-80 cursor-not-allowed'}">
+                                <div class="font-bold text-[10px] tracking-wide">${esc(c.tipe)}</div>
+                                ${c.tipe !== 'LIBUR' ? `
+                                  <div class="text-[11px] font-semibold text-espresso tabular mt-0.5">${c.s1m || '--'}–${c.s1s || '--'}</div>
+                                  ${c.s2m ? `<div class="text-[10px] font-semibold text-sesi2 tabular">S2: ${c.s2m}–${c.s2s}</div>` : ''}
+                                  <div class="text-[10px] text-mocha tabular mt-0.5">${hrs.toFixed(1)} j</div>
+                                ` : `<div class="text-[10px] text-mocha mt-1">0.0 j</div>`}
+                              </button>
+                            </td>
+                          `;
+                        }).join('')}
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Rekap Mingguan -->
+          <div class="bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
+            <h2 class="text-sm font-bold text-espresso mb-3">Rekapitulasi Mingguan (${esc(weekKey)})</h2>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              ${rekap.map(r => `
+                <div class="p-3.5 rounded-2xl bg-cream/60 border border-lineWarm">
+                  <div class="font-bold text-sm text-espresso">${esc(r.nama)}</div>
+                  <div class="text-xl font-bold tabular text-espresso mt-1">${r.totalJam.toFixed(1)} <span class="text-xs font-normal text-mocha">jam</span></div>
+                  <div class="text-[11px] text-mocha mt-1">Masuk: ${r.hariMasuk}h · Libur: ${r.hariLibur}h</div>
+                  <div class="text-[10px] font-semibold mt-1 ${r.hariLibur === 1 ? 'text-sesi1' : 'text-sesi2'}">${esc(r.statusLibur)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================
+      // 13. RENDER UTAMA & EVENT DELEGATION
+      // =========================================================
+      function render() {
+        const root = document.getElementById('app');
+        if (!state.currentUser) {
+          root.innerHTML = renderLogin();
+        } else {
+          let inner = '';
+          if (state.activeTab === 'dashboard') inner = renderDashboard();
+          else if (state.activeTab === 'inventory') inner = renderInventory();
+          else if (state.activeTab === 'absen') inner = renderAbsen();
+          else if (state.activeTab === 'jadwal') inner = renderJadwal();
+          root.innerHTML = renderShell(inner);
+        }
+        if (window.lucide) lucide.createIcons();
+        bindEvents();
+      }
+
+      function bindEvents() {
+        // Login select user
+        document.querySelectorAll('[data-select-user]').forEach(btn => {
+          btn.onclick = () => {
+            selectedLoginUser = btn.dataset.selectUser;
+            pinBuffer = '';
+            render();
+          };
+        });
+
+        const backBtn = document.getElementById('btn-back-users');
+        if (backBtn) backBtn.onclick = () => { selectedLoginUser = null; pinBuffer = ''; render(); };
+
+        // Login numpad
+        document.querySelectorAll('[data-pin-key]').forEach(btn => {
+          btn.onclick = () => {
+            const k = btn.dataset.pinKey;
+            if (k === 'clear') pinBuffer = '';
+            else if (k === 'back') pinBuffer = pinBuffer.slice(0, -1);
+            else if (pinBuffer.length < 4) pinBuffer += k;
+
+            if (pinBuffer.length === 4) {
+              const target = USERS.find(u => u.id === selectedLoginUser);
+              if (target && target.pin === pinBuffer) {
+                state.currentUser = target.id;
+                state.activeTab = 'dashboard';
+                saveState();
+                pinBuffer = '';
+                selectedLoginUser = null;
+                showToast(`Selamat datang, ${target.nama}!`);
+                startGpsTracking(false);
+                render();
+                return;
+              } else {
+                showToast('PIN salah, silakan coba lagi.', 'err');
+                pinBuffer = '';
+              }
+            }
+            render();
+          };
+        });
+
+        // Navigation
+        document.querySelectorAll('[data-nav-tab]').forEach(btn => {
+          btn.onclick = () => {
+            state.activeTab = btn.dataset.navTab;
+            saveState();
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+        });
+
+        document.querySelectorAll('[data-quick-nav]').forEach(btn => {
+          btn.onclick = () => {
+            const [tab, sub] = btn.dataset.quickNav.split(':');
+            state.activeTab = tab;
+            if (tab === 'inventory' && sub === 'restock') {
+              state.invSubTab = 'stock';
+              state.invFilter = 'RESTOCK';
+            } else if (tab === 'inventory' && sub) {
+              state.invSubTab = sub;
+            }
+            saveState();
+            render();
+          };
+        });
+
+        // Logout
+        ['btn-logout', 'btn-logout-mobile'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.onclick = () => {
+            state.currentUser = null;
+            saveState();
+            render();
+          };
+        });
+
+        // Dashboard quote & admin timer
+        const qBtn = document.getElementById('btn-next-quote');
+        if (qBtn) qBtn.onclick = () => {
+          state.quoteIdx = (state.quoteIdx + 1) % QUOTES.length;
+          saveState();
+          render();
+        };
+
+        document.querySelectorAll('[data-admin-timer]').forEach(btn => {
+          btn.onclick = () => {
+            const [nama, jenis] = btn.dataset.adminTimer.split('|');
+            applyAbsenAction(nama, jenis, true);
+          };
+        });
+
+        // Inventory events
+        document.querySelectorAll('[data-inv-tab]').forEach(btn => {
+          btn.onclick = () => { state.invSubTab = btn.dataset.invTab; saveState(); render(); };
+        });
+
+        document.querySelectorAll('[data-inv-filter]').forEach(btn => {
+          btn.onclick = () => { state.invFilter = btn.dataset.invFilter; saveState(); render(); };
+        });
+
+        const invSearch = document.getElementById('inv-search');
+        if (invSearch) {
+          invSearch.oninput = (e) => {
+            state.invSearch = e.target.value;
+            const pos = e.target.selectionStart;
+            render();
+            const again = document.getElementById('inv-search');
+            if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+          };
+        }
+
+        const formMutasi = document.getElementById('form-mutasi');
+        if (formMutasi) {
+          formMutasi.onsubmit = (e) => {
+            e.preventDefault();
+            const tipe = formMutasi.dataset.mutasiTipe;
+            const nama = document.getElementById('mutasi-nama').value;
+            const qty = Math.max(1, Number(document.getElementById('mutasi-qty').value || 1));
+            const tgl = document.getElementById('mutasi-tgl').value || todayISO();
+            const ket = document.getElementById('mutasi-ket').value.trim();
+            const item = state.inventory.find(i => i.nama === nama);
+            const u = getCurrentUserObj();
+            if (!item) return;
+
+            if (tipe === 'masuk') item.stok += qty;
+            else item.stok = Math.max(0, item.stok - qty);
+
+            state.mutasi.unshift({
+              id: `MK-${Date.now()}`,
+              tipe,
+              tanggal: tgl,
+              nama,
+              satuan: item.satuan,
+              qty,
+              pic: u.nama,
+              keterangan: ket
+            });
+            saveState();
+            showToast(`Barang ${tipe} ${nama} (${qty} ${item.satuan}) tercatat oleh ${u.nama}`);
+            render();
+          };
+        }
+
+        const formOrder = document.getElementById('form-order');
+        if (formOrder) {
+          formOrder.onsubmit = (e) => {
+            e.preventDefault();
+            const pic = document.getElementById('order-pic').value;
+            const nama = document.getElementById('order-nama').value;
+            const qty = Math.max(1, Number(document.getElementById('order-qty').value || 1));
+            const ket = document.getElementById('order-ket').value.trim();
+            const item = state.inventory.find(i => i.nama === nama);
+            state.orderPic = pic;
+            state.orders.push({
+              id: `ORD-${Date.now()}`,
+              tanggal: todayISO(),
+              nama,
+              satuan: item ? item.satuan : '',
+              qty,
+              pic,
+              diterima: 0,
+              status: 'Menunggu Kiriman',
+              ket
+            });
+            saveState();
+            showToast(`Order ${nama} (${qty}) ditambahkan`);
+            render();
+          };
+        }
+
+        const waOrderBtn = document.getElementById('btn-wa-order');
+        if (waOrderBtn) {
+          waOrderBtn.onclick = () => {
+            const pending = state.orders.filter(o => o.status !== 'Selesai');
+            const list = pending.length ? pending : state.orders.slice(-5);
+            const msg = [
+              `*ORDER GUDANG — ${CONFIG.storeName.toUpperCase()}*`,
+              `Tanggal: ${todayISO()}`,
+              `PIC Order: ${state.orderPic}`,
+              '',
+              ...list.map((o, i) => `${i + 1}. ${o.nama} — *${o.qty} ${o.satuan}*${o.ket ? ` (${o.ket})` : ''}`),
+              '',
+              'Mohon konfirmasi ketersediaan & jadwal kirim. Terima kasih!'
+            ].join('\n');
+            copyText(msg, 'Format WA Order Gudang disalin!');
+            window.open(`https://wa.me/${CONFIG.supplierWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+          };
+        }
+
+        document.querySelectorAll('[data-so-input]').forEach(inp => {
+          inp.onchange = (e) => {
+            state.soDraft[inp.dataset.soInput] = e.target.value;
+            saveState();
+            render();
+          };
+        });
+
+        const soPicEl = document.getElementById('so-pic');
+        if (soPicEl) soPicEl.onchange = (e) => { state.soPic = e.target.value; saveState(); };
+
+        const waSoBtn = document.getElementById('btn-wa-so');
+        if (waSoBtn) {
+          waSoBtn.onclick = () => {
+            const filled = Object.entries(state.soDraft).filter(([, v]) => v !== '' && v !== undefined);
+            if (!filled.length) {
+              showToast('Isi minimal 1 angka fisik terlebih dahulu', 'warn');
+              return;
+            }
+            const lines = filled.map(([nama, fisik]) => {
+              const it = state.inventory.find(x => x.nama === nama);
+              const sis = it ? it.stok : 0;
+              const diff = Number(fisik) - sis;
+              return `- ${nama}: Fisik *${fisik}* | Sistem ${sis} | Selisih ${diff > 0 ? '+' + diff : diff}`;
+            });
+            const msg = [
+              `*HASIL STOCK OPNAME — ${CONFIG.storeName.toUpperCase()}*`,
+              `Tanggal: ${todayISO()}`,
+              `PIC Opname: ${state.soPic}`,
+              '',
+              ...lines
+            ].join('\n');
+            copyText(msg, 'Format WA Hasil SO disalin!');
+            window.open(`https://wa.me/${CONFIG.supplierWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+          };
+        }
+
+        // Absen events
+        document.querySelectorAll('[data-absen-tab]').forEach(btn => {
+          btn.onclick = () => { state.absenSubTab = btn.dataset.absenTab; saveState(); render(); };
+        });
+
+        const btnGps = document.getElementById('btn-refresh-gps');
+        if (btnGps) btnGps.onclick = () => startGpsTracking(true);
+
+        const adminPic = document.getElementById('admin-absen-pic');
+        if (adminPic) adminPic.onchange = (e) => { state.absenTargetPic = e.target.value; saveState(); render(); };
+
+        document.querySelectorAll('[data-select-jenis]').forEach(btn => {
+          btn.onclick = () => { state.absenSelectedJenis = btn.dataset.selectJenis; saveState(); render(); };
+        });
+
+        const submitAbsen = document.getElementById('btn-submit-absen');
+        if (submitAbsen) {
+          submitAbsen.onclick = () => {
+            const u = getCurrentUserObj();
+            const target = isAdmin() ? state.absenTargetPic : u.nama;
+            applyAbsenAction(target, state.absenSelectedJenis, isAdmin());
+          };
+        }
+
+        const formIzin = document.getElementById('form-izin');
+        if (formIzin) {
+          formIzin.onsubmit = (e) => {
+            e.preventDefault();
+            const u = getCurrentUserObj();
+            const target = isAdmin() ? state.absenTargetPic : u.nama;
+            const tipe = formIzin.dataset.izinTipe;
+            const tgl = document.getElementById('izin-tgl').value;
+            const alasan = document.getElementById('izin-alasan').value.trim();
+            state.izinLog.unshift({ id: `IZ-${Date.now()}`, petugas: target, tipe, tanggal: tgl, alasan });
+            saveState();
+            showToast(`Pengajuan ${tipe} ${target} untuk ${tgl} tersimpan`);
+            render();
+          };
+        }
+
+        // Jadwal events
+        const weekSel = document.getElementById('jadwal-week-select');
+        if (weekSel) weekSel.onchange = (e) => { state.selectedWeek = e.target.value; saveState(); render(); };
+
+        const lockBtn = document.getElementById('btn-toggle-lock');
+        if (lockBtn) lockBtn.onclick = () => {
+          const wk = state.schedules[state.selectedWeek];
+          wk.locked = !wk.locked;
+          saveState();
+          showToast(wk.locked ? 'Jadwal pekanan dikunci!' : 'Kunci jadwal pekanan dibuka.');
+          render();
+        };
+
+        document.querySelectorAll('[data-edit-cell]').forEach(btn => {
+          btn.onclick = () => {
+            const [nama, hari] = btn.dataset.editCell.split('|');
+            const wk = state.schedules[state.selectedWeek];
+            const c = wk.rows[nama][hari] || { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' };
+            openModal(`
+              <div class="bg-paper rounded-3xl p-5 sm:p-6 w-full max-w-sm shadow-darkCard border border-lineWarm fade-up">
+                <div class="flex items-center justify-between mb-4">
+                  <div>
+                    <div class="text-xs text-mocha">Edit Jadwal • ${esc(state.selectedWeek)}</div>
+                    <h3 class="text-lg font-bold text-espresso">${esc(nama)} — ${esc(hari)}</h3>
+                  </div>
+                  <button type="button" id="modal-close-x" class="p-1.5 rounded-xl bg-cream text-mocha hover:text-espresso">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                  </button>
+                </div>
+                <form id="form-edit-shift" class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-mocha mb-1">Tipe Shift</label>
+                    <select id="es-tipe" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm font-semibold">
+                      <option value="MASUK" ${c.tipe === 'MASUK' ? 'selected' : ''}>MASUK</option>
+                      <option value="FLEKSIBEL" ${c.tipe === 'FLEKSIBEL' ? 'selected' : ''}>FLEKSIBEL</option>
+                      <option value="LIBUR" ${c.tipe === 'LIBUR' ? 'selected' : ''}>LIBUR</option>
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-xs font-semibold text-sesi1 mb-1">Sesi 1 Mulai</label>
+                      <input id="es-s1m" type="time" value="${esc(c.s1m)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-sesi1 mb-1">Sesi 1 Selesai</label>
+                      <input id="es-s1s" type="time" value="${esc(c.s1s)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-xs font-semibold text-sesi2 mb-1">Sesi 2 Mulai (Split)</label>
+                      <input id="es-s2m" type="time" value="${esc(c.s2m)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-sesi2 mb-1">Sesi 2 Selesai</label>
+                      <input id="es-s2s" type="time" value="${esc(c.s2s)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
+                    </div>
+                  </div>
+                  <div class="flex gap-2 pt-2">
+                    <button type="button" id="modal-cancel" class="tactile-btn flex-1 py-2.5 rounded-2xl bg-cream border border-lineWarm text-sm font-semibold text-espresso">Batal</button>
+                    <button type="submit" class="tactile-btn flex-1 py-2.5 rounded-2xl bg-espresso text-white text-sm font-bold">Simpan</button>
+                  </div>
+                </form>
+              </div>
+            `);
+            document.getElementById('modal-close-x').onclick = closeModal;
+            document.getElementById('modal-cancel').onclick = closeModal;
+            document.getElementById('form-edit-shift').onsubmit = (e) => {
+              e.preventDefault();
+              wk.rows[nama][hari] = {
+                tipe: document.getElementById('es-tipe').value,
+                s1m: document.getElementById('es-s1m').value,
+                s1s: document.getElementById('es-s1s').value,
+                s2m: document.getElementById('es-s2m').value,
+                s2s: document.getElementById('es-s2s').value
+              };
+              saveState();
+              closeModal();
+              showToast(`Jadwal ${nama} (${hari}) diperbarui`);
+              render();
+            };
+          };
+        });
+      }
+
+      // Boot
+      render();
+      startLiveLoop();
+      if (state.currentUser) startGpsTracking(false);
+    })();
+  </script>
+</body>
+</html>

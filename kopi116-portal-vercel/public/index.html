@@ -94,6 +94,7 @@
         phone: '089618822992',
         supplierName: 'gudang pusat 116',
         supplierWA: '6281234567890',
+        adminWA: '6289605987710',
         outletCoords: { lat: -7.7524, lng: 110.4092 },
         maxRadiusM: 120,
         sheets: {
@@ -1599,14 +1600,41 @@
                 </button>
               </form>
               ${state.izinLog.length ? `
-                <div class="mt-5 pt-4 border-t border-lineWarm space-y-2">
-                  <div class="text-xs font-bold text-mocha">Pengajuan Tersimpan</div>
-                  ${state.izinLog.map(z => `
-                    <div class="p-3 rounded-2xl bg-cream/70 border border-lineWarm text-xs flex items-center justify-between">
-                      <div><strong>${esc(z.petugas)}</strong> (${esc(z.tipe)}) • ${esc(z.tanggal)}<div class="text-mocha">${esc(z.alasan)}</div></div>
-                      <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Menunggu</span>
-                    </div>
-                  `).join('')}
+                <div class="mt-5 pt-4 border-t border-lineWarm space-y-2.5">
+                  <div class="text-xs font-bold text-mocha">Daftar Pengajuan (${state.izinLog.length})</div>
+                  ${state.izinLog.map(z => {
+                    const st = z.status || 'Menunggu';
+                    const badgeCls = st === 'Disetujui'
+                      ? 'bg-sesi1Light text-sesi1'
+                      : st === 'Ditolak'
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-amber-100 text-amber-800';
+                    return `
+                      <div class="p-3.5 rounded-2xl bg-cream/70 border border-lineWarm text-xs space-y-2">
+                        <div class="flex items-start justify-between gap-2">
+                          <div>
+                            <strong class="text-espresso">${esc(z.petugas)}</strong>
+                            <span class="text-mocha">(${esc(z.tipe)}) • ${esc(z.tanggal)}</span>
+                            <div class="text-mocha mt-0.5">${esc(z.alasan)}</div>
+                          </div>
+                          <span class="px-2.5 py-0.5 rounded-full font-semibold shrink-0 ${badgeCls}">${esc(st)}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                          <button type="button" data-izin-wa="${esc(z.id)}" class="tactile-btn px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] inline-flex items-center gap-1">
+                            <i data-lucide="message-circle" class="w-3 h-3"></i> Kirim WA Admin
+                          </button>
+                          ${isAdmin() && st === 'Menunggu' ? `
+                            <button type="button" data-izin-action="${esc(z.id)}|Disetujui" class="tactile-btn px-2.5 py-1.5 rounded-xl bg-sesi1 text-white font-semibold text-[11px]">
+                              Setujui
+                            </button>
+                            <button type="button" data-izin-action="${esc(z.id)}|Ditolak" class="tactile-btn px-2.5 py-1.5 rounded-xl bg-red-600 text-white font-semibold text-[11px]">
+                              Tolak
+                            </button>
+                          ` : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
                 </div>
               ` : ''}
             </div>
@@ -2085,12 +2113,63 @@
             const tipe = formIzin.dataset.izinTipe;
             const tgl = document.getElementById('izin-tgl').value;
             const alasan = document.getElementById('izin-alasan').value.trim();
-            state.izinLog.unshift({ id: `IZ-${Date.now()}`, petugas: target, tipe, tanggal: tgl, alasan });
+            state.izinLog.unshift({ id: `IZ-${Date.now()}`, petugas: target, tipe, tanggal: tgl, alasan, status: 'Menunggu' });
             saveState();
-            showToast(`Pengajuan ${tipe} ${target} untuk ${tgl} tersimpan`);
+            showToast(`Pengajuan ${tipe} ${target} untuk ${tgl} tersimpan (Menunggu)`);
             render();
           };
         }
+
+        document.querySelectorAll('[data-izin-wa]').forEach(btn => {
+          btn.onclick = () => {
+            const z = state.izinLog.find(x => x.id === btn.dataset.izinWa);
+            if (!z) return;
+            const msg = [
+              `*PENGAJUAN ${z.tipe} — ${CONFIG.storeName.toUpperCase()}*`,
+              `Nama: ${z.petugas}`,
+              `Tanggal: ${z.tanggal}`,
+              `Alasan: ${z.alasan}`,
+              `Status: ${z.status || 'Menunggu'}`,
+              '',
+              'Mohon konfirmasi dari Admin. Terima kasih!'
+            ].join('\n');
+            copyText(msg, 'Format WA Pengajuan disalin!');
+            window.open(`https://wa.me/${CONFIG.adminWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+          };
+        });
+
+        document.querySelectorAll('[data-izin-action]').forEach(btn => {
+          btn.onclick = () => {
+            const [id, newStatus] = btn.dataset.izinAction.split('|');
+            const z = state.izinLog.find(x => x.id === id);
+            if (!z) return;
+            z.status = newStatus;
+            if (newStatus === 'Disetujui') {
+              const sum = state.absenSummary[z.petugas];
+              if (sum) {
+                if (z.tipe === 'LIBUR') sum.libur += 1;
+                else sum.izin += 1;
+              }
+              saveState();
+              showToast(`Pengajuan ${z.tipe} ${z.petugas} disetujui, menulis ke Sheet...`);
+              render();
+              syncToSheets(
+                {
+                  action: 'absen',
+                  petugas: z.petugas,
+                  jenis: 'Jam Masuk 1',
+                  waktu: z.tipe === 'LIBUR' ? 'Libur' : 'Izin',
+                  tanggal: z.tanggal
+                },
+                `${z.tipe === 'LIBUR' ? 'Libur' : 'Izin'} ${z.petugas} (${z.tanggal}) masuk Google Sheet`
+              );
+            } else {
+              saveState();
+              showToast(`Pengajuan ${z.tipe} ${z.petugas} ditolak.`, 'warn');
+              render();
+            }
+          };
+        });
 
         // Jadwal events
         const weekSel = document.getElementById('jadwal-week-select');

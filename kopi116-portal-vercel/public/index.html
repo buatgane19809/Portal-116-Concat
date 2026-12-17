@@ -107,7 +107,7 @@
         { id: 'nico', nama: 'Nico', role: 'staff', status: 'Full Time', targetJam: 8, jatahLibur: 1, pin: '1111', warna: '#0F766E', bg: '#E6F4F1', catatan: 'Barista Full-time' },
         { id: 'rere', nama: 'Rere', role: 'staff', status: 'Part Time', targetJam: 6, jatahLibur: 1, pin: '1234', warna: '#C2410C', bg: '#FDECE4', catatan: 'Barista Part-time' },
         { id: 'akbar', nama: 'Akbar', role: 'staff', status: 'Part Time', targetJam: 6, jatahLibur: 1, pin: '3333', warna: '#4F46E5', bg: '#EEF2FF', catatan: 'Jadwal kampus, sering split shift' },
-        { id: 'sadam', nama: 'Sadam', role: 'admin', status: 'Owner / Admin', targetJam: 8, jatahLibur: 1, pin: '9999', warna: '#1E1B18', bg: '#EAE5DF', catatan: 'Akses penuh & kunci jadwal' }
+        { id: 'sadam', nama: 'Sadam', role: 'admin', status: 'Owner / Admin', targetJam: 8, jatahLibur: 1, pin: '1160', warna: '#1E1B18', bg: '#EAE5DF', catatan: 'Akses penuh & kunci jadwal' }
       ];
 
       const QUOTES = [
@@ -795,7 +795,7 @@
 
                   <div class="mt-4 text-[11px] text-mocha bg-cream/80 rounded-xl px-3.5 py-2.5 border border-lineWarm flex flex-wrap items-center justify-between gap-2">
                     <span>PIN Demo Preview:</span>
-                    <span class="font-medium tabular text-espresso">Nico 1111 · Rere 1234 · Akbar 3333 · Admin 9999</span>
+                    <span class="font-medium tabular text-espresso">Nico 1111 · Rere 1234 · Akbar 3333</span>
                   </div>
                 ` : `
                   <div class="flex items-center justify-between mb-5">
@@ -846,9 +846,11 @@
                     </button>
                   </div>
 
-                  <p class="text-center text-[11px] text-mocha mt-4">
-                    Petunjuk PIN demo <strong>${esc(picked.nama)}</strong>: <span class="font-mono font-bold text-espresso">${esc(picked.pin)}</span>
-                  </p>
+                  ${picked.role !== 'admin' ? `
+                    <p class="text-center text-[11px] text-mocha mt-4">
+                      Petunjuk PIN demo <strong>${esc(picked.nama)}</strong>: <span class="font-mono font-bold text-espresso">${esc(picked.pin)}</span>
+                    </p>
+                  ` : ''}
                 `}
               </div>
             </div>

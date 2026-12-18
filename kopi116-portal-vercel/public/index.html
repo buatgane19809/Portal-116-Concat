@@ -743,6 +743,31 @@
         }
       }
 
+      function ensureDailyTimerReset(st) {
+        const today = todayISO();
+        const fresh = makeDefaultTimers();
+        if (!st.timers || typeof st.timers !== 'object') {
+          st.timers = fresh;
+          st.lastTimerDate = today;
+          return true;
+        }
+        // Reset automatically when calendar day changes
+        if (st.lastTimerDate !== today) {
+          st.timers = fresh;
+          st.lastTimerDate = today;
+          return true;
+        }
+        // Clean legacy v2 simulated seed (15:22) if still stuck in localStorage
+        const r = st.timers.Rere;
+        const a = st.timers.Akbar;
+        if (r && a && r.m1 === '15:22' && a.m1 === '15:22' && !st.cleanedLegacySeedV5) {
+          st.timers = fresh;
+          st.cleanedLegacySeedV5 = true;
+          return true;
+        }
+        return false;
+      }
+
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -1021,6 +1046,289 @@
         }
       }
 
+      function parseHHMMToTodayMs(raw) {
+        const s = String(raw || '').trim().replace('.', ':');
+        const m = s.match(/^(\d{1,2}):(\d{2})/);
+        if (!m) return null;
+        const hh = parseInt(m[1], 10);
+        const mm = parseInt(m[2], 10);
+        if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return null;
+        const dt = new Date();
+        dt.setHours(hh, mm, 0, 0);
+        return dt.getTime();
+      }
+
+      function formatHHMM(raw) {
+        const s = String(raw || '').trim().replace('.', ':');
+        const m = s.match(/^(\d{1,2}):(\d{2})/);
+        if (!m) return '';
+        return `${m[1].padStart(2, '0')}:${m[2]}`;
+      }
+
+      function buildTimerFromSheetRow(row) {
+        const m1raw = String(row?.m1 || '').trim();
+        const k1raw = String(row?.k1 || '').trim();
+        const m2raw = String(row?.m2 || '').trim();
+        const k2raw = String(row?.k2 || '').trim();
+        const lowM1 = m1raw.toLowerCase();
+        if (!m1raw || lowM1 === 'libur' || lowM1 === 'izin' || lowM1 === 'off') {
+          return { phase: 'idle', accumulatedMs: 0, runningSince: null, m1: '', k1: '', m2: '', k2: '' };
+        }
+        const m1 = formatHHMM(m1raw);
+        const k1 = formatHHMM(k1raw);
+        const m2 = formatHHMM(m2raw);
+        const k2 = formatHHMM(k2raw);
+        const tM1 = parseHHMMToTodayMs(m1);
+        const tK1 = parseHHMMToTodayMs(k1);
+        const tM2 = parseHHMMToTodayMs(m2);
+        const tK2 = parseHHMMToTodayMs(k2);
+        const now = Date.now();
+        let accumulatedMs = 0;
+
+        if (m1 && !k1 && !m2 && !k2) {
+          return { phase: 's1', accumulatedMs: 0, runningSince: tM1 ? Math.min(tM1, now) : now, m1, k1: '', m2: '', k2: '' };
+        }
+        if (m1 && k1 && tM1 !== null && tK1 !== null) {
+          accumulatedMs += Math.max(0, tK1 - tM1);
+        }
+        if (m2 && !k2) {
+          return { phase: 's2', accumulatedMs, runningSince: tM2 ? Math.min(tM2, now) : now, m1, k1, m2, k2: '' };
+        }
+        if (m2 && k2 && tM2 !== null && tK2 !== null) {
+          accumulatedMs += Math.max(0, tK2 - tM2);
+          return { phase: 'done', accumulatedMs, runningSince: null, m1, k1, m2, k2 };
+        }
+        if (m1 && k1) {
+          return { phase: 'break', accumulatedMs, runningSince: null, m1, k1, m2: '', k2: '' };
+        }
+        return { phase: 'idle', accumulatedMs: 0, runningSince: null, m1: '', k1: '', m2: '', k2: '' };
+      }
+
+      async function pullAbsenFromSheets(manual = false) {
+        try {
+          const today = todayISO();
+          const resp = await fetch(`/api/sheets?action=absen&tanggal=${encodeURIComponent(today)}`, { cache: 'no-store' });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok) {
+            if (manual) showToast('Gagal menarik absen dari Google Sheet', 'warn');
+            return false;
+          }
+          state.lastTimerDate = today;
+          state.cleanedLegacySeedV5 = true;
+          const freshTimers = makeDefaultTimers();
+          ['Nico', 'Rere', 'Akbar'].forEach(nama => {
+            const todayRow = data.todayTimers?.[nama];
+            if (todayRow) freshTimers[nama] = buildTimerFromSheetRow(todayRow);
+          });
+          state.timers = freshTimers;
+
+          // Update monthly log & summary
+          const allLogs = [];
+          ['Nico', 'Rere', 'Akbar'].forEach(nama => {
+            const rows = data.tabs?.[nama] || [];
+            let totalJam = 0, libur = 0, lembur = 0, hariKerja = 0;
+            const target = (USERS.find(x => x.nama === nama)?.targetJam) || 8;
+            rows.forEach(r => {
+              const low = String(r.m1 || '').toLowerCase();
+              if (low === 'libur' || low === 'izin' || low === 'off') {
+                libur++;
+                allLogs.push({ id: `sh-${nama}-${r.tanggal}`, tanggal: r.tanggal, petugas: nama, m1: r.m1, k1: '', m2: '', k2: '', totalJam: 0, gps: 'Sheet', status: r.m1 });
+                return;
+              }
+              const h1 = timeToHours(formatHHMM(r.m1), formatHHMM(r.k1));
+              const h2 = timeToHours(formatHHMM(r.m2), formatHHMM(r.k2));
+              const tot = h1 + h2;
+              if (r.m1) hariKerja++;
+              totalJam += tot;
+              if (tot > target) lembur += (tot - target);
+              allLogs.push({
+                id: `sh-${nama}-${r.tanggal}`,
+                tanggal: r.tanggal,
+                petugas: nama,
+                m1: formatHHMM(r.m1),
+                k1: formatHHMM(r.k1),
+                m2: formatHHMM(r.m2),
+                k2: formatHHMM(r.k2),
+                totalJam: tot,
+                gps: 'Sheet',
+                status: 'Hadir'
+              });
+            });
+            state.absenSummary[nama] = { totalJam, lembur, libur, hariKerja };
+          });
+          if (allLogs.length) {
+            allLogs.sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+            state.absenLog = allLogs;
+          }
+          return true;
+        } catch (_) {
+          if (manual) showToast('Tidak terhubung ke API Absen', 'warn');
+          return false;
+        }
+      }
+
+      async function pullMutasiFromSheets(manual = false) {
+        try {
+          const resp = await fetch('/api/sheets?action=mutasi', { cache: 'no-store' });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok) return false;
+          const items = [];
+          (data.masuk || []).forEach((r, i) => {
+            const nama = String(r[2] || '').trim();
+            if (!nama) return;
+            items.push({
+              id: `sm-${i}-${r[1] || ''}`,
+              tipe: 'masuk',
+              tanggal: String(r[1] || '').trim(),
+              nama,
+              satuan: String(r[3] || '').trim(),
+              qty: Number(r[4] || 0),
+              pic: String(r[5] || '').trim(),
+              keterangan: String(r[6] || '').trim()
+            });
+          });
+          (data.keluar || []).forEach((r, i) => {
+            const nama = String(r[2] || '').trim();
+            if (!nama) return;
+            items.push({
+              id: `sk-${i}-${r[1] || ''}`,
+              tipe: 'keluar',
+              tanggal: String(r[1] || '').trim(),
+              nama,
+              satuan: String(r[3] || '').trim(),
+              qty: Number(r[4] || 0),
+              pic: String(r[5] || '').trim(),
+              keterangan: ''
+            });
+          });
+          if (items.length) {
+            items.sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)));
+            state.mutasi = items;
+          }
+          return true;
+        } catch (_) {
+          if (manual) showToast('Gagal menarik riwayat mutasi', 'warn');
+          return false;
+        }
+      }
+
+      async function pullOrdersFromSheets(manual = false) {
+        try {
+          const resp = await fetch('/api/sheets?action=order', { cache: 'no-store' });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok || !Array.isArray(data.rows)) return false;
+          const orders = data.rows
+            .map((r, i) => ({
+              id: `so-${i}`,
+              tanggal: String(r[1] || '').trim(),
+              nama: String(r[2] || '').trim(),
+              satuan: String(r[3] || '').trim(),
+              qty: Number(r[4] || 0),
+              pic: String(r[5] || '').trim(),
+              status: String(r[7] || 'Menunggu Kiriman').trim(),
+              ket: String(r[8] || '').trim()
+            }))
+            .filter(o => o.nama);
+          if (orders.length) state.orders = orders;
+          return true;
+        } catch (_) {
+          if (manual) showToast('Gagal menarik order gudang', 'warn');
+          return false;
+        }
+      }
+
+      async function pullKasirFromSheets(manual = false) {
+        try {
+          const resp = await fetch('/api/sheets?action=kasir', { cache: 'no-store' });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok || !Array.isArray(data.rows)) return false;
+          const logs = data.rows
+            .map((r, i) => ({
+              id: `ks-${i}`,
+              timestamp: String(r[0] || ''),
+              tanggal: String(r[1] || '').trim(),
+              shift: String(r[2] || '').trim(),
+              petugas: String(r[3] || '').trim(),
+              modalAwal: Number(r[4] || 0),
+              cashLaci: Number(r[5] || 0),
+              modalLanjut: Number(r[6] || 0),
+              setoranBersih: Number(r[7] || 0),
+              catatan: String(r[8] || '').trim()
+            }))
+            .filter(k => k.tanggal && k.shift);
+          if (logs.length) state.kasirLog = logs.reverse();
+          return true;
+        } catch (_) {
+          if (manual) showToast('Gagal menarik rekap kasir', 'warn');
+          return false;
+        }
+      }
+
+      async function pullJadwalFromSheets(manual = false) {
+        try {
+          const resp = await fetch('/api/sheets?action=jadwal', { cache: 'no-store' });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok || !Array.isArray(data.rows) || !data.rows.length) return false;
+          // Parse flexible rows: [pekan/tanggal, nama, hari, tipe, s1m, s1s, s2m, s2s, locked]
+          let applied = 0;
+          data.rows.forEach(r => {
+            const weekKey = String(r[0] || '').trim();
+            const nama = String(r[1] || '').trim();
+            const hari = String(r[2] || '').trim();
+            if (!weekKey || !/^\d{4}-\d{2}-\d{2}$/.test(weekKey) || !nama || !DAYS.includes(hari)) return;
+            if (!state.schedules[weekKey]) {
+              state.schedules[weekKey] = buildEmptyWeekTemplate(null);
+            }
+            if (!state.schedules[weekKey].rows[nama]) {
+              state.schedules[weekKey].rows[nama] = {};
+            }
+            state.schedules[weekKey].rows[nama][hari] = {
+              tipe: String(r[3] || 'MASUK').trim().toUpperCase(),
+              s1m: formatHHMM(r[4]),
+              s1s: formatHHMM(r[5]),
+              s2m: formatHHMM(r[6]),
+              s2s: formatHHMM(r[7])
+            };
+            if (String(r[8] || '').toLowerCase() === 'true' || String(r[8] || '').toLowerCase() === 'terkunci') {
+              state.schedules[weekKey].locked = true;
+            }
+            applied++;
+          });
+          return applied > 0;
+        } catch (_) {
+          if (manual) showToast('Gagal menarik jadwal dari Sheet', 'warn');
+          return false;
+        }
+      }
+
+      let isSyncingAll = false;
+      async function pullAllFromSheets(manual = false) {
+        if (isSyncingAll) return false;
+        isSyncingAll = true;
+        try {
+          if (manual) showToast('Menyinkronkan semua data terbaru...', 'info');
+          const results = await Promise.allSettled([
+            pullInventoryFromSheets(false),
+            pullAbsenFromSheets(false),
+            pullMutasiFromSheets(false),
+            pullOrdersFromSheets(false),
+            pullKasirFromSheets(false),
+            pullJadwalFromSheets(false)
+          ]);
+          const okCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
+          state.lastSyncAt = formatClockShort(new Date());
+          saveState();
+          render();
+          if (manual) {
+            if (okCount > 0) showToast(`Sinkron selesai (${okCount}/6 sumber diperbarui)`);
+            else showToast('Gagal terhubung ke Google Sheets (pakai data lokal)', 'warn');
+          }
+          return okCount > 0;
+        } finally {
+          isSyncingAll = false;
+        }
+      }
+
       // =========================================================
       // 4. GPS TRACKING
       // =========================================================
@@ -1095,6 +1403,12 @@
       function startLiveLoop() {
         if (liveInterval) clearInterval(liveInterval);
         liveInterval = setInterval(() => {
+          if (ensureDailyTimerReset(state)) {
+            saveState();
+            render();
+            if (state.currentUser) pullAbsenFromSheets(false);
+            return;
+          }
           const now = new Date();
           const clockEl = document.getElementById('live-clock-main');
           if (clockEl) clockEl.textContent = formatClock(now);
@@ -1546,6 +1860,10 @@
               </button>
               <button type="button" data-quick-nav="inventory:keluar" class="ds-btn ds-btn-soft text-xs sm:text-sm px-4 py-2.5">
                 <i data-lucide="arrow-up-right" class="w-4 h-4 text-sesi1"></i> Input Keluar
+              </button>
+              <button type="button" id="btn-sync-all" class="ds-btn ds-btn-soft text-xs sm:text-sm px-3.5 py-2.5" title="Tarik data terbaru semua modul">
+                <i data-lucide="refresh-cw" class="w-4 h-4 text-sageDark"></i>
+                <span class="hidden sm:inline">${state.lastSyncAt ? `Sinkron (${esc(state.lastSyncAt)})` : 'Sinkron'}</span>
               </button>
             </div>
           </div>
@@ -3418,6 +3736,8 @@
         if (btnTheme) btnTheme.onclick = toggleTheme;
         const btnThemeMob = document.getElementById('btn-toggle-theme-mobile');
         if (btnThemeMob) btnThemeMob.onclick = toggleTheme;
+        const btnSyncAll = document.getElementById('btn-sync-all');
+        if (btnSyncAll) btnSyncAll.onclick = () => pullAllFromSheets(true);
 
         const lockBtn = document.getElementById('btn-toggle-lock');
         if (lockBtn) lockBtn.onclick = () => {
@@ -3506,7 +3826,8 @@
       if ('serviceWorker' in navigator) {
         try { navigator.serviceWorker.register('/sw.js').catch(() => {}); } catch (e) {}
       }
-      if (state.currentUser) { startGpsTracking(false); pullInventoryFromSheets(false); }
+      if (state.currentUser) { startGpsTracking(false); pullAllFromSheets(false); }
+      setInterval(() => { if (state.currentUser) pullAllFromSheets(false); }, 60000);
     })();
   </script>
 </body>

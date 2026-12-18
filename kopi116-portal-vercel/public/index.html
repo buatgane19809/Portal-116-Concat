@@ -3115,15 +3115,22 @@
         return `cetak://shift?waktu=${enc(waktu)}&petugas=${enc(k.petugas || '-')}&shift=${enc(k.shift || '-')}&setoran=${enc(formatRp(k.setoranBersih || 0))}`;
       }
 
+      function buildCetakShiftIntentUrl(k) {
+        const dt = k.timestamp ? new Date(k.timestamp) : new Date();
+        const jam = formatClockShort(isNaN(dt.getTime()) ? new Date() : dt);
+        const tglParts = String(k.tanggal || todayISO()).split('-');
+        const tglShort = tglParts.length === 3 ? `${tglParts[2]}/${tglParts[1]}/${tglParts[0].slice(-2)}` : String(k.tanggal || todayISO());
+        const waktu = `${tglShort} ${jam}`;
+        const enc = (v) => encodeURIComponent(String(v ?? '-').trim() || '-');
+        const qs = `waktu=${enc(waktu)}&petugas=${enc(k.petugas || '-')}&shift=${enc(k.shift || '-')}&setoran=${enc(formatRp(k.setoranBersih || 0))}`;
+        return `intent://shift?${qs}#Intent;scheme=cetak;package=id.kopi116.cetakshift;end`;
+      }
+
       function sendToBluetoothApp(k) {
-        const url = buildCetakShiftUrl(k);
-        const a = document.createElement('a');
-        a.href = url;
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => a.remove(), 300);
-        showToast('Mengirim label 50×30mm ke Blueprint Eco 80 BT...');
+        const isAndroid = /Android/i.test(navigator.userAgent || '');
+        const url = isAndroid ? buildCetakShiftIntentUrl(k) : buildCetakShiftUrl(k);
+        showToast('Membuka jembatan cetak Blueprint Eco 80 BT...');
+        window.location.href = url;
       }
 
       function printThermalReceipt(k) {

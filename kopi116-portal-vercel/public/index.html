@@ -4193,17 +4193,41 @@
           };
         }
 
+        const wrapBtModal = (title, innerHtml) => `
+          <div class="ds-card w-full max-w-md p-5 sm:p-6 bg-paper shadow-modal">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h3 class="font-display text-base font-semibold text-espresso">${title}</h3>
+              <button type="button" id="btn-close-bt-modal" class="w-8 h-8 rounded-full bg-cream border border-lineWarm flex items-center justify-center text-mocha hover:text-espresso">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            ${innerHtml}
+          </div>
+        `;
+
+        const bindBtModalClose = () => {
+          const btnX = document.getElementById('btn-close-bt-modal');
+          if (btnX) btnX.onclick = closeModal;
+          const mRoot = document.getElementById('modal-root');
+          if (mRoot) {
+            mRoot.onclick = (e) => {
+              if (e.target === mRoot) closeModal();
+            };
+          }
+        };
+
         const btnBtPick = document.getElementById('btn-bt-pick');
         if (btnBtPick) {
           btnBtPick.onclick = () => {
             const canList = !!(window.AndroidPrinter && typeof window.AndroidPrinter.getPairedPrinters === 'function');
             if (!canList) {
-              openModal('Pengaturan Printer Bluetooth', `
+              openModal(wrapBtModal('Pengaturan Printer Bluetooth', `
                 <div class="text-xs text-mocha space-y-2 leading-relaxed">
                   <p>Daftar perangkat Bluetooth langsung hanya tersedia di dalam aplikasi Android <strong>116 BREW</strong>.</p>
                   <p>Di browser, pastikan printer sudah di-pair di Pengaturan Bluetooth HP dan gunakan tombol <strong>Print Browser / PDF (50×30mm)</strong>.</p>
                 </div>
-              `);
+              `));
+              bindBtModalClose();
               return;
             }
             let list = [];
@@ -4214,12 +4238,13 @@
             }
             const current = getSelectedBtPrinterInfo();
             if (!list.length) {
-              openModal('Pilih Printer Bluetooth', `
+              openModal(wrapBtModal('Pilih Printer Bluetooth', `
                 <div class="text-xs text-mocha py-4 text-center space-y-2">
                   <p class="font-semibold text-espresso">Belum ada perangkat Bluetooth yang di-pair.</p>
                   <p>Pair dulu printer barumu di <strong>Pengaturan Bluetooth</strong> HP/tablet (PIN biasanya <code>0000</code>), lalu buka menu ini lagi.</p>
                 </div>
-              `);
+              `));
+              bindBtModalClose();
               return;
             }
             const rowsHtml = list.map(d => {
@@ -4236,15 +4261,16 @@
                 </button>
               `;
             }).join('');
-            openModal('Pilih Printer Bluetooth', `
+            openModal(wrapBtModal('Pilih Printer Bluetooth', `
               <div class="space-y-2">
                 <p class="text-[11px] text-mocha mb-2">Pilih printer yang sudah di-pair di Bluetooth HP/tablet (abaikan perangkat berakhiran <strong>_Ble</strong>).</p>
                 ${rowsHtml}
-                <button type="button" id="btn-bt-reset-auto" class="w-full mt-2 py-2 rounded-xl border border-lineWarm text-xs font-semibold text-mocha hover:text-espresso">
+                <button type="button" id="btn-bt-reset-auto" class="w-full mt-2 py-2.5 rounded-xl border border-lineWarm text-xs font-semibold text-mocha hover:text-espresso">
                   Reset ke Otomatis (Eco 80 BT / RPP02N)
                 </button>
               </div>
-            `);
+            `));
+            bindBtModalClose();
             document.querySelectorAll('[data-bt-select-addr]').forEach(el => {
               el.onclick = () => {
                 const address = el.dataset.btSelectAddr;

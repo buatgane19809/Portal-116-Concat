@@ -1,3 +1,4 @@
+import { verifySessionToken } from './auth.js';
 import { google } from 'googleapis';
 
 const INVENTORY_ID = process.env.SHEET_INVENTORY_ID || '1ZF6EvksqQrW70tYjELziup4ljiyISrSq1QHpcByYACQ';
@@ -138,6 +139,11 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') return res.status(200).end();
+
+  const session = verifySessionToken(req.headers?.authorization);
+  if (!session) {
+    return res.status(401).json({ ok: false, error: 'Sesi tidak valid atau sudah berakhir. Silakan login ulang.' });
+  }
 
   try {
     const sheets = getSheetsClient();
@@ -285,6 +291,7 @@ export default async function handler(req, res) {
     // POST: ORDER GUDANG
     // ---------------------------------------------------------
     if (req.method === 'POST' && action === 'order') {
+      if (session.role !== 'admin') return res.status(403).json({ ok: false, error: 'Hanya Admin yang dapat membuat order gudang.' });
       const { tanggal, nama, satuan, qty, pic, keterangan } = req.body || {};
       await sheets.spreadsheets.values.append({
         spreadsheetId: INVENTORY_ID,
@@ -333,6 +340,7 @@ export default async function handler(req, res) {
     // POST: ABSEN ROW CORRECTION (Admin, month-safe)
     // ---------------------------------------------------------
     if (req.method === 'POST' && action === 'absen_row') {
+      if (session.role !== 'admin') return res.status(403).json({ ok: false, error: 'Hanya Admin yang dapat mengoreksi absen.' });
       const { petugas, tanggal, m1, k1, m2, k2 } = req.body || {};
       const tab = ABSEN_TABS.find(t => t.toLowerCase() === String(petugas).toLowerCase());
       if (!tab || !tanggal) {
@@ -375,6 +383,111 @@ export default async function handler(req, res) {
         }
       });
       return res.status(200).json({ ok: true });
+    }
+
+    // ---------------------------------------------------------
+    // POST: SIMPAN / UPDATE 1 SEL JADWAL KE GOOGLE SHEETS
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'jadwal') {
+      const { weekKey, nama, hari, tipe, s1m, s1s, s2m, s2s, locked } = req.body || {};
+      if (!weekKey || !nama || !hari) {
+        return res.status(400).json({ ok: false, error: 'Parameter jadwal tidak lengkap' });
+      }
+      // Non-admin hanya boleh mengubah jadwalnya sendiri
+      if (session.role !== 'admin' && session.nama.toLowerCase() !== String(nama).toLowerCase()) {
+        return res.status(403).json({ ok: false, error: 'Kamu hanya dapat mengubah jadwal milik sendiri.' });
+      }
+
+      const resp = await sheets.spreadsheets.values.get({
+        spreadsheetId: JADWAL_ID,
+        range: 'Jadwal_Mingguan!A2:I500'
+      });
+      const rows = resp.data.values || [];
+      let matchIdx = -1;
+      for (let i = 0; i < rows.length; i++) {
+        if (
+          String(rows[i]?.[0] || '').trim() === String(weekKey).trim() &&
+          String(rows[i]?.[1] || '').trim().toLowerCase() === String(nama).trim().toLowerCase() &&
+          String(rows[i]?.[2] || '').trim().toLowerCase() === String(hari).trim().toLowerCase()
+        ) {
+          matchIdx = i + 2; // 1-indexed sheet row starting at A2
+          break;
+        }
+      }
+
+      const rowValues = [[
+        String(weekKey).trim(),
+        String(nama).trim(),
+        String(hari).trim(),
+        String(tipe || 'MASUK').trim().toUpperCase(),
+        String(s1m || '').trim(),
+        String(s1s || '').trim(),
+        String(s2m || '').trim(),
+        String(s2s || '').trim(),
+        locked ? 'true' : 'false'
+      ]];
+
+      if (matchIdx > 0) {
+        await sheets.spreadsheets.values.update({
+          spreadsheetId: JADWAL_ID,
+          range: `Jadwal_Mingguan!A${matchIdx}:I${matchIdx}`,
+          valueInputOption: 'USER_ENTERED',
+          requestBody: { values: rowValues }
+        });
+      } else {
+        await sheets.spreadsheets.values.append({
+          spreadsheetId: JADWAL_ID,
+          range: 'Jadwal_Mingguan!A:I',
+          valueInputOption: 'USER_ENTERED',
+          requestBody: { values: rowValues }
+        });
+      }
+      return res.status(200).json({ ok: true });
+    }
+
+    // ---------------------------------------------------------
+    // POST: KUNCI / BUKA KUNCI PEKAN (KHUSUS ADMIN)
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'jadwal_lock') {
+      if (session.role !== 'admin') {
+        return res.status(403).json({ ok: false, error: 'Hanya Admin yang dapat mengunci/membuka pekan.' });
+      }
+      const { weekKey, locked } = req.body || {};
+      if (!weekKey) {
+        return res.status(400).json({ ok: false, error: 'weekKey wajib diisi' });
+      }
+      const resp = await sheets.spreadsheets.values.get({
+        spreadsheetId: JADWAL_ID,
+        range: 'Jadwal_Mingguan!A2:I500'
+      });
+      const rows = resp.data.values || [];
+      const lockVal = locked ? 'true' : 'false';
+      const dataUpdates = [];
+      let foundMeta = false;
+      for (let i = 0; i < rows.length; i++) {
+        if (String(rows[i]?.[0] || '').trim() === String(weekKey).trim()) {
+          if (String(rows[i]?.[1] || '').trim() === '__LOCK__') foundMeta = true;
+          dataUpdates.push({
+            range: `Jadwal_Mingguan!I${i + 2}`,
+            values: [[lockVal]]
+          });
+        }
+      }
+      if (dataUpdates.length) {
+        await sheets.spreadsheets.values.batchUpdate({
+          spreadsheetId: JADWAL_ID,
+          requestBody: { valueInputOption: 'USER_ENTERED', data: dataUpdates }
+        });
+      }
+      if (!foundMeta) {
+        await sheets.spreadsheets.values.append({
+          spreadsheetId: JADWAL_ID,
+          range: 'Jadwal_Mingguan!A:I',
+          valueInputOption: 'USER_ENTERED',
+          requestBody: { values: [[String(weekKey).trim(), '__LOCK__', '', '', '', '', '', '', lockVal]] }
+        });
+      }
+      return res.status(200).json({ ok: true, locked: !!locked });
     }
 
     return res.status(400).json({ ok: false, error: 'Action tidak dikenali' });

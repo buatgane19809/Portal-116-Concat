@@ -1,0 +1,23 @@
+{
+  "name": "Portal Operasional Kopi 116 Condongcatur",
+  "short_name": "116 BREW",
+  "description": "Inventory, Absen GPS, Jadwal Pekanan & Rekap Kasir 116 Brew Condongcatur",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F1E8",
+  "theme_color": "#1E1B18",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

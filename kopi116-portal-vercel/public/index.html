@@ -4,20 +4,35 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Portal Kopi 116 Condongcatur</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icon-512.png" />
+  <link rel="apple-touch-icon" href="/icon-512.png" />
+  <meta name="theme-color" content="#1E1B18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Kopi 116" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
             cream: '#F7F1E8',
+            creamDeep: '#EFE6D9',
             paper: '#FFFDF9',
             sage: '#DCE7E0',
+            sageSoft: '#EAF1EC',
             sageDark: '#4D6B5D',
+            sageDeep: '#385246',
             peach: '#FCE4D3',
             peachDeep: '#F2C6A7',
             espresso: '#1E1B18',
+            espressoSoft: '#2B2622',
             mocha: '#6E6459',
             lineWarm: '#E7DDD0',
             sesi1: '#0F766E',
@@ -26,47 +41,418 @@
             sesi2Light: '#FFEDD5'
           },
           fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
           },
           boxShadow: {
-            soft: '0 10px 26px -14px rgba(30,27,24,0.14), 0 1px 2px rgba(30,27,24,0.04)',
-            tactile: '0 6px 16px -8px rgba(30,27,24,0.12), inset 0 1px 0 rgba(255,255,255,0.85)',
-            darkCard: '0 14px 30px -12px rgba(20,17,15,0.45)'
+            soft: '0 10px 28px -16px rgba(30,27,24,0.16), 0 1px 2px rgba(30,27,24,0.04)',
+            lift: '0 16px 36px -18px rgba(30,27,24,0.22), 0 2px 6px rgba(30,27,24,0.05)',
+            tactile: '0 6px 14px -8px rgba(30,27,24,0.14), inset 0 1px 0 rgba(255,255,255,0.85)',
+            darkCard: '0 20px 40px -16px rgba(20,17,15,0.48), inset 0 1px 0 rgba(255,255,255,0.06)'
+          },
+          borderRadius: {
+            '4xl': '2rem'
           }
         }
       }
     };
   </script>
   <style>
+    /* =========================================================
+       PORTAL 116 CONDONGCATUR — PHASE 2 DESIGN SYSTEM TOKENS
+       Playful & Interactive • Modern Coffee Shop Operations
+       ========================================================= */
+    :root {
+      --p116-cream: #F7F1E8;
+      --p116-cream-deep: #EFE6D9;
+      --p116-paper: #FFFDF9;
+      --p116-sage: #DCE7E0;
+      --p116-sage-soft: #EAF1EC;
+      --p116-sage-dark: #4D6B5D;
+      --p116-sage-deep: #385246;
+      --p116-peach: #FCE4D3;
+      --p116-peach-deep: #F2C6A7;
+      --p116-espresso: #1E1B18;
+      --p116-espresso-soft: #2B2622;
+      --p116-mocha: #6E6459;
+      --p116-line: #E7DDD0;
+      --p116-s1: #0F766E;
+      --p116-s1-bg: #CCFBF1;
+      --p116-s2: #EA580C;
+      --p116-s2-bg: #FFEDD5;
+
+      --p116-radius-sm: 0.75rem;
+      --p116-radius-md: 1rem;
+      --p116-radius-lg: 1.5rem;
+      --p116-radius-xl: 1.75rem;
+
+      --p116-shadow-soft: 0 10px 28px -16px rgba(30,27,24,0.16), 0 1px 2px rgba(30,27,24,0.04);
+      --p116-shadow-tactile: 0 6px 14px -8px rgba(30,27,24,0.14), inset 0 1px 0 rgba(255,255,255,0.85);
+      --p116-shadow-dark: 0 20px 40px -16px rgba(20,17,15,0.48), inset 0 1px 0 rgba(255,255,255,0.06);
+      --p116-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
-      background: #F7F1E8;
-      color: #1E1B18;
-      font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--p116-cream);
+      background-image: radial-gradient(rgba(110, 100, 89, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--p116-espresso);
+      font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      text-rendering: optimizeLegibility;
     }
+
+    /* Typography Helpers */
+    .font-display { font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+    .tabular, .font-num {
+      font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Reusable Card Surfaces */
+    .ds-card {
+      background: var(--p116-paper);
+      border: 1px solid var(--p116-line);
+      border-radius: var(--p116-radius-lg);
+      box-shadow: var(--p116-shadow-soft);
+    }
+    .ds-card-dark {
+      background: radial-gradient(120% 100% at 100% 0%, #332B24 0%, var(--p116-espresso) 60%, #141210 100%);
+      color: var(--p116-paper);
+      border: 1px solid rgba(255, 253, 249, 0.08);
+      border-radius: var(--p116-radius-xl);
+      box-shadow: var(--p116-shadow-dark);
+    }
+    .ds-card-sage {
+      background: linear-gradient(180deg, #E5EEE8 0%, var(--p116-sage) 100%);
+      border: 1px solid rgba(77, 107, 93, 0.16);
+      border-radius: var(--p116-radius-lg);
+      box-shadow: var(--p116-shadow-soft);
+    }
+    .ds-card-peach {
+      background: linear-gradient(160deg, #FFF0E5 0%, var(--p116-peach) 100%);
+      border: 1px solid rgba(242, 198, 167, 0.72);
+      border-radius: var(--p116-radius-lg);
+      box-shadow: var(--p116-shadow-tactile);
+    }
+    .ds-card-inset {
+      background: rgba(247, 241, 232, 0.72);
+      border: 1px solid var(--p116-line);
+      border-radius: var(--p116-radius-md);
+    }
+
+    /* Tactile Buttons */
+    .tactile-btn, .ds-btn {
+      transition: transform 0.14s var(--p116-ease-spring), box-shadow 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      cursor: pointer;
+    }
+    .tactile-btn:active, .ds-btn:active { transform: scale(0.97); }
+    .ds-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 0.875rem;
+      line-height: 1.2;
+      padding: 0.65rem 1rem;
+      border-radius: 1rem;
+      border: 1px solid transparent;
+    }
+    .ds-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+    .ds-btn-primary {
+      background: var(--p116-sage-dark);
+      color: #FFFFFF;
+      box-shadow: 0 8px 18px -10px rgba(56, 82, 70, 0.65), inset 0 1px 0 rgba(255,255,255,0.2);
+    }
+    .ds-btn-primary:hover { background: var(--p116-sage-deep); }
+    .ds-btn-dark {
+      background: var(--p116-espresso);
+      color: var(--p116-paper);
+      box-shadow: 0 8px 18px -10px rgba(30, 27, 24, 0.65), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .ds-btn-dark:hover { background: var(--p116-espresso-soft); }
+    .ds-btn-peach {
+      background: var(--p116-peach);
+      color: var(--p116-espresso);
+      border-color: var(--p116-peach-deep);
+      box-shadow: var(--p116-shadow-tactile);
+    }
+    .ds-btn-peach:hover { background: #FAD8C0; }
+    .ds-btn-soft {
+      background: var(--p116-paper);
+      color: var(--p116-espresso);
+      border-color: var(--p116-line);
+      box-shadow: var(--p116-shadow-tactile);
+    }
+    .ds-btn-soft:hover { background: var(--p116-cream); }
+    .ds-btn-ghost {
+      background: transparent;
+      color: var(--p116-mocha);
+    }
+    .ds-btn-ghost:hover { background: rgba(30, 27, 24, 0.05); color: var(--p116-espresso); }
+
+    /* Status Pills */
+    .ds-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .ds-pill-ok { background: var(--p116-sage); color: var(--p116-sage-deep); border: 1px solid rgba(77,107,93,0.18); }
+    .ds-pill-warn { background: var(--p116-peach); color: #9A3412; border: 1px solid rgba(234,88,12,0.2); }
+    .ds-pill-danger { background: #FEE2E2; color: #991B1B; border: 1px solid rgba(185,28,28,0.18); }
+    .ds-pill-neutral { background: var(--p116-cream-deep); color: var(--p116-mocha); border: 1px solid var(--p116-line); }
+    .ds-pill-s1 { background: var(--p116-s1-bg); color: var(--p116-s1); }
+    .ds-pill-s2 { background: var(--p116-s2-bg); color: var(--p116-s2); }
+    .ds-pill-dark { background: var(--p116-espresso); color: var(--p116-paper); }
+
+    /* Form Controls */
+    .ds-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--p116-mocha);
+      margin-bottom: 0.35rem;
+    }
+    .ds-input {
+      width: 100%;
+      background: var(--p116-paper);
+      color: var(--p116-espresso);
+      border: 1px solid var(--p116-line);
+      border-radius: 0.9rem;
+      padding: 0.65rem 0.85rem;
+      font-size: 0.875rem;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--p116-sage-dark);
+      box-shadow: 0 0 0 3px rgba(77, 107, 93, 0.16);
+    }
+
+    /* Navigation Shell (Phase 2) */
+    .ds-sidebar {
+      background: linear-gradient(180deg, #E2ECE5 0%, var(--p116-sage) 55%, #D5E2D9 100%);
+      border-right: 1px solid rgba(56, 82, 70, 0.12);
+    }
+    .ds-nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 0.75rem 0.95rem;
+      border-radius: 1.05rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: rgba(30, 27, 24, 0.76);
+      border: 1px solid transparent;
+    }
+    .ds-nav-item:hover {
+      background: rgba(255, 253, 249, 0.52);
+      color: var(--p116-espresso);
+    }
+    .ds-nav-item.is-active {
+      background: var(--p116-paper);
+      color: var(--p116-espresso);
+      border-color: rgba(231, 221, 208, 0.9);
+      box-shadow: var(--p116-shadow-tactile);
+      font-weight: 700;
+    }
+    .ds-nav-item.is-active::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 52%;
+      border-radius: 0 999px 999px 0;
+      background: var(--p116-s2);
+    }
+    .ds-bottom-nav {
+      background: rgba(30, 27, 24, 0.95);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 253, 249, 0.12);
+      box-shadow: 0 18px 36px -14px rgba(20, 17, 15, 0.55);
+    }
+    .ds-bottom-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.18rem;
+      padding: 0.45rem 0.7rem;
+      min-width: 56px;
+      border-radius: 1rem;
+      color: rgba(255, 253, 249, 0.62);
+    }
+    .ds-bottom-item:hover { color: rgba(255, 253, 249, 0.92); }
+    .ds-bottom-item.is-active {
+      background: var(--p116-peach);
+      color: var(--p116-espresso);
+      box-shadow: 0 6px 14px -8px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Scrollbars & Micro-animations */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
     @keyframes pulseDot {
       0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.25); opacity: 0.7; }
+      50% { transform: scale(1.28); opacity: 0.65; }
     }
     .live-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .fade-up { animation: fadeUp 0.25s ease-out both; }
-    .tactile-btn {
-      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    .fade-up { animation: fadeUp 0.28s var(--p116-ease-spring) both; }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
     }
-    .tactile-btn:active { transform: scale(0.97); }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: #1E1B18;
-      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(18px) scale(0.98); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
     }
-    .tabular { font-variant-numeric: tabular-nums; }
+    #modal-root > div { animation: modalPop 0.22s var(--p116-ease-spring) both; }
+    #toast-container > div { animation: toastIn 0.24s var(--p116-ease-spring) both; }
+
+        @keyframes overtimePulse {
+      0%, 100% { filter: drop-shadow(0 0 6px rgba(249, 115, 22, 0.55)); }
+      50% { filter: drop-shadow(0 0 14px rgba(244, 63, 94, 0.9)); }
+    }
+    .is-overtime-ring { animation: overtimePulse 1.5s ease-in-out infinite; }
+    .is-overtime-bar {
+      background: linear-gradient(90deg, #F59E0B 0%, #F97316 48%, #F43F5E 100%) !important;
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
+    }
+    
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+
+    /* Dark Mode (Roasted Espresso Theme) */
+    [data-theme="dark"] {
+      --p116-cream: #151210;
+      --p116-cream-deep: #211C18;
+      --p116-paper: #1F1B18;
+      --p116-sage: #222E28;
+      --p116-sage-soft: #2A3831;
+      --p116-sage-dark: #5C8370;
+      --p116-sage-deep: #D2E3DA;
+      --p116-peach: #3B2A20;
+      --p116-peach-deep: #6B4A38;
+      --p116-espresso: #F5EEE5;
+      --p116-espresso-soft: #2E2823;
+      --p116-mocha: #B8ABA0;
+      --p116-line: #342E28;
+      --p116-s1-bg: rgba(20, 184, 166, 0.18);
+      --p116-s2-bg: rgba(234, 88, 12, 0.22);
+      --p116-shadow-soft: 0 12px 30px -16px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(0, 0, 0, 0.35);
+      --p116-shadow-tactile: 0 6px 14px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+    [data-theme="dark"] body {
+      background-color: var(--p116-cream);
+      background-image: radial-gradient(rgba(245, 238, 229, 0.045) 1px, transparent 1px);
+      color: var(--p116-espresso);
+    }
+    [data-theme="dark"] .ds-sidebar {
+      background: linear-gradient(180deg, #1E2823 0%, #19221E 60%, #161E1A 100%);
+      border-right-color: rgba(255, 255, 255, 0.06);
+    }
+    [data-theme="dark"] .ds-card-dark {
+      background: radial-gradient(120% 100% at 100% 0%, #3A3027 0%, #1E1915 62%, #12100E 100%);
+      color: #FFFDF9;
+      border-color: rgba(255, 253, 249, 0.1);
+    }
+    [data-theme="dark"] .ds-card-peach {
+      background: linear-gradient(160deg, #3E2C22 0%, #2F221A 100%);
+      border-color: rgba(242, 198, 167, 0.22);
+    }
+    [data-theme="dark"] .ds-card-sage {
+      background: linear-gradient(180deg, #27352E 0%, #1F2B25 100%);
+      border-color: rgba(220, 231, 224, 0.12);
+    }
+    [data-theme="dark"] .ds-card-inset {
+      background: rgba(21, 18, 16, 0.68);
+      border-color: var(--p116-line);
+    }
+    [data-theme="dark"] .ds-nav-item { color: rgba(245, 238, 229, 0.72); }
+    [data-theme="dark"] .ds-nav-item:hover { background: rgba(255, 255, 255, 0.06); color: #FFFDF9; }
+    [data-theme="dark"] .ds-nav-item.is-active {
+      background: #2A2520;
+      color: #FFFDF9;
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    [data-theme="dark"] .ds-btn-dark { background: #F5EEE5; color: #1E1B18; }
+    [data-theme="dark"] .ds-btn-dark:hover { background: #FFFDF9; }
+    [data-theme="dark"] .ds-btn-soft { background: #26211D; color: #F5EEE5; border-color: #3A332C; }
+    [data-theme="dark"] .ds-btn-soft:hover { background: #2E2823; }
+    [data-theme="dark"] .ds-input { background: #191614; color: #F5EEE5; border-color: #3A332C; }
+    [data-theme="dark"] .ds-pill-dark { background: #F5EEE5; color: #1E1B18; }
+    [data-theme="dark"] .ds-pill-warn { background: rgba(234, 88, 12, 0.2); color: #FDBA74; border-color: rgba(234, 88, 12, 0.35); }
+    [data-theme="dark"] .ds-pill-danger { background: rgba(244, 63, 94, 0.2); color: #FDA4AF; border-color: rgba(244, 63, 94, 0.35); }
+    [data-theme="dark"] .bg-paper { background-color: #1F1B18 !important; }
+    [data-theme="dark"] .bg-cream, [data-theme="dark"] .bg-cream\/60, [data-theme="dark"] .bg-cream\/80, [data-theme="dark"] .bg-cream\/88, [data-theme="dark"] .bg-cream\/90 { background-color: #191613 !important; }
+    [data-theme="dark"] .text-espresso { color: #F5EEE5 !important; }
+    [data-theme="dark"] .text-mocha { color: #B8ABA0 !important; }
+    [data-theme="dark"] .border-lineWarm { border-color: #342E28 !important; }
+    [data-theme="dark"] .ds-card-dark .text-paper, [data-theme="dark"] .ds-card-dark .text-paper\/85 { color: #FFFDF9 !important; }
+    [data-theme="dark"] .ds-card-dark .text-paper\/75, [data-theme="dark"] .ds-card-dark .text-paper\/70, [data-theme="dark"] .ds-card-dark .text-paper\/65, [data-theme="dark"] .ds-card-dark .text-paper\/60 { color: rgba(255, 253, 249, 0.72) !important; }
+    [data-theme="dark"] .bg-espresso.text-paper { background-color: #F5EEE5 !important; color: #1E1B18 !important; }
+    [data-theme="dark"] .ds-bottom-nav { background: rgba(18, 15, 13, 0.96); border-color: rgba(255, 255, 255, 0.14); }
+    [data-theme="dark"] .ds-bottom-item.is-active { background: #EA580C; color: #FFFDF9; }
+    [data-theme="dark"] .hover\:bg-cream\/40:hover, [data-theme="dark"] .hover\:bg-cream\/45:hover { background-color: rgba(255, 255, 255, 0.04) !important; }
+    [data-theme="dark"] select option { background-color: #1F1B18; color: #F5EEE5; }
+    .brand-logo-img { display: block; object-fit: contain; transition: filter 0.2s ease; }
+    [data-theme="dark"] .brand-logo-img { filter: brightness(0) invert(0.95); }
+    
+    /* Thermal 80mm Receipt Print (PRESERVED) */
+    #receipt-print-area { display: none; }
+    @media print {
+      body { background: #fff !important; background-image: none !important; }
+      body * { visibility: hidden !important; }
+      #receipt-print-area, #receipt-print-area * { visibility: visible !important; }
+      #receipt-print-area {
+        display: block !important;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 72mm;
+        padding: 4mm;
+        background: #fff;
+        color: #000;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      @page { size: 80mm auto; margin: 0; }
+    }
   </style>
 </head>
 <body class="bg-cream text-espresso min-h-screen antialiased">
@@ -79,10 +465,12 @@
 
   <!-- App Root -->
   <div id="app" class="min-h-screen"></div>
+  <div id="receipt-print-area"></div>
 
   <script>
     (function () {
       'use strict';
+      const LOGO_DATA_URI = 'data:image/png;base64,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';
 
       // =========================================================
       // 1. KONFIGURASI & DATA GROUNDED KOPI 116 CONDONGCATUR
@@ -286,11 +674,10 @@
 
       // Status Running Timer per petugas (persisten selama sesi)
       function makeDefaultTimers() {
-        const now = Date.now();
         return {
           Nico: { phase: 'idle', accumulatedMs: 0, runningSince: null, m1: '', k1: '', m2: '', k2: '' },
-          Rere: { phase: 's1', accumulatedMs: 0, runningSince: now - (42 * 60 * 1000), m1: '15:22', k1: '', m2: '', k2: '' },
-          Akbar: { phase: 's1', accumulatedMs: 0, runningSince: now - (42 * 60 * 1000), m1: '15:22', k1: '', m2: '', k2: '' },
+          Rere: { phase: 'idle', accumulatedMs: 0, runningSince: null, m1: '', k1: '', m2: '', k2: '' },
+          Akbar: { phase: 'idle', accumulatedMs: 0, runningSince: null, m1: '', k1: '', m2: '', k2: '' },
           Sadam: { phase: 'idle', accumulatedMs: 0, runningSince: null, m1: '', k1: '', m2: '', k2: '' }
         };
       }
@@ -299,6 +686,62 @@
       // 2. STATE & STORAGE (SAFE FOR SANDBOX)
       // =========================================================
       const STORAGE_KEY = 'kopi116_portal_state_v1';
+
+      function addDaysISO(iso, days) {
+        const [y, m, d] = iso.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + days));
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function getMondayISO(dateObj = new Date()) {
+        const dt = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        const day = dt.getDay(); // 0=Minggu, 1=Senin
+        const diff = day === 0 ? -6 : 1 - day;
+        dt.setDate(dt.getDate() + diff);
+        const pad = n => String(n).padStart(2, '0');
+        return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+      }
+
+      function formatWeekRangeLabel(mondayISO) {
+        const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const [y1, m1, d1] = mondayISO.split('-').map(Number);
+        const sundayISO = addDaysISO(mondayISO, 6);
+        const [y2, m2, d2] = sundayISO.split('-').map(Number);
+        if (m1 === m2) return `${d1}–${d2} ${bulan[m1 - 1]} ${y2}`;
+        return `${d1} ${bulan[m1 - 1]}–${d2} ${bulan[m2 - 1]} ${y2}`;
+      }
+
+      function buildEmptyWeekTemplate(templateWeek) {
+        const staff = ['Nico', 'Rere', 'Akbar', 'Sadam'];
+        const rows = {};
+        staff.forEach(nama => {
+          rows[nama] = {};
+          DAYS.forEach(hari => {
+            const src = templateWeek?.rows?.[nama]?.[hari];
+            rows[nama][hari] = src
+              ? { ...src }
+              : { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
+          });
+        });
+        return { locked: false, rows };
+      }
+
+      function ensureRollingWeeks(st) {
+        if (!st.schedules) st.schedules = JSON.parse(JSON.stringify(INITIAL_SCHEDULES));
+        const currentMonday = getMondayISO(new Date());
+        const nextMonday = addDaysISO(currentMonday, 7);
+        const latestExistingKey = Object.keys(st.schedules).sort().pop() || '2026-12-14';
+        const templateWeek = st.schedules[latestExistingKey] || INITIAL_SCHEDULES['2026-12-14'];
+        if (!st.schedules[currentMonday]) {
+          st.schedules[currentMonday] = buildEmptyWeekTemplate(templateWeek);
+        }
+        if (!st.schedules[nextMonday]) {
+          st.schedules[nextMonday] = buildEmptyWeekTemplate(templateWeek);
+        }
+        if (!st.selectedWeek || !st.schedules[st.selectedWeek]) {
+          st.selectedWeek = currentMonday;
+        }
+      }
 
       function loadState() {
         try {
@@ -319,7 +762,8 @@
           absenSubTab: 'clock', // clock | izin | libur | riwayat
           absenSelectedJenis: 'Jam Masuk 1',
           absenTargetPic: 'Nico',
-          selectedWeek: '2026-12-14',
+          theme: 'light',
+          selectedWeek: getMondayISO(new Date()),
           quoteIdx: 0,
           inventory: INITIAL_INVENTORY,
           mutasi: INITIAL_MUTASI,
@@ -330,6 +774,8 @@
           absenSummary: INITIAL_ABSEN_SUMMARY,
           absenLog: INITIAL_ABSEN_LOG,
           izinLog: [],
+          kasirLog: [],
+          kasirShift: "Shift 1",
           schedules: INITIAL_SCHEDULES,
           timers: makeDefaultTimers()
         };
@@ -359,6 +805,10 @@
       // =========================================================
       // 3. HELPER FUNCTIONS
       // =========================================================
+      function formatRp(num) {
+        return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+      }
+
       function esc(str) {
         return String(str == null ? '' : str)
           .replace(/&/g, '&amp;')
@@ -656,12 +1106,45 @@
             const tEl = document.getElementById('hero-timer-display');
             if (tEl) tEl.textContent = formatDurationMs(getTimerElapsedMs(u.nama));
 
+            const elapsedNow = getTimerElapsedMs(u.nama);
+            const targetMs = u.targetJam * 3600 * 1000;
+            const isOvertime = elapsedNow > targetMs;
+            const pct = Math.min(1, elapsedNow / Math.max(1, targetMs));
+            const tmUser = state.timers[u.nama] || {};
+            const liveColor = isOvertime ? '#F43F5E' : (tmUser.phase === 's2' ? '#F97316' : '#14B8A6');
+
+            const svgEl = document.getElementById('hero-timer-svg');
+            if (svgEl) svgEl.classList.toggle('is-overtime-ring', isOvertime);
             const ringEl = document.getElementById('hero-timer-ring');
             if (ringEl) {
-              const targetMs = u.targetJam * 3600 * 1000;
-              const pct = Math.min(1, getTimerElapsedMs(u.nama) / Math.max(1, targetMs));
               const circ = 2 * Math.PI * 52;
               ringEl.setAttribute('stroke-dashoffset', String(circ * (1 - pct)));
+              ringEl.setAttribute('stroke', isOvertime ? 'url(#ot-ring-grad)' : liveColor);
+            }
+            const barEl = document.getElementById('hero-timer-bar');
+            if (barEl) {
+              barEl.style.width = `${Math.round(pct * 100)}%`;
+              barEl.classList.toggle('is-overtime-bar', isOvertime);
+              if (!isOvertime) barEl.style.background = liveColor;
+            }
+            const glowEl = document.getElementById('hero-timer-glow');
+            if (glowEl) glowEl.style.background = liveColor;
+            const dotEl = document.getElementById('hero-timer-dot');
+            if (dotEl && (tmUser.phase === 's1' || tmUser.phase === 's2')) dotEl.style.background = liveColor;
+            const subEl = document.getElementById('hero-timer-sub');
+            if (subEl && isOvertime) {
+              subEl.textContent = 'LEMBUR';
+              subEl.style.color = '#FDA4AF';
+            }
+            const otEl = document.getElementById('hero-timer-overtime');
+            if (otEl) {
+              if (isOvertime) {
+                otEl.textContent = `Lembur +${formatDurationMs(elapsedNow - targetMs)}`;
+                otEl.style.color = '#FDA4AF';
+              } else {
+                otEl.textContent = `${Math.round(pct * 100)}%`;
+                otEl.style.color = '';
+              }
             }
 
             if (isAdmin()) {
@@ -742,14 +1225,9 @@
               <!-- Panel Kiri: Identitas Kopi 116 -->
               <div class="md:col-span-5 bg-sage rounded-3xl p-6 sm:p-7 flex flex-col justify-between shadow-soft border border-white/60">
                 <div>
-                  <div class="flex items-center gap-3 mb-6">
-                    <div class="w-11 h-11 rounded-2xl bg-espresso text-white flex items-center justify-center font-bold text-sm tracking-tight shadow-darkCard">
-                      116
-                    </div>
-                    <div>
-                      <div class="font-bold text-base leading-tight text-espresso">${esc(CONFIG.storeName)}</div>
-                      <div class="text-xs text-sageDark">Portal Operasional Tim</div>
-                    </div>
+                  <div class="mb-6">
+                    <img src="${LOGO_DATA_URI}" alt="116 BREW" class="brand-logo-img h-10 w-auto mb-2" />
+                    <div class="text-xs font-bold text-sageDeep tracking-wide">${esc(CONFIG.storeName)} • Portal Operasional Tim</div>
                   </div>
                   <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-espresso leading-tight">
                     Selamat datang di shift hari ini.
@@ -881,68 +1359,101 @@
           { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
           { id: 'inventory', label: 'Inventory', icon: 'package', badge: restockCount > 0 ? restockCount : null },
           { id: 'absen', label: 'Absen', icon: 'map-pin-check' },
+          { id: 'kasir', label: 'Kasir', icon: 'receipt' },
           { id: 'jadwal', label: 'Jadwal', icon: 'calendar-days' }
         ];
+        const activeNav = navItems.find(n => n.id === state.activeTab) || navItems[0];
 
         return `
-          <div class="min-h-screen flex flex-col lg:flex-row bg-cream">
-            <!-- Desktop Sidebar (Sage Aesthetic ala 1000010508.jpg) -->
-            <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 bg-sage border-r border-black/5 p-5 justify-between sticky top-0 h-screen">
+          <div class="min-h-screen flex flex-col lg:flex-row">
+            <!-- Desktop Persistent Sidebar (Phase 2 Design System) -->
+            <aside class="hidden lg:flex lg:flex-col w-64 shrink-0 ds-sidebar p-5 justify-between sticky top-0 h-screen">
               <div>
-                <div class="flex flex-col items-center text-center mb-6 pt-2">
-                  <div class="w-16 h-16 rounded-full flex items-center justify-center font-bold text-2xl text-white shadow-tactile border-4 border-paper" style="background:${u.warna}">
-                    ${esc(u.nama.charAt(0))}
-                  </div>
-                  <div class="mt-3 font-bold text-base text-espresso">Hai, ${esc(u.nama)}!</div>
-                  <div class="text-xs text-sageDark font-medium">${isAdmin() ? 'Admin / Owner' : esc(u.status)}</div>
+                <!-- Brand Header -->
+                <div class="px-1 mb-6">
+                  <img src="${LOGO_DATA_URI}" alt="116 BREW" class="brand-logo-img h-8 w-auto" />
+                  <div class="text-[11px] font-bold text-sageDeep mt-1">Condongcatur Ops Portal</div>
                 </div>
 
-                <nav class="space-y-2">
+                <!-- Profile Card -->
+                <div class="ds-card p-3.5 mb-5 flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-extrabold text-lg text-white shadow-tactile shrink-0 border-2 border-paper" style="background:${u.warna}">
+                    ${esc(u.nama.charAt(0))}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="font-display font-bold text-sm text-espresso truncate">Hai, ${esc(u.nama)}!</div>
+                    <div class="mt-0.5 flex items-center gap-1.5">
+                      <span class="ds-pill ${isAdmin() ? 'ds-pill-dark' : 'ds-pill-ok'}">${isAdmin() ? 'Admin' : esc(u.status)}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <nav class="space-y-1.5" aria-label="Navigasi Utama">
                   ${navItems.map(n => {
                     const active = state.activeTab === n.id;
                     return `
-                      <button type="button" data-nav-tab="${n.id}" class="tactile-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-semibold ${
-                        active ? 'bg-paper text-espresso shadow-tactile' : 'text-espresso/75 hover:bg-white/40'
-                      }">
+                      <button type="button" data-nav-tab="${n.id}" class="tactile-btn ds-nav-item ${active ? 'is-active' : ''}">
                         <span class="flex items-center gap-3">
-                          <i data-lucide="${n.icon}" class="w-4 h-4 ${active ? 'text-sesi2' : ''}"></i>
-                          ${n.label}
+                          <span class="w-8 h-8 rounded-xl flex items-center justify-center ${active ? 'bg-peach text-sesi2' : 'bg-white/40 text-sageDeep'}">
+                            <i data-lucide="${n.icon}" class="w-4 h-4"></i>
+                          </span>
+                          <span>${n.label}</span>
                         </span>
-                        ${n.badge ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sesi2 text-white tabular">${n.badge}</span>` : ''}
+                        ${n.badge ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sesi2 text-white font-num">${n.badge}</span>` : ''}
                       </button>
                     `;
                   }).join('')}
                 </nav>
               </div>
 
-              <div class="space-y-3">
-                <div class="bg-peach/90 rounded-2xl p-3.5 border border-peachDeep/60 shadow-tactile">
-                  <div class="text-[11px] font-bold uppercase tracking-wider text-espresso/70">Outlet Aktif</div>
-                  <div class="font-bold text-sm text-espresso mt-0.5">${esc(CONFIG.outletShort)}</div>
-                  <div class="text-[11px] text-espresso/65 mt-1 tabular" id="live-clock-mini">${formatClockShort(new Date())} WIB</div>
+              <div class="space-y-2.5">
+                <div class="ds-card-dark p-3.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-paper/65">Outlet Aktif</span>
+                    <span class="inline-flex items-center gap-1 text-[10px] font-bold text-sesi1Light">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot"></span> Online
+                    </span>
+                  </div>
+                  <div class="font-display font-bold text-sm text-paper mt-1">${esc(CONFIG.outletShort)}</div>
+                  <div class="text-xs text-paper/75 mt-1 font-num" id="live-clock-mini">${formatClockShort(new Date())} WIB</div>
                 </div>
-                <button type="button" id="btn-logout" class="tactile-btn w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-paper/80 hover:bg-paper text-espresso text-xs font-semibold border border-lineWarm">
-                  <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Akun
-                </button>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" id="btn-toggle-theme" class="ds-btn ds-btn-soft w-full text-xs px-2.5" title="Ganti Mode Gelap/Terang">
+                    <i data-lucide="${state.theme === 'dark' ? 'sun' : 'moon'}" class="w-4 h-4 text-sesi2"></i>
+                    <span>${state.theme === 'dark' ? 'Terang' : 'Gelap'}</span>
+                  </button>
+                  <button type="button" id="btn-logout" class="ds-btn ds-btn-soft w-full text-xs px-2.5">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+                  </button>
+                </div>
               </div>
             </aside>
 
-            <!-- Main Content -->
-            <div class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-8">
-              <!-- Mobile Top Header -->
-              <header class="lg:hidden sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-lineWarm px-4 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-9 h-9 rounded-full flex items-center justify-center text-white font-bold text-sm" style="background:${u.warna}">
+            <!-- Main Content Area -->
+            <div class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-10">
+              <!-- Mobile / Tablet Sticky Top Header -->
+              <header class="lg:hidden sticky top-0 z-30 bg-cream/88 backdrop-blur-md border-b border-lineWarm px-4 py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-display font-extrabold text-sm shadow-tactile border-2 border-paper shrink-0" style="background:${u.warna}">
                     ${esc(u.nama.charAt(0))}
                   </div>
-                  <div>
-                    <div class="font-bold text-sm leading-tight text-espresso">${esc(CONFIG.storeName)}</div>
-                    <div class="text-[11px] text-mocha">${esc(u.nama)} • ${isAdmin() ? 'Admin' : esc(u.status)}</div>
+                  <div class="min-w-0">
+                    <div class="font-display font-extrabold text-sm leading-tight text-espresso truncate">${esc(CONFIG.storeName)}</div>
+                    <div class="text-[11px] text-mocha flex items-center gap-1.5 truncate">
+                      <span>${esc(u.nama)} • ${isAdmin() ? 'Admin' : esc(u.status)}</span>
+                      <span class="hidden sm:inline text-lineWarm">|</span>
+                      <span class="hidden sm:inline font-semibold text-sageDark">${activeNav.label}</span>
+                    </div>
                   </div>
                 </div>
-                <button type="button" id="btn-logout-mobile" class="tactile-btn px-3 py-1.5 rounded-xl bg-paper border border-lineWarm text-xs font-semibold text-espresso inline-flex items-center gap-1">
-                  <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" id="btn-toggle-theme-mobile" class="ds-btn ds-btn-soft p-2" title="Ganti Mode Gelap/Terang" aria-label="Ganti Tema">
+                    <i data-lucide="${state.theme === 'dark' ? 'sun' : 'moon'}" class="w-4 h-4 text-sesi2"></i>
+                  </button>
+                  <button type="button" id="btn-logout-mobile" class="ds-btn ds-btn-soft px-3 py-2 text-xs">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+                  </button>
+                </div>
               </header>
 
               <main class="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7 fade-up">
@@ -950,17 +1461,15 @@
               </main>
             </div>
 
-            <!-- Mobile Bottom Navigation (ala 1000010512.jpg) -->
-            <nav class="lg:hidden fixed bottom-3 left-3 right-3 z-40 bg-paper/95 backdrop-blur-md border border-lineWarm rounded-3xl shadow-soft px-2 py-2 flex items-center justify-around">
+            <!-- Mobile / Tablet Floating Bottom Navigation (Espresso Dark Contrast) -->
+            <nav aria-label="Navigasi Bawah" class="lg:hidden fixed bottom-3 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:right-auto sm:min-w-[440px] z-40 ds-bottom-nav rounded-3xl px-2 py-1.5 flex items-center justify-around gap-1">
               ${navItems.map(n => {
                 const active = state.activeTab === n.id;
                 return `
-                  <button type="button" data-nav-tab="${n.id}" class="tactile-btn relative flex flex-col items-center justify-center gap-0.5 px-3.5 py-1.5 rounded-2xl ${
-                    active ? 'bg-sesi2 text-white shadow-tactile' : 'text-mocha'
-                  }">
+                  <button type="button" data-nav-tab="${n.id}" class="tactile-btn ds-bottom-item ${active ? 'is-active' : ''}">
                     <i data-lucide="${n.icon}" class="w-4 h-4"></i>
-                    <span class="text-[10px] font-semibold">${n.label}</span>
-                    ${n.badge && !active ? `<span class="absolute top-1 right-2 w-2 h-2 rounded-full bg-sesi2"></span>` : ''}
+                    <span class="text-[10px] font-bold leading-none mt-0.5">${n.label}</span>
+                    ${n.badge && !active ? `<span class="absolute top-1.5 right-2.5 w-2 h-2 rounded-full bg-sesi2 ring-2 ring-espresso"></span>` : ''}
                   </button>
                 `;
               }).join('')}
@@ -977,16 +1486,22 @@
         const t = state.timers[u.nama] || { phase: 'idle', accumulatedMs: 0, runningSince: null };
         const elapsedMs = getTimerElapsedMs(u.nama);
         const targetMs = u.targetJam * 3600 * 1000;
+        const isOvertime = elapsedMs > targetMs;
+        const overtimeMs = isOvertime ? elapsedMs - targetMs : 0;
         const pct = Math.min(1, elapsedMs / Math.max(1, targetMs));
+        const pctInt = Math.round(pct * 100);
         const circ = 2 * Math.PI * 52;
         const isSesi2 = t.phase === 's2';
         const isRunning = t.phase === 's1' || t.phase === 's2';
-        const ringColor = isSesi2 ? '#F97316' : '#14B8A6';
+        const ringColor = isOvertime ? '#F43F5E' : (isSesi2 ? '#F97316' : '#14B8A6');
         const phaseLabel =
           t.phase === 's1' ? 'Sesi 1 Berjalan' :
           t.phase === 's2' ? 'Sesi 2 Berjalan' :
           t.phase === 'break' ? 'Istirahat (Jeda)' :
           t.phase === 'done' ? 'Shift Selesai' : 'Belum Absen Masuk';
+
+        const nowHour = new Date().getHours();
+        const greetText = nowHour < 11 ? 'Selamat pagi' : nowHour < 15 ? 'Selamat siang' : nowHour < 18 ? 'Selamat sore' : 'Selamat malam';
 
         const todayDay = getTodayDayName();
         const weekData = state.schedules[state.selectedWeek] || state.schedules['2026-12-14'];
@@ -999,133 +1514,193 @@
           ? 'Belum ada jadwal'
           : myShift.tipe === 'LIBUR'
             ? 'Hari Libur'
-            : `${myShift.s1m || '--'}–${myShift.s1s || '--'}${myShift.s2m ? ` & ${myShift.s2m}–${myShift.s2s}` : ''} (${myShift.tipe})`;
+            : `${myShift.s1m || '--'}–${myShift.s1s || '--'}${myShift.s2m ? ` & ${myShift.s2m}–${myShift.s2s}` : ''}`;
+
+        const shiftBadge = !myShift ? 'Belum diatur' : myShift.tipe;
 
         const teamToday = ['Nico', 'Rere', 'Akbar'].map(nama => {
           const sh = weekData.rows[nama]?.[todayDay];
           const tm = state.timers[nama];
-          return { nama, sh, tm };
+          const usr = USERS.find(x => x.nama === nama);
+          return { nama, sh, tm, warna: usr?.warna || '#4D6B5D' };
         });
 
         return `
-          <!-- Header -->
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+          <!-- Header Greeting & Quick Actions (Phase 3) -->
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3.5 mb-5">
             <div>
-              <div class="text-xs font-semibold text-mocha">${esc(todayDay)}, ${esc(todayISO())}</div>
-              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-espresso">Halo, ${esc(u.nama)}</h1>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-paper border border-lineWarm text-[11px] font-bold text-mocha mb-2 shadow-tactile">
+                <span class="w-1.5 h-1.5 rounded-full bg-sageDark"></span>
+                ${esc(todayDay)}, ${esc(todayISO())}
+              </div>
+              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso leading-tight">
+                ${greetText}, ${esc(u.nama)}!
+              </h1>
+              <p class="text-xs sm:text-sm text-mocha mt-0.5">
+                Ringkasan shift, timer kerja, dan kondisi stok outlet hari ini.
+              </p>
             </div>
             <div class="flex items-center gap-2">
-              <button type="button" data-quick-nav="absen" class="tactile-btn px-3.5 py-2 rounded-2xl bg-espresso text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-darkCard">
-                <i data-lucide="clock" class="w-3.5 h-3.5 text-sesi2"></i> Buka Absen
+              <button type="button" data-quick-nav="absen" class="ds-btn ds-btn-dark text-xs sm:text-sm px-4 py-2.5">
+                <i data-lucide="clock" class="w-4 h-4 text-sesi2"></i> Buka Absen
               </button>
-              <button type="button" data-quick-nav="inventory:keluar" class="tactile-btn px-3.5 py-2 rounded-2xl bg-paper border border-lineWarm text-espresso text-xs font-semibold inline-flex items-center gap-1.5 shadow-tactile">
-                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-sesi1"></i> Input Keluar
+              <button type="button" data-quick-nav="inventory:keluar" class="ds-btn ds-btn-soft text-xs sm:text-sm px-4 py-2.5">
+                <i data-lucide="arrow-up-right" class="w-4 h-4 text-sesi1"></i> Input Keluar
               </button>
             </div>
           </div>
 
-          <!-- Hero Grid: Dark Running Timer Card + Peach Quote & Shift Card -->
+          <!-- Hero Grid: Dark Running Timer Centerpiece + Peach Shift & Quote -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
-            <!-- Circular Running Timer (High contrast dark card ala 1000010512.jpg) -->
-            <div class="lg:col-span-5 bg-espresso text-white rounded-3xl p-5 shadow-darkCard flex items-center gap-5">
-              <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
-                <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
-                  <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.12)" stroke-width="10" fill="none" />
-                  <circle id="hero-timer-ring" cx="60" cy="60" r="52" stroke="${ringColor}" stroke-width="10" fill="none"
-                    stroke-linecap="round"
-                    stroke-dasharray="${circ}"
-                    stroke-dashoffset="${circ * (1 - pct)}" />
-                </svg>
-                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span class="w-2.5 h-2.5 rounded-full mb-1 ${isRunning ? 'live-dot' : ''}" style="background:${isRunning ? ringColor : '#6B7280'}"></span>
-                  <span id="hero-timer-display" class="text-base font-bold tabular tracking-tight">${formatDurationMs(elapsedMs)}</span>
-                  <span class="text-[10px] text-white/60">${isSesi2 ? 'SESI 2' : t.phase === 's1' ? 'SESI 1' : 'TIMER'}</span>
+            <!-- Centerpiece Running Timer (Espresso Dark) -->
+            <div class="lg:col-span-7 ds-card-dark p-5 sm:p-6 relative overflow-hidden">
+              <div id="hero-timer-glow" class="pointer-events-none absolute -top-16 -right-12 w-52 h-52 rounded-full opacity-30 blur-3xl transition-colors duration-300" style="background:${ringColor}"></div>
+              <div class="relative flex flex-col sm:flex-row items-center gap-5 sm:gap-6">
+                <div class="relative w-36 h-36 sm:w-40 sm:h-40 shrink-0 flex items-center justify-center">
+                  <svg class="w-full h-full -rotate-90 ${isOvertime ? 'is-overtime-ring' : ''}" id="hero-timer-svg" viewBox="0 0 120 120">
+                    <defs>
+                      <linearGradient id="ot-ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#F59E0B" />
+                        <stop offset="50%" stop-color="#F97316" />
+                        <stop offset="100%" stop-color="#F43F5E" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,0.12)" stroke-width="10" fill="none" />
+                    <circle id="hero-timer-ring" cx="60" cy="60" r="52" stroke="${isOvertime ? 'url(#ot-ring-grad)' : ringColor}" stroke-width="10" fill="none"
+                      stroke-linecap="round"
+                      stroke-dasharray="${circ}"
+                      stroke-dashoffset="${circ * (1 - pct)}" />
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+                    <span id="hero-timer-dot" class="w-2.5 h-2.5 rounded-full mb-1.5 ${isRunning ? 'live-dot' : ''}" style="background:${isRunning ? ringColor : '#6B7280'}"></span>
+                    <span id="hero-timer-display" class="text-lg sm:text-xl font-bold font-num text-paper tracking-tight leading-none">${formatDurationMs(elapsedMs)}</span>
+                    <span id="hero-timer-sub" class="text-[10px] font-bold tracking-wider uppercase mt-1 ${isOvertime ? 'text-rose-300' : 'text-paper/60'}">${isOvertime ? 'LEMBUR' : isSesi2 ? 'SESI 2' : t.phase === 's1' ? 'SESI 1' : 'TIMER'}</span>
+                  </div>
                 </div>
-              </div>
 
-              <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-white/60">Time Running Harian</div>
-                <div id="live-clock-main" class="text-2xl font-bold tabular mt-0.5">${formatClock(new Date())}</div>
-                <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold" style="background:${isRunning ? (isSesi2 ? 'rgba(249,115,22,0.2)' : 'rgba(20,184,166,0.2)') : 'rgba(255,255,255,0.1)'};color:${isRunning ? (isSesi2 ? '#FDBA74' : '#5EEAD4') : '#D1D5DB'}">
-                  ${esc(phaseLabel)}
-                </div>
-                <div class="text-[11px] text-white/60 mt-2.5">
-                  S1: <strong class="text-teal-300 tabular">${t.m1 || '--'}–${t.k1 || '--'}</strong> ·
-                  S2: <strong class="text-orange-300 tabular">${t.m2 || '--'}–${t.k2 || '--'}</strong>
+                <div class="min-w-0 flex-1 w-full text-center sm:text-left">
+                  <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-paper/60">Jam Real-Time WIB</span>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold" style="background:${isOvertime ? 'rgba(244,63,94,0.24)' : isRunning ? (isSesi2 ? 'rgba(249,115,22,0.22)' : 'rgba(20,184,166,0.22)') : 'rgba(255,255,255,0.1)'};color:${isOvertime ? '#FDA4AF' : isRunning ? (isSesi2 ? '#FDBA74' : '#5EEAD4') : '#E5E7EB'}">
+                      ${isOvertime ? 'Jam Lembur Aktif' : esc(phaseLabel)}
+                    </span>
+                  </div>
+                  <div id="live-clock-main" class="text-3xl sm:text-4xl font-bold font-num text-paper mt-1 leading-none">${formatClock(new Date())}</div>
+
+                  <!-- Progress toward target jam -->
+                  <div class="mt-4">
+                    <div class="flex items-center justify-between text-[11px] text-paper/70 mb-1.5">
+                      <span>Progres Target (${u.targetJam} jam)</span>
+                      <span id="hero-timer-overtime" class="font-num font-bold ${isOvertime ? 'text-rose-300' : 'text-paper'}">${isOvertime ? `Lembur +${formatDurationMs(overtimeMs)}` : `${pctInt}%`}</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                      <div id="hero-timer-bar" class="h-full rounded-full transition-all duration-300 ${isOvertime ? 'is-overtime-bar' : ''}" style="width:${pctInt}%;background:${ringColor}"></div>
+                    </div>
+                  </div>
+
+                  <!-- Session Chips -->
+                  <div class="grid grid-cols-2 gap-2 mt-4">
+                    <div class="rounded-2xl bg-white/5 border border-white/10 px-3 py-2 text-left">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-teal-300">Sesi 1</div>
+                      <div class="text-xs font-semibold font-num text-paper mt-0.5">${t.m1 || '--:--'} – ${t.k1 || '--:--'}</div>
+                    </div>
+                    <div class="rounded-2xl bg-white/5 border border-white/10 px-3 py-2 text-left">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-orange-300">Sesi 2</div>
+                      <div class="text-xs font-semibold font-num text-paper mt-0.5">${t.m2 || '--:--'} – ${t.k2 || '--:--'}</div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Greeting + Shift + Quotes Card (Peach aesthetic ala 1000010508.jpg) -->
-            <div class="lg:col-span-7 bg-peach rounded-3xl p-5 sm:p-6 border border-peachDeep/60 shadow-soft flex flex-col justify-between">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-paper/80 text-[11px] font-semibold text-espresso">
-                    <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-sesi2"></i> Jadwal Hari Ini (${esc(todayDay)})
+            <!-- Daily Schedule & Quote of the Day (Peach Warm Card) -->
+            <div class="lg:col-span-5 ds-card-peach p-5 sm:p-6 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="ds-pill bg-paper/90 text-espresso border border-peachDeep/60">
+                    <i data-lucide="calendar-clock" class="w-3.5 h-3.5 text-sesi2"></i> Shift Hari Ini
                   </span>
-                  <div class="text-lg sm:text-xl font-bold text-espresso mt-2">${esc(shiftText)}</div>
+                  <span class="ds-pill ${myShift?.tipe === 'LIBUR' ? 'ds-pill-neutral' : 'ds-pill-dark'}">${esc(shiftBadge)}</span>
                 </div>
-                <button type="button" id="btn-next-quote" class="tactile-btn px-3 py-1.5 rounded-xl bg-paper/80 hover:bg-paper text-[11px] font-semibold text-espresso inline-flex items-center gap-1">
-                  <i data-lucide="refresh-cw" class="w-3 h-3"></i> Ganti Quote
-                </button>
+                <div class="font-display text-xl sm:text-2xl font-extrabold text-espresso font-num leading-snug">
+                  ${esc(shiftText)}
+                </div>
+                <div class="text-xs text-espresso/65 mt-1">${esc(todayDay)} · Target ${u.targetJam} jam/hari</div>
               </div>
 
-              <div class="mt-4 pt-4 border-t border-espresso/10">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-espresso/60 mb-1">Quote of the Day</div>
-                <p class="text-sm sm:text-[15px] font-medium text-espresso leading-relaxed">“${esc(quote.text)}”</p>
-                <div class="text-xs text-espresso/65 mt-1">— ${esc(quote.author)}</div>
+              <div class="pt-4 border-t border-espresso/10">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-espresso/60">Quote of the Day</span>
+                  <button type="button" id="btn-next-quote" class="tactile-btn px-2.5 py-1 rounded-xl bg-paper/85 hover:bg-paper border border-peachDeep/60 text-[11px] font-bold text-espresso inline-flex items-center gap-1">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i> Ganti
+                  </button>
+                </div>
+                <p class="text-sm font-semibold text-espresso leading-relaxed">“${esc(quote.text)}”</p>
+                <div class="text-xs text-espresso/65 mt-1.5 font-medium">— ${esc(quote.author)}</div>
               </div>
             </div>
           </div>
 
-          <!-- 4 Stat Cards -->
+          <!-- 4 Monthly & Operational KPI Cards -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
-            <div class="bg-paper rounded-2xl p-4 border border-lineWarm shadow-tactile">
-              <div class="w-9 h-9 rounded-xl bg-sesi1Light text-sesi1 flex items-center justify-center mb-3">
-                <i data-lucide="timer" class="w-4 h-4"></i>
+            <div class="ds-card p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-2xl bg-sesi1Light text-sesi1 flex items-center justify-center">
+                  <i data-lucide="timer" class="w-5 h-5"></i>
+                </div>
+                <span class="ds-pill ds-pill-s1">${summary.hariKerja} hr</span>
               </div>
-              <div class="text-xs text-mocha font-medium">Total Jam Kerja</div>
-              <div class="text-2xl font-bold text-espresso tabular mt-0.5">${summary.totalJam.toFixed(1)}<span class="text-xs font-medium text-mocha ml-1">jam</span></div>
-              <div class="text-[11px] text-mocha mt-1">Desember 2026 (${summary.hariKerja} hari)</div>
+              <div class="text-xs text-mocha font-semibold">Total Jam Kerja</div>
+              <div class="text-2xl sm:text-3xl font-bold text-espresso font-num mt-0.5">${summary.totalJam.toFixed(1)}<span class="text-xs font-sans font-semibold text-mocha ml-1">jam</span></div>
+              <div class="text-[11px] text-mocha mt-1">Periode Desember 2026</div>
             </div>
 
-            <div class="bg-paper rounded-2xl p-4 border border-lineWarm shadow-tactile">
-              <div class="w-9 h-9 rounded-xl bg-peach text-sesi2 flex items-center justify-center mb-3">
-                <i data-lucide="sun" class="w-4 h-4"></i>
+            <div class="ds-card p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-2xl bg-peach text-sesi2 flex items-center justify-center">
+                  <i data-lucide="sun" class="w-5 h-5"></i>
+                </div>
+                <span class="ds-pill ds-pill-s2">1×/pekan</span>
               </div>
-              <div class="text-xs text-mocha font-medium">Total Libur</div>
-              <div class="text-2xl font-bold text-espresso tabular mt-0.5">${summary.libur}<span class="text-xs font-medium text-mocha ml-1">hari</span></div>
-              <div class="text-[11px] text-mocha mt-1">Jatah 1x / pekan</div>
+              <div class="text-xs text-mocha font-semibold">Total Libur</div>
+              <div class="text-2xl sm:text-3xl font-bold text-espresso font-num mt-0.5">${summary.libur}<span class="text-xs font-sans font-semibold text-mocha ml-1">hari</span></div>
+              <div class="text-[11px] text-mocha mt-1">Libur terjadwal & izin</div>
             </div>
 
-            <div class="bg-paper rounded-2xl p-4 border border-lineWarm shadow-tactile">
-              <div class="w-9 h-9 rounded-xl bg-sage text-sageDark flex items-center justify-center mb-3">
-                <i data-lucide="trending-up" class="w-4 h-4"></i>
+            <div class="ds-card p-4 sm:p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-2xl bg-sage text-sageDark flex items-center justify-center">
+                  <i data-lucide="trending-up" class="w-5 h-5"></i>
+                </div>
+                <span class="ds-pill ds-pill-ok">Bulan ini</span>
               </div>
-              <div class="text-xs text-mocha font-medium">Total Lembur</div>
-              <div class="text-2xl font-bold text-espresso tabular mt-0.5">${summary.lembur.toFixed(1)}<span class="text-xs font-medium text-mocha ml-1">jam</span></div>
-              <div class="text-[11px] text-mocha mt-1">Akumulasi bulan ini</div>
+              <div class="text-xs text-mocha font-semibold">Total Lembur</div>
+              <div class="text-2xl sm:text-3xl font-bold text-espresso font-num mt-0.5">${summary.lembur.toFixed(1)}<span class="text-xs font-sans font-semibold text-mocha ml-1">jam</span></div>
+              <div class="text-[11px] text-mocha mt-1">Akumulasi jam ekstra</div>
             </div>
 
-            <button type="button" data-quick-nav="inventory:restock" class="tactile-btn text-left bg-paper rounded-2xl p-4 border border-lineWarm shadow-tactile hover:border-sesi2/50">
-              <div class="w-9 h-9 rounded-xl bg-red-100 text-red-700 flex items-center justify-center mb-3">
-                <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            <button type="button" data-quick-nav="inventory:restock" class="tactile-btn ds-card p-4 sm:p-5 text-left hover:border-sesi2/50 hover:shadow-lift">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-10 h-10 rounded-2xl ${restockItems.length > 0 ? 'bg-red-100 text-red-700' : 'bg-sage text-sageDark'} flex items-center justify-center">
+                  <i data-lucide="${restockItems.length > 0 ? 'alert-triangle' : 'check-circle-2'}" class="w-5 h-5"></i>
+                </div>
+                <span class="ds-pill ${restockItems.length > 0 ? 'ds-pill-danger' : 'ds-pill-ok'}">${restockItems.length > 0 ? 'Cek' : 'Aman'}</span>
               </div>
-              <div class="text-xs text-mocha font-medium">Perlu Restock</div>
-              <div class="text-2xl font-bold text-red-700 tabular mt-0.5">${restockItems.length}<span class="text-xs font-medium text-mocha ml-1">item</span></div>
-              <div class="text-[11px] text-sesi2 font-medium mt-1">Lihat daftar stok →</div>
+              <div class="text-xs text-mocha font-semibold">Perlu Restock</div>
+              <div class="text-2xl sm:text-3xl font-bold ${restockItems.length > 0 ? 'text-red-700' : 'text-sageDeep'} font-num mt-0.5">${restockItems.length}<span class="text-xs font-sans font-semibold text-mocha ml-1">item</span></div>
+              <div class="text-[11px] text-sesi2 font-bold mt-1 inline-flex items-center gap-1">Lihat daftar stok →</div>
             </button>
           </div>
 
           ${isAdmin() ? `
-            <!-- KHUSUS ADMIN: View & Kontrol Running Time Semua Petugas -->
-            <div class="bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft mb-5">
+            <!-- KHUSUS ADMIN: Monitor & Kendali Running Time Semua Petugas -->
+            <div class="ds-card p-5 mb-5">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div class="flex items-center gap-2">
-                  <span class="px-2.5 py-1 rounded-lg bg-espresso text-white text-[11px] font-bold">ADMIN</span>
-                  <h2 class="text-base font-bold text-espresso">Monitor & Kendali Running Time Karyawan</h2>
+                <div class="flex items-center gap-2.5">
+                  <span class="ds-pill ds-pill-dark">ADMIN</span>
+                  <h2 class="font-display text-base font-extrabold text-espresso">Monitor & Kendali Running Time Karyawan</h2>
                 </div>
-                <span class="text-xs text-mocha">Kontrol langsung Sesi 1 (Teal) & Sesi 2 (Orange)</span>
+                <span class="text-xs text-mocha">Kontrol langsung Sesi 1 (Teal) & Sesi 2 (Oranye)</span>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 ${['Nico', 'Rere', 'Akbar'].map(nama => {
@@ -1133,20 +1708,20 @@
                   const activeS1 = tm.phase === 's1';
                   const activeS2 = tm.phase === 's2';
                   return `
-                    <div class="rounded-2xl p-4 border ${activeS1 ? 'border-sesi1/40 bg-sesi1Light/40' : activeS2 ? 'border-sesi2/40 bg-sesi2Light/40' : 'border-lineWarm bg-cream/50'}">
+                    <div class="rounded-2xl p-4 border ${activeS1 ? 'border-sesi1/40 bg-sesi1Light/40' : activeS2 ? 'border-sesi2/40 bg-sesi2Light/40' : 'border-lineWarm bg-cream/60'}">
                       <div class="flex items-center justify-between mb-2">
-                        <div class="font-bold text-sm text-espresso">${esc(nama)}</div>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${activeS1 ? 'bg-sesi1 text-white' : activeS2 ? 'bg-sesi2 text-white' : 'bg-lineWarm text-mocha'}">
+                        <div class="font-display font-bold text-sm text-espresso">${esc(nama)}</div>
+                        <span class="ds-pill ${activeS1 ? 'bg-sesi1 text-white' : activeS2 ? 'bg-sesi2 text-white' : 'ds-pill-neutral'}">
                           ${activeS1 ? 'Sesi 1 Aktif' : activeS2 ? 'Sesi 2 Aktif' : tm.phase === 'break' ? 'Istirahat' : tm.phase === 'done' ? 'Selesai' : 'Idle'}
                         </span>
                       </div>
-                      <div id="admin-timer-${nama}" class="text-xl font-bold tabular text-espresso">${formatDurationMs(getTimerElapsedMs(nama))}</div>
-                      <div class="text-[11px] text-mocha mt-1 tabular">S1: ${tm.m1 || '--'}–${tm.k1 || '--'} · S2: ${tm.m2 || '--'}–${tm.k2 || '--'}</div>
+                      <div id="admin-timer-${nama}" class="text-2xl font-bold font-num text-espresso">${formatDurationMs(getTimerElapsedMs(nama))}</div>
+                      <div class="text-[11px] text-mocha mt-1 font-num">S1: ${tm.m1 || '--'}–${tm.k1 || '--'} · S2: ${tm.m2 || '--'}–${tm.k2 || '--'}</div>
                       <div class="grid grid-cols-2 gap-1.5 mt-3">
-                        <button type="button" data-admin-timer="${nama}|Jam Masuk 1" class="tactile-btn py-1.5 rounded-xl bg-sesi1 text-white text-[11px] font-semibold">Masuk 1</button>
-                        <button type="button" data-admin-timer="${nama}|Jam Keluar 1" class="tactile-btn py-1.5 rounded-xl bg-paper border border-sesi1/40 text-sesi1 text-[11px] font-semibold">Keluar 1</button>
-                        <button type="button" data-admin-timer="${nama}|Jam Masuk 2" class="tactile-btn py-1.5 rounded-xl bg-sesi2 text-white text-[11px] font-semibold">Masuk 2</button>
-                        <button type="button" data-admin-timer="${nama}|Jam Keluar 2" class="tactile-btn py-1.5 rounded-xl bg-paper border border-sesi2/40 text-sesi2 text-[11px] font-semibold">Keluar 2</button>
+                        <button type="button" data-admin-timer="${nama}|Jam Masuk 1" class="tactile-btn py-2 rounded-xl bg-sesi1 text-white text-[11px] font-bold">Masuk 1</button>
+                        <button type="button" data-admin-timer="${nama}|Jam Keluar 1" class="tactile-btn py-2 rounded-xl bg-paper border border-sesi1/40 text-sesi1 text-[11px] font-bold">Keluar 1</button>
+                        <button type="button" data-admin-timer="${nama}|Jam Masuk 2" class="tactile-btn py-2 rounded-xl bg-sesi2 text-white text-[11px] font-bold">Masuk 2</button>
+                        <button type="button" data-admin-timer="${nama}|Jam Keluar 2" class="tactile-btn py-2 rounded-xl bg-paper border border-sesi2/40 text-sesi2 text-[11px] font-bold">Keluar 2</button>
                       </div>
                     </div>
                   `;
@@ -1155,46 +1730,62 @@
             </div>
           ` : ''}
 
-          <!-- UX Tambahan yang Relevan: Shift Tim Hari Ini & Alert Restock Cepat -->
+          <!-- Shift Tim Hari Ini & Alert Restock Cepat -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-6 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
-              <h2 class="text-sm font-bold text-espresso mb-3 flex items-center gap-2">
-                <i data-lucide="users" class="w-4 h-4 text-sesi1"></i> Tim Hari Ini (${esc(todayDay)})
-              </h2>
+            <div class="lg:col-span-6 ds-card p-5">
+              <div class="flex items-center justify-between mb-3.5">
+                <h2 class="font-display text-sm font-extrabold text-espresso flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-xl bg-sesi1Light text-sesi1 inline-flex items-center justify-center">
+                    <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                  </span>
+                  Tim Hari Ini (${esc(todayDay)})
+                </h2>
+                <button type="button" data-quick-nav="jadwal" class="text-xs font-bold text-sageDark hover:underline">Lihat Jadwal</button>
+              </div>
               <div class="space-y-2.5">
-                ${teamToday.map(({ nama, sh, tm }) => {
-                  const statusLbl = tm.phase === 's1' ? 'Sedang Shift 1' : tm.phase === 's2' ? 'Sedang Shift 2' : (sh?.tipe === 'LIBUR' ? 'Libur' : 'Belum Masuk');
-                  const badgeCls = tm.phase === 's1' ? 'bg-sesi1Light text-sesi1' : tm.phase === 's2' ? 'bg-sesi2Light text-sesi2' : sh?.tipe === 'LIBUR' ? 'bg-cream text-mocha' : 'bg-lineWarm/60 text-mocha';
+                ${teamToday.map(({ nama, sh, tm, warna }) => {
+                  const statusLbl = tm.phase === 's1' ? 'Shift 1 Aktif' : tm.phase === 's2' ? 'Shift 2 Aktif' : (sh?.tipe === 'LIBUR' ? 'Libur' : 'Belum Masuk');
+                  const badgeCls = tm.phase === 's1' ? 'ds-pill-s1' : tm.phase === 's2' ? 'ds-pill-s2' : 'ds-pill-neutral';
                   return `
-                    <div class="flex items-center justify-between p-3 rounded-2xl bg-cream/60 border border-lineWarm/80">
-                      <div>
-                        <div class="font-semibold text-sm text-espresso">${esc(nama)}</div>
-                        <div class="text-xs text-mocha">${sh?.tipe === 'LIBUR' ? 'Libur terjadwal' : `${sh?.s1m || '--'}–${sh?.s1s || '--'}${sh?.s2m ? ` & ${sh.s2m}–${sh.s2s}` : ''}`}</div>
+                    <div class="ds-card-inset flex items-center justify-between p-3 gap-3">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs shrink-0" style="background:${warna}">
+                          ${esc(nama.charAt(0))}
+                        </div>
+                        <div class="min-w-0">
+                          <div class="font-display font-bold text-sm text-espresso truncate">${esc(nama)}</div>
+                          <div class="text-xs text-mocha font-num truncate">${sh?.tipe === 'LIBUR' ? 'Libur terjadwal' : `${sh?.s1m || '--'}–${sh?.s1s || '--'}${sh?.s2m ? ` & ${sh.s2m}–${sh.s2s}` : ''}`}</div>
+                        </div>
                       </div>
-                      <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${badgeCls}">${esc(statusLbl)}</span>
+                      <span class="ds-pill ${badgeCls} shrink-0">${esc(statusLbl)}</span>
                     </div>
                   `;
                 }).join('')}
               </div>
             </div>
 
-            <div class="lg:col-span-6 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
-              <div class="flex items-center justify-between mb-3">
-                <h2 class="text-sm font-bold text-espresso flex items-center gap-2">
-                  <i data-lucide="package-minus" class="w-4 h-4 text-sesi2"></i> Bahan Perlu Restock Teratas
+            <div class="lg:col-span-6 ds-card p-5">
+              <div class="flex items-center justify-between mb-3.5">
+                <h2 class="font-display text-sm font-extrabold text-espresso flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-xl bg-peach text-sesi2 inline-flex items-center justify-center">
+                    <i data-lucide="package-minus" class="w-3.5 h-3.5"></i>
+                  </span>
+                  Bahan Perlu Restock Teratas
                 </h2>
-                <button type="button" data-quick-nav="inventory:restock" class="text-xs font-semibold text-sesi2 hover:underline">Semua</button>
+                <button type="button" data-quick-nav="inventory:restock" class="text-xs font-bold text-sesi2 hover:underline">Semua (${restockItems.length})</button>
               </div>
-              <div class="space-y-2">
-                ${restockItems.slice(0, 4).map(item => `
-                  <div class="flex items-center justify-between p-2.5 rounded-2xl bg-cream/60 border border-lineWarm/80">
-                    <div class="min-w-0">
-                      <div class="font-semibold text-xs sm:text-sm text-espresso truncate">${esc(item.nama)}</div>
-                      <div class="text-[11px] text-mocha">Min: ${item.min} ${esc(item.satuan)}</div>
+              <div class="space-y-2.5">
+                ${restockItems.length === 0
+                  ? `<div class="ds-card-inset p-4 text-center text-xs font-semibold text-sageDeep">Semua bahan aktif berada di atas batas minimum.</div>`
+                  : restockItems.slice(0, 4).map(item => `
+                    <div class="ds-card-inset flex items-center justify-between p-3 gap-3">
+                      <div class="min-w-0">
+                        <div class="font-display font-bold text-xs sm:text-sm text-espresso truncate">${esc(item.nama)}</div>
+                        <div class="text-[11px] text-mocha font-num">Min: ${item.min} ${esc(item.satuan)}</div>
+                      </div>
+                      <span class="ds-pill ds-pill-danger font-num shrink-0">Sisa ${item.stok}</span>
                     </div>
-                    <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-red-100 text-red-700 tabular shrink-0">Sisa ${item.stok}</span>
-                  </div>
-                `).join('')}
+                  `).join('')}
               </div>
             </div>
           </div>
@@ -1207,17 +1798,19 @@
       function renderInventory() {
         const u = getCurrentUserObj();
         const tabs = [
-          { id: 'keluar', label: 'Barang Keluar' },
-          { id: 'masuk', label: 'Barang Masuk' },
-          { id: 'stock', label: 'Stock Sistem' }
+          { id: 'keluar', label: 'Barang Keluar', icon: 'arrow-up-right' },
+          { id: 'masuk', label: 'Barang Masuk', icon: 'arrow-down-left' },
+          { id: 'stock', label: 'Stock Sistem', icon: 'boxes' }
         ];
         if (isAdmin()) {
-          tabs.push({ id: 'order', label: 'Order Gudang (Admin)' });
-          tabs.push({ id: 'opname', label: 'Stock Opname (Admin)' });
+          tabs.push({ id: 'order', label: 'Order Gudang (Admin)', icon: 'shopping-cart' });
+          tabs.push({ id: 'opname', label: 'Stock Opname (Admin)', icon: 'clipboard-check' });
         }
 
         const activeSub = state.invSubTab;
         const activeItems = state.inventory.filter(i => i.aktif);
+        const restockCount = activeItems.filter(i => getStockStatus(i) === 'PERLU RESTOCK').length;
+        const safeCount = activeItems.length - restockCount;
 
         let body = '';
         if (activeSub === 'stock') {
@@ -1236,55 +1829,64 @@
               <div class="relative flex-1">
                 <i data-lucide="search" class="w-4 h-4 text-mocha absolute left-3.5 top-1/2 -translate-y-1/2"></i>
                 <input id="inv-search" type="text" value="${esc(state.invSearch)}" placeholder="Cari bahan baku (Beans, UHT, Cup...)"
-                  class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-paper border border-lineWarm text-sm" />
+                  class="ds-input pl-10 pr-4 py-2.5 shadow-tactile" />
               </div>
-              <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              <div class="flex gap-1.5 overflow-x-auto no-scrollbar items-center">
                 ${['ALL', 'POKOK', 'PENDUKUNG', 'RESTOCK'].map(f => `
-                  <button type="button" data-inv-filter="${f}" class="tactile-btn px-3.5 py-2 rounded-2xl text-xs font-semibold shrink-0 border ${
-                    state.invFilter === f ? 'bg-espresso text-white border-espresso' : 'bg-paper text-mocha border-lineWarm'
+                  <button type="button" data-inv-filter="${f}" class="tactile-btn px-3.5 py-2.5 rounded-2xl text-xs font-bold shrink-0 border ${
+                    state.invFilter === f ? 'bg-espresso text-paper border-espresso shadow-tactile' : 'bg-paper text-mocha border-lineWarm hover:bg-creamDeep/60'
                   }">
-                    ${f === 'ALL' ? 'Semua' : f === 'RESTOCK' ? 'Perlu Restock' : f}
+                    ${f === 'ALL' ? 'Semua' : f === 'RESTOCK' ? `Perlu Restock (${restockCount})` : f}
                   </button>
                 `).join('')}
               </div>
             </div>
 
-            <div class="bg-paper rounded-3xl border border-lineWarm shadow-soft overflow-hidden">
+            <div class="ds-card overflow-hidden">
               <div class="overflow-x-auto">
                 <table class="w-full text-sm text-left">
-                  <thead class="bg-cream/80 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
+                  <thead class="bg-cream/90 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
                     <tr>
-                      <th class="px-4 py-3 font-semibold">Bahan Baku</th>
-                      <th class="px-3 py-3 font-semibold">Kategori</th>
-                      <th class="px-3 py-3 font-semibold">Satuan</th>
-                      <th class="px-3 py-3 font-semibold text-right">Stok</th>
-                      <th class="px-3 py-3 font-semibold text-right">Min</th>
-                      <th class="px-4 py-3 font-semibold text-center">Status</th>
+                      <th class="px-4 py-3 font-bold">Bahan Baku</th>
+                      <th class="px-3 py-3 font-bold">Kategori</th>
+                      <th class="px-3 py-3 font-bold">Satuan</th>
+                      <th class="px-3 py-3 font-bold text-right">Stok</th>
+                      <th class="px-3 py-3 font-bold text-right">Min</th>
+                      <th class="px-4 py-3 font-bold text-center">Status</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-lineWarm/70">
-                    ${filtered.map(item => {
+                    ${filtered.length === 0 ? `
+                      <tr><td colspan="6" class="px-4 py-10 text-center text-xs font-semibold text-mocha">Tidak ada bahan aktif yang cocok dengan filter.</td></tr>
+                    ` : filtered.map(item => {
                       const st = getStockStatus(item);
-                      const badge = st === 'PERLU RESTOCK'
-                        ? 'bg-red-100 text-red-700'
-                        : st === 'Nonaktif'
-                          ? 'bg-gray-100 text-gray-500'
-                          : 'bg-sesi1Light text-sesi1';
+                      const isLow = st === 'PERLU RESTOCK';
+                      const pillCls = isLow ? 'ds-pill-danger' : st === 'Nonaktif' ? 'ds-pill-neutral' : 'ds-pill-s1';
+                      const safeTarget = Math.max(1, Number(item.min) * 2);
+                      const barPct = Math.min(100, Math.round((Number(item.stok) / safeTarget) * 100));
                       return `
-                        <tr class="hover:bg-cream/40">
-                          <td class="px-4 py-3 font-semibold text-espresso">${esc(item.nama)}</td>
-                          <td class="px-3 py-3 text-xs text-mocha">${esc(item.jenis)}</td>
-                          <td class="px-3 py-3 text-xs text-mocha">${esc(item.satuan)}</td>
-                          <td class="px-3 py-3 text-right font-bold tabular text-espresso">${item.stok}</td>
-                          <td class="px-3 py-3 text-right text-xs tabular text-mocha">${item.min}</td>
+                        <tr class="hover:bg-cream/45 transition-colors">
+                          <td class="px-4 py-3">
+                            <div class="font-display font-bold text-espresso">${esc(item.nama)}</div>
+                            <div class="mt-1.5 w-28 h-1.5 rounded-full bg-creamDeep overflow-hidden">
+                              <div class="h-full rounded-full" style="width:${barPct}%;background:${isLow ? '#DC2626' : '#0F766E'}"></div>
+                            </div>
+                          </td>
+                          <td class="px-3 py-3"><span class="ds-pill ds-pill-neutral text-[10px]">${esc(item.jenis)}</span></td>
+                          <td class="px-3 py-3 text-xs text-mocha font-medium">${esc(item.satuan)}</td>
+                          <td class="px-3 py-3 text-right font-bold font-num ${isLow ? 'text-red-700' : 'text-espresso'}">${item.stok}</td>
+                          <td class="px-3 py-3 text-right text-xs font-num text-mocha">${item.min}</td>
                           <td class="px-4 py-3 text-center">
-                            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${badge} whitespace-nowrap">${esc(st)}</span>
+                            <span class="ds-pill ${pillCls}">${esc(st)}</span>
                           </td>
                         </tr>
                       `;
                     }).join('')}
                   </tbody>
                 </table>
+              </div>
+              <div class="px-4 py-2.5 bg-cream/60 border-t border-lineWarm text-[11px] text-mocha font-medium">
+                Menampilkan ${filtered.length} dari ${activeItems.length} bahan aktif (perubahan status aktif mengikuti Google Sheet).
               </div>
             </div>
           `;
@@ -1293,50 +1895,68 @@
           const recent = state.mutasi.filter(m => m.tipe === (isMasuk ? 'masuk' : 'keluar'));
           body = `
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <form id="form-mutasi" data-mutasi-tipe="${isMasuk ? 'masuk' : 'keluar'}" class="lg:col-span-5 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft space-y-3.5">
-                <div class="flex items-center justify-between">
-                  <h2 class="text-base font-bold text-espresso">${isMasuk ? 'Input Barang Masuk' : 'Input Barang Keluar'}</h2>
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sage text-espresso">PIC: ${esc(u.nama)}</span>
+              <form id="form-mutasi" data-mutasi-tipe="${isMasuk ? 'masuk' : 'keluar'}" class="lg:col-span-5 ds-card p-5 space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-2xl ${isMasuk ? 'bg-sesi1Light text-sesi1' : 'bg-sesi2Light text-sesi2'} flex items-center justify-center shrink-0">
+                      <i data-lucide="${isMasuk ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
+                    </span>
+                    <h2 class="font-display text-base font-extrabold text-espresso">${isMasuk ? 'Input Barang Masuk' : 'Input Barang Keluar'}</h2>
+                  </div>
+                  <span class="ds-pill ds-pill-ok">PIC: ${esc(u.nama)}</span>
                 </div>
                 <p class="text-xs text-mocha">PIC otomatis tercatat sesuai akun login kamu (${esc(u.nama)}).</p>
                 <div>
-                  <label class="block text-xs font-semibold text-mocha mb-1">Nama Bahan Baku</label>
-                  <select id="mutasi-nama" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm">
+                  <label class="ds-label">Nama Bahan Baku</label>
+                  <select id="mutasi-nama" class="ds-input bg-cream/55">
                     ${activeItems.map(i => `<option value="${esc(i.nama)}">${esc(i.nama)} (Sisa: ${i.stok} ${esc(i.satuan)})</option>`).join('')}
                   </select>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-xs font-semibold text-mocha mb-1">Jumlah (${isMasuk ? 'Masuk' : 'Keluar'})</label>
-                    <input id="mutasi-qty" type="number" min="1" value="1" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm tabular font-semibold" />
+                    <label class="ds-label">Jumlah (${isMasuk ? 'Masuk' : 'Keluar'})</label>
+                    <input id="mutasi-qty" type="number" min="1" value="1" required class="ds-input bg-cream/55 font-num font-bold" />
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-mocha mb-1">Tanggal</label>
-                    <input id="mutasi-tgl" type="date" value="${todayISO()}" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm" />
+                    <label class="ds-label">Tanggal</label>
+                    <input id="mutasi-tgl" type="date" value="${todayISO()}" class="ds-input bg-cream/55 font-num" />
                   </div>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-mocha mb-1">Keterangan (opsional)</label>
-                  <input id="mutasi-ket" type="text" placeholder="${isMasuk ? 'Kiriman gudang pusat...' : 'Pemakaian shift / rusak...'}" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm" />
+                  <label class="ds-label">Keterangan (opsional)</label>
+                  <input id="mutasi-ket" type="text" placeholder="${isMasuk ? 'Kiriman gudang pusat...' : 'Pemakaian shift / rusak...'}" class="ds-input bg-cream/55" />
                 </div>
-                <button type="submit" class="tactile-btn w-full py-3 rounded-2xl ${isMasuk ? 'bg-sesi1' : 'bg-sesi2'} text-white font-bold text-sm shadow-tactile">
-                  Simpan ${isMasuk ? 'Barang Masuk' : 'Barang Keluar'}
+                <button type="submit" class="ds-btn w-full py-3 ${isMasuk ? 'bg-sesi1 hover:opacity-95' : 'bg-sesi2 hover:opacity-95'} text-white shadow-tactile">
+                  <i data-lucide="save" class="w-4 h-4"></i> Simpan ${isMasuk ? 'Barang Masuk' : 'Barang Keluar'}
                 </button>
               </form>
 
-              <div class="lg:col-span-7 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
-                <h3 class="text-sm font-bold text-espresso mb-3">Riwayat ${isMasuk ? 'Barang Masuk' : 'Barang Keluar'} Terbaru</h3>
-                ${recent.length === 0 ? `<div class="text-sm text-mocha py-8 text-center">Belum ada transaksi tercatat.</div>` : `
+              <div class="lg:col-span-7 ds-card p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h3 class="font-display text-sm font-extrabold text-espresso">Riwayat ${isMasuk ? 'Barang Masuk' : 'Barang Keluar'} Terbaru</h3>
+                  <span class="ds-pill ds-pill-neutral font-num">${recent.length} transaksi</span>
+                </div>
+                ${recent.length === 0 ? `<div class="ds-card-inset text-xs font-semibold text-mocha py-10 text-center">Belum ada transaksi tercatat.</div>` : `
                   <div class="space-y-2.5">
                     ${recent.map(m => `
-                      <div class="flex items-center justify-between p-3 rounded-2xl bg-cream/60 border border-lineWarm/80">
-                        <div>
-                          <div class="font-semibold text-sm text-espresso">${esc(m.nama)}</div>
-                          <div class="text-xs text-mocha">${esc(m.tanggal)} • PIC: <strong>${esc(m.pic)}</strong>${m.keterangan ? ` • ${esc(m.keterangan)}` : ''}</div>
+                      <div class="ds-card-inset flex items-center justify-between p-3 gap-3">
+                        <div class="min-w-0">
+                          <div class="font-display font-bold text-sm text-espresso truncate">${esc(m.nama)}</div>
+                          <div class="text-xs text-mocha mt-0.5">${esc(m.tanggal)} • PIC: <strong class="text-espresso">${esc(m.pic)}</strong>${m.keterangan ? ` • ${esc(m.keterangan)}` : ''}</div>
                         </div>
-                        <span class="px-3 py-1 rounded-xl text-xs font-bold tabular ${isMasuk ? 'bg-sesi1Light text-sesi1' : 'bg-sesi2Light text-sesi2'}">
-                          ${isMasuk ? '+' : '-'}${m.qty} ${esc(m.satuan)}
-                        </span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                          <span class="ds-pill ${isMasuk ? 'ds-pill-s1' : 'ds-pill-s2'} font-num">
+                            ${isMasuk ? '+' : '-'}${m.qty} ${esc(m.satuan)}
+                          </span>
+                          ${isAdmin() ? `
+                            <button type="button" data-mutasi-edit="${esc(m.id)}" title="Edit Qty" class="tactile-btn p-2 rounded-xl bg-paper border border-lineWarm text-mocha hover:text-espresso">
+                              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" data-mutasi-del="${esc(m.id)}" title="Hapus" class="tactile-btn p-2 rounded-xl bg-paper border border-lineWarm text-red-600 hover:bg-red-50">
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          ` : ''}
+                        </div>
                       </div>
                     `).join('')}
                   </div>
@@ -1345,53 +1965,94 @@
             </div>
           `;
         } else if (activeSub === 'order' && isAdmin()) {
+          const autoRecs = activeItems
+            .filter(i => Number(i.stok) < Number(i.min))
+            .map(i => {
+              const batasAman = Number(i.min) * 2;
+              const saran = Math.max(1, batasAman - Number(i.stok));
+              return { ...i, batasAman, saran };
+            });
           body = `
+            <div class="ds-card-peach p-4 sm:p-5 mb-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-3.5">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="ds-pill bg-sesi2 text-white text-[10px]">OTOMATIS</span>
+                    <h3 class="font-display text-sm font-extrabold text-espresso">Rekomendasi Order Gudang (${autoRecs.length} bahan kritis)</h3>
+                  </div>
+                  <p class="text-[11px] text-espresso/75 mt-0.5">Saran pesan dihitung dari Batas Aman (2× Min) − Stok Saat Ini.</p>
+                </div>
+                ${autoRecs.length ? `
+                  <button type="button" id="btn-order-all-rec" class="ds-btn bg-emerald-600 hover:bg-emerald-700 text-white text-xs shadow-tactile">
+                    <i data-lucide="zap" class="w-3.5 h-3.5"></i> Masukkan Semua & WA Gudang
+                  </button>
+                ` : ''}
+              </div>
+              ${autoRecs.length === 0 ? `<div class="ds-card-inset p-3 text-xs font-semibold text-sageDeep">Semua bahan aktif dalam kondisi aman.</div>` : `
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  ${autoRecs.map(r => `
+                    <div class="bg-paper rounded-2xl p-3 border border-lineWarm shadow-tactile flex items-center justify-between gap-2 text-xs">
+                      <div class="min-w-0">
+                        <div class="font-display font-bold text-espresso truncate">${esc(r.nama)}</div>
+                        <div class="text-[11px] text-mocha font-num mt-0.5">Sisa ${r.stok} · Aman ${r.batasAman} · <strong class="text-sesi2">+${r.saran}</strong></div>
+                      </div>
+                      <button type="button" data-add-rec="${esc(r.nama)}|${r.saran}" class="ds-btn ds-btn-dark px-2.5 py-1.5 text-[11px] rounded-xl shrink-0">
+                        + Order
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <form id="form-order" class="lg:col-span-5 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft space-y-3.5">
+              <form id="form-order" class="lg:col-span-5 ds-card p-5 space-y-3.5">
                 <div class="flex items-center justify-between">
-                  <h2 class="text-base font-bold text-espresso">Buat Order Gudang</h2>
-                  <span class="px-2 py-0.5 rounded-md bg-espresso text-white text-[10px] font-bold">ADMIN</span>
+                  <h2 class="font-display text-base font-extrabold text-espresso">Buat Order Gudang</h2>
+                  <span class="ds-pill ds-pill-dark text-[10px]">ADMIN</span>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-mocha mb-1">PIC Order</label>
-                  <select id="order-pic" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm font-medium">
+                  <label class="ds-label">PIC Order</label>
+                  <select id="order-pic" class="ds-input bg-cream/55 font-semibold">
                     ${['Sadam', 'Nico', 'Rere', 'Akbar'].map(p => `<option value="${p}" ${state.orderPic === p ? 'selected' : ''}>${p}</option>`).join('')}
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-mocha mb-1">Bahan Baku</label>
-                  <select id="order-nama" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm">
+                  <label class="ds-label">Bahan Baku</label>
+                  <select id="order-nama" class="ds-input bg-cream/55">
                     ${activeItems.map(i => `<option value="${esc(i.nama)}">${esc(i.nama)} (Stok: ${i.stok}, Min: ${i.min})</option>`).join('')}
                   </select>
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                   <div>
-                    <label class="block text-xs font-semibold text-mocha mb-1">Jumlah Order</label>
-                    <input id="order-qty" type="number" min="1" value="5" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm font-bold tabular" />
+                    <label class="ds-label">Jumlah Order</label>
+                    <input id="order-qty" type="number" min="1" value="5" class="ds-input bg-cream/55 font-bold font-num" />
                   </div>
                   <div>
-                    <label class="block text-xs font-semibold text-mocha mb-1">Keterangan</label>
-                    <input id="order-ket" type="text" placeholder="Urgent / reguler" class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm" />
+                    <label class="ds-label">Keterangan</label>
+                    <input id="order-ket" type="text" placeholder="Urgent / reguler" class="ds-input bg-cream/55" />
                   </div>
                 </div>
-                <button type="submit" class="tactile-btn w-full py-3 rounded-2xl bg-espresso text-white font-bold text-sm">
+                <button type="submit" class="ds-btn ds-btn-dark w-full py-3">
                   + Tambah ke Order Gudang
                 </button>
-                <button type="button" id="btn-wa-order" class="tactile-btn w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm inline-flex items-center justify-center gap-2">
+                <button type="button" id="btn-wa-order" class="ds-btn w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white shadow-tactile">
                   <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA ke ${esc(CONFIG.supplierName)}
                 </button>
               </form>
 
-              <div class="lg:col-span-7 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
-                <h3 class="text-sm font-bold text-espresso mb-3">Daftar Order Gudang (${state.orders.length})</h3>
+              <div class="lg:col-span-7 ds-card p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h3 class="font-display text-sm font-extrabold text-espresso">Daftar Order Gudang</h3>
+                  <span class="ds-pill ds-pill-neutral font-num">${state.orders.length} order</span>
+                </div>
                 <div class="space-y-2.5">
                   ${state.orders.slice().reverse().map(o => `
-                    <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-cream/60 border border-lineWarm/80">
+                    <div class="ds-card-inset flex flex-wrap items-center justify-between gap-2 p-3">
                       <div>
-                        <div class="font-semibold text-sm text-espresso">${esc(o.nama)} <span class="text-xs font-normal text-mocha">(${o.qty} ${esc(o.satuan)})</span></div>
-                        <div class="text-xs text-mocha">${esc(o.tanggal)} • PIC: <strong>${esc(o.pic)}</strong>${o.ket ? ` • ${esc(o.ket)}` : ''}</div>
+                        <div class="font-display font-bold text-sm text-espresso">${esc(o.nama)} <span class="text-xs font-num font-semibold text-mocha">(${o.qty} ${esc(o.satuan)})</span></div>
+                        <div class="text-xs text-mocha mt-0.5">${esc(o.tanggal)} • PIC: <strong class="text-espresso">${esc(o.pic)}</strong>${o.ket ? ` • ${esc(o.ket)}` : ''}</div>
                       </div>
-                      <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${o.status === 'Selesai' ? 'bg-sesi1Light text-sesi1' : 'bg-amber-100 text-amber-800'}">
+                      <span class="ds-pill ${o.status === 'Selesai' ? 'ds-pill-s1' : 'ds-pill-warn'}">
                         ${esc(o.status)}
                       </span>
                     </div>
@@ -1401,35 +2062,37 @@
             </div>
           `;
         } else if (activeSub === 'opname' && isAdmin()) {
+          const countedCount = activeItems.filter(i => state.soDraft[i.nama] !== undefined && state.soDraft[i.nama] !== '').length;
           body = `
-            <div class="bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
+            <div class="ds-card p-5">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div>
-                  <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded-md bg-espresso text-white text-[10px] font-bold">ADMIN</span>
-                    <h2 class="text-base font-bold text-espresso">Stock Opname Mingguan (Setiap Rabu)</h2>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="ds-pill ds-pill-dark text-[10px]">ADMIN</span>
+                    <h2 class="font-display text-base font-extrabold text-espresso">Stock Opname Mingguan (Setiap Rabu)</h2>
+                    <span class="ds-pill ds-pill-ok font-num">${countedCount}/${activeItems.length} dihitung</span>
                   </div>
-                  <p class="text-xs text-mocha mt-1">Isi jumlah fisik aktual di rak; selisih dihitung otomatis.</p>
+                  <p class="text-xs text-mocha mt-1">Isi jumlah fisik aktual di rak; selisih dihitung otomatis untuk seluruh bahan aktif.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <select id="so-pic" class="px-3 py-2 rounded-xl bg-cream border border-lineWarm text-xs font-semibold">
+                  <select id="so-pic" class="ds-input py-2 px-3 w-auto text-xs font-bold bg-cream/60">
                     ${['Sadam', 'Nico', 'Rere', 'Akbar'].map(p => `<option value="${p}" ${state.soPic === p ? 'selected' : ''}>PIC: ${p}</option>`).join('')}
                   </select>
-                  <button type="button" id="btn-wa-so" class="tactile-btn px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                  <button type="button" id="btn-wa-so" class="ds-btn bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-2.5 shadow-tactile">
                     <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA Hasil SO
                   </button>
                 </div>
               </div>
 
-              <div class="overflow-x-auto">
+              <div class="overflow-x-auto rounded-2xl border border-lineWarm">
                 <table class="w-full text-sm text-left">
-                  <thead class="bg-cream/80 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
+                  <thead class="bg-cream/90 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
                     <tr>
-                      <th class="px-3 py-2.5">Nama Bahan Baku</th>
-                      <th class="px-3 py-2.5 text-right">Sistem</th>
-                      <th class="px-3 py-2.5 text-center w-28">Fisik Aktual</th>
-                      <th class="px-3 py-2.5 text-right">Selisih</th>
-                      <th class="px-3 py-2.5 text-center">Status</th>
+                      <th class="px-3.5 py-3 font-bold">Nama Bahan Baku</th>
+                      <th class="px-3 py-3 font-bold text-right">Sistem</th>
+                      <th class="px-3 py-3 font-bold text-center w-28">Fisik Aktual</th>
+                      <th class="px-3 py-3 font-bold text-right">Selisih</th>
+                      <th class="px-3.5 py-3 font-bold text-center">Status</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-lineWarm/70">
@@ -1439,20 +2102,20 @@
                       const numFisik = hasVal ? Number(val) : null;
                       const selisih = hasVal ? numFisik - item.stok : null;
                       const st = !hasVal ? 'Belum Dihitung' : selisih === 0 ? 'Sesuai' : selisih < 0 ? 'Selisih Kurang' : 'Selisih Lebih';
-                      const cls = !hasVal ? 'bg-gray-100 text-gray-500' : selisih === 0 ? 'bg-sesi1Light text-sesi1' : selisih < 0 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800';
+                      const cls = !hasVal ? 'ds-pill-neutral' : selisih === 0 ? 'ds-pill-s1' : selisih < 0 ? 'ds-pill-danger' : 'ds-pill-warn';
                       return `
-                        <tr>
-                          <td class="px-3 py-2.5 font-medium text-espresso">${esc(item.nama)} <span class="text-[11px] text-mocha">(${esc(item.satuan)})</span></td>
-                          <td class="px-3 py-2.5 text-right tabular font-semibold">${item.stok}</td>
+                        <tr class="hover:bg-cream/40">
+                          <td class="px-3.5 py-2.5 font-display font-semibold text-espresso">${esc(item.nama)} <span class="text-[11px] font-sans font-normal text-mocha">(${esc(item.satuan)})</span></td>
+                          <td class="px-3 py-2.5 text-right font-num font-bold text-espresso">${item.stok}</td>
                           <td class="px-3 py-2.5 text-center">
                             <input type="number" min="0" data-so-input="${esc(item.nama)}" value="${hasVal ? esc(val) : ''}" placeholder="-"
-                              class="w-20 px-2.5 py-1.5 rounded-xl bg-cream border border-lineWarm text-center tabular font-bold text-sm" />
+                              class="ds-input w-20 px-2.5 py-1.5 bg-cream/60 text-center font-num font-bold text-sm mx-auto" />
                           </td>
-                          <td class="px-3 py-2.5 text-right tabular font-bold ${selisih < 0 ? 'text-red-700' : selisih > 0 ? 'text-amber-700' : 'text-espresso'}">
+                          <td class="px-3 py-2.5 text-right font-num font-bold ${selisih < 0 ? 'text-red-700' : selisih > 0 ? 'text-amber-700' : 'text-espresso'}">
                             ${selisih === null ? '-' : (selisih > 0 ? '+' + selisih : selisih)}
                           </td>
-                          <td class="px-3 py-2.5 text-center">
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${cls} whitespace-nowrap">${st}</span>
+                          <td class="px-3.5 py-2.5 text-center">
+                            <span class="ds-pill ${cls}">${st}</span>
                           </td>
                         </tr>
                       `;
@@ -1460,26 +2123,33 @@
                   </tbody>
                 </table>
               </div>
-              <div class="text-[11px] text-mocha mt-3">Menampilkan seluruh ${activeItems.length} bahan aktif sesuai data Google Sheet.</div>
+              <div class="text-[11px] text-mocha mt-3 font-medium">Menampilkan seluruh ${activeItems.length} bahan aktif sesuai data Google Sheet.</div>
             </div>
           `;
         }
 
         return `
-          <div class="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div class="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <h1 class="text-2xl font-bold tracking-tight text-espresso">Inventory Gudang</h1>
-              <p class="text-sm text-mocha">Pantau stok sistem & catat mutasi masuk/keluar langsung atas nama <strong>${esc(u.nama)}</strong>.</p>
+              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso">Inventory Gudang</h1>
+              <p class="text-xs sm:text-sm text-mocha mt-0.5">Pantau stok sistem & catat mutasi atas nama <strong class="text-espresso">${esc(u.nama)}</strong>.</p>
+              <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+                <span class="ds-pill ds-pill-neutral font-num">${activeItems.length} bahan aktif</span>
+                <span class="ds-pill ds-pill-s1 font-num">${safeCount} aman</span>
+                <span class="ds-pill ${restockCount > 0 ? 'ds-pill-danger' : 'ds-pill-ok'} font-num">${restockCount} perlu restock</span>
+              </div>
             </div>
-            <button type="button" id="btn-sync-inv" class="tactile-btn px-3.5 py-2 rounded-2xl bg-paper border border-lineWarm text-xs font-semibold text-espresso inline-flex items-center gap-1.5 shadow-tactile">
+            <button type="button" id="btn-sync-inv" class="ds-btn ds-btn-soft text-xs shrink-0 self-start sm:self-auto">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-sesi1"></i> Sinkron Stok Sheet
             </button>
           </div>
+
           <div class="flex gap-2 overflow-x-auto no-scrollbar mb-5 pb-1">
             ${tabs.map(t => `
-              <button type="button" data-inv-tab="${t.id}" class="tactile-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shrink-0 border ${
-                activeSub === t.id ? 'bg-espresso text-white border-espresso shadow-darkCard' : 'bg-paper text-mocha border-lineWarm'
+              <button type="button" data-inv-tab="${t.id}" class="tactile-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold shrink-0 border ${
+                activeSub === t.id ? 'bg-espresso text-paper border-espresso shadow-darkCard' : 'bg-paper text-mocha border-lineWarm hover:bg-creamDeep/50'
               }">
+                <i data-lucide="${t.icon}" class="w-3.5 h-3.5 ${activeSub === t.id ? 'text-peach' : ''}"></i>
                 ${esc(t.label)}
               </button>
             `).join('')}
@@ -1496,96 +2166,102 @@
         const targetPic = isAdmin() ? state.absenTargetPic : u.nama;
         const tm = state.timers[targetPic] || { phase: 'idle', m1: '', k1: '', m2: '', k2: '' };
         const jenisList = [
-          { id: 'Jam Masuk 1', sesi: 1, cls: 'border-sesi1 bg-sesi1 text-white', idle: 'border-sesi1/30 bg-sesi1Light/40 text-sesi1' },
-          { id: 'Jam Keluar 1', sesi: 1, cls: 'border-sesi1 bg-sesi1 text-white', idle: 'border-sesi1/30 bg-paper text-sesi1' },
-          { id: 'Jam Masuk 2', sesi: 2, cls: 'border-sesi2 bg-sesi2 text-white', idle: 'border-sesi2/30 bg-sesi2Light/40 text-sesi2' },
-          { id: 'Jam Keluar 2', sesi: 2, cls: 'border-sesi2 bg-sesi2 text-white', idle: 'border-sesi2/30 bg-paper text-sesi2' }
+          { id: 'Jam Masuk 1', sesi: 1, icon: 'log-in', cls: 'border-sesi1 bg-sesi1 text-white shadow-tactile', idle: 'border-sesi1/30 bg-sesi1Light/45 text-sesi1 hover:bg-sesi1Light/80' },
+          { id: 'Jam Keluar 1', sesi: 1, icon: 'log-out', cls: 'border-sesi1 bg-sesi1 text-white shadow-tactile', idle: 'border-sesi1/30 bg-paper text-sesi1 hover:bg-sesi1Light/40' },
+          { id: 'Jam Masuk 2', sesi: 2, icon: 'log-in', cls: 'border-sesi2 bg-sesi2 text-white shadow-tactile', idle: 'border-sesi2/30 bg-sesi2Light/45 text-sesi2 hover:bg-sesi2Light/80' },
+          { id: 'Jam Keluar 2', sesi: 2, icon: 'log-out', cls: 'border-sesi2 bg-sesi2 text-white shadow-tactile', idle: 'border-sesi2/30 bg-paper text-sesi2 hover:bg-sesi2Light/40' }
         ];
 
         const subTabs = [
-          { id: 'clock', label: 'Absen Masuk/Keluar' },
-          { id: 'izin', label: 'Pengajuan Izin' },
-          { id: 'libur', label: 'Pengajuan Libur' },
-          { id: 'riwayat', label: 'Riwayat Bulan Ini' }
+          { id: 'clock', label: 'Absen Masuk/Keluar', icon: 'fingerprint' },
+          { id: 'izin', label: 'Pengajuan Izin', icon: 'file-text' },
+          { id: 'libur', label: 'Pengajuan Libur', icon: 'sun' },
+          { id: 'riwayat', label: 'Riwayat Bulan Ini', icon: 'history' }
         ];
 
         let body = '';
         if (state.absenSubTab === 'clock') {
           body = `
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div class="lg:col-span-6 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft space-y-4">
-                <!-- GPS Real-time Bar -->
-                <div class="rounded-2xl p-3.5 bg-cream border border-lineWarm flex items-center justify-between gap-3">
+              <div class="lg:col-span-6 ds-card p-5 space-y-4">
+                <!-- GPS Real-time Bar (Espresso Contrast) -->
+                <div class="ds-card-dark p-4 flex items-center justify-between gap-3">
                   <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 text-[11px] font-bold text-sesi1">
-                      <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
-                      <span id="live-gps-status">${gpsState.simulated ? `Mode Simulasi • Di Area Outlet (${gpsState.updatedAt})` : `Aktif Real-Time • Radius ${gpsState.distanceM}m`}</span>
+                    <div class="flex items-center gap-1.5 text-[11px] font-bold ${gpsState.simulated ? 'text-amber-300' : 'text-teal-300'}">
+                      <span class="w-2 h-2 rounded-full ${gpsState.simulated ? 'bg-amber-400' : 'bg-emerald-400'} live-dot shrink-0"></span>
+                      <span id="live-gps-status" class="truncate">${gpsState.simulated ? `Mode Simulasi • Di Area Outlet (${gpsState.updatedAt})` : `Aktif Real-Time • Radius ${gpsState.distanceM}m`}</span>
                     </div>
-                    <div id="live-gps-coords" class="text-xs font-mono text-espresso mt-0.5 truncate">${gpsState.lat.toFixed(5)}, ${gpsState.lng.toFixed(5)} (±${gpsState.accuracy}m)</div>
+                    <div id="live-gps-coords" class="text-xs font-num text-paper/85 mt-1 truncate">${gpsState.lat.toFixed(5)}, ${gpsState.lng.toFixed(5)} (±${gpsState.accuracy}m)</div>
                   </div>
-                  <button type="button" id="btn-refresh-gps" class="tactile-btn px-3 py-2 rounded-xl bg-paper border border-lineWarm text-xs font-semibold text-espresso shrink-0">
-                    Refresh GPS
+                  <button type="button" id="btn-refresh-gps" class="tactile-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-paper shrink-0 inline-flex items-center gap-1.5">
+                    <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-peach"></i> Refresh
                   </button>
                 </div>
 
                 ${isAdmin() ? `
                   <div>
-                    <label class="block text-xs font-semibold text-espresso mb-1">Pilih PIC (Khusus Admin)</label>
-                    <select id="admin-absen-pic" class="w-full px-3.5 py-2.5 rounded-2xl bg-peach/40 border border-peachDeep text-sm font-semibold">
+                    <label class="ds-label">Pilih PIC (Khusus Admin)</label>
+                    <select id="admin-absen-pic" class="ds-input bg-peach/45 border-peachDeep font-bold">
                       ${['Nico', 'Rere', 'Akbar'].map(p => `<option value="${p}" ${state.absenTargetPic === p ? 'selected' : ''}>${p}</option>`).join('')}
                     </select>
                   </div>
                 ` : `
-                  <div class="text-xs text-mocha bg-sage/50 px-3.5 py-2.5 rounded-2xl flex items-center justify-between">
-                    <span>Akun Absen Aktif: <strong class="text-espresso">${esc(u.nama)}</strong></span>
-                    <span class="tabular font-semibold">Des: ${(state.absenSummary[u.nama]?.totalJam || 0).toFixed(1)} jam</span>
+                  <div class="ds-card-sage px-4 py-3 flex items-center justify-between text-xs">
+                    <span class="text-espresso/80">Akun Absen Aktif: <strong class="font-display text-espresso">${esc(u.nama)}</strong></span>
+                    <span class="ds-pill ds-pill-dark font-num">Des: ${(state.absenSummary[u.nama]?.totalJam || 0).toFixed(1)} jam</span>
                   </div>
                 `}
 
                 <div>
-                  <div class="text-xs font-semibold text-mocha mb-2">Pilih Jenis Absensi (Sesi 1 Teal · Sesi 2 Orange)</div>
+                  <div class="ds-label mb-2">Pilih Jenis Absensi (Sesi 1 Teal · Sesi 2 Oranye)</div>
                   <div class="grid grid-cols-2 gap-2.5">
                     ${jenisList.map(j => {
                       const active = state.absenSelectedJenis === j.id;
                       return `
-                        <button type="button" data-select-jenis="${j.id}" class="tactile-btn py-3.5 px-3 rounded-2xl border-2 text-sm font-bold ${active ? j.cls + ' shadow-tactile' : j.idle}">
-                          ${esc(j.id)}
+                        <button type="button" data-select-jenis="${j.id}" class="tactile-btn py-3.5 px-3 rounded-2xl border-2 text-xs sm:text-sm font-display font-extrabold flex items-center justify-center gap-2 ${active ? j.cls : j.idle}">
+                          <i data-lucide="${j.icon}" class="w-4 h-4 shrink-0"></i>
+                          <span>${esc(j.id)}</span>
                         </button>
                       `;
                     }).join('')}
                   </div>
                 </div>
 
-                <button type="button" id="btn-submit-absen" class="tactile-btn w-full py-3.5 rounded-2xl bg-espresso text-white font-bold text-sm shadow-darkCard flex items-center justify-center gap-2">
+                <button type="button" id="btn-submit-absen" class="ds-btn ds-btn-dark w-full py-3.5 text-sm">
                   <i data-lucide="check-circle-2" class="w-4 h-4 text-sesi2"></i>
                   Submit ${esc(state.absenSelectedJenis)} (${esc(targetPic)})
                 </button>
               </div>
 
-              <div class="lg:col-span-6 bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
-                <h3 class="text-sm font-bold text-espresso mb-3">Status Hari Ini — ${esc(targetPic)}</h3>
+              <div class="lg:col-span-6 ds-card p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h3 class="font-display text-sm font-extrabold text-espresso">Status Hari Ini — ${esc(targetPic)}</h3>
+                  <span class="ds-pill ds-pill-neutral font-num">${todayISO()}</span>
+                </div>
                 <div class="grid grid-cols-2 gap-3 mb-4">
-                  <div class="p-3.5 rounded-2xl bg-sesi1Light/50 border border-sesi1/25">
-                    <div class="text-[11px] font-bold text-sesi1">SESI 1</div>
-                    <div class="text-sm font-bold tabular text-espresso mt-1">Masuk: ${tm.m1 || '--:--'}</div>
-                    <div class="text-sm font-bold tabular text-espresso">Keluar: ${tm.k1 || '--:--'}</div>
+                  <div class="p-4 rounded-2xl bg-sesi1Light/55 border border-sesi1/25">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-sesi1">Sesi 1 (Teal)</div>
+                    <div class="text-sm font-bold font-num text-espresso mt-1.5">Masuk: ${tm.m1 || '--:--'}</div>
+                    <div class="text-sm font-bold font-num text-espresso">Keluar: ${tm.k1 || '--:--'}</div>
                   </div>
-                  <div class="p-3.5 rounded-2xl bg-sesi2Light/50 border border-sesi2/25">
-                    <div class="text-[11px] font-bold text-sesi2">SESI 2</div>
-                    <div class="text-sm font-bold tabular text-espresso mt-1">Masuk: ${tm.m2 || '--:--'}</div>
-                    <div class="text-sm font-bold tabular text-espresso">Keluar: ${tm.k2 || '--:--'}</div>
+                  <div class="p-4 rounded-2xl bg-sesi2Light/55 border border-sesi2/25">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-sesi2">Sesi 2 (Oranye)</div>
+                    <div class="text-sm font-bold font-num text-espresso mt-1.5">Masuk: ${tm.m2 || '--:--'}</div>
+                    <div class="text-sm font-bold font-num text-espresso">Keluar: ${tm.k2 || '--:--'}</div>
                   </div>
                 </div>
-                <div class="text-xs font-semibold text-mocha mb-2">Log Absen Terbaru</div>
-                <div class="space-y-2 max-h-56 overflow-y-auto">
+                <div class="ds-label mb-2">Log Absen Terbaru</div>
+                <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
                   ${state.absenLog.slice(0, 6).map(a => `
-                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream/60 border border-lineWarm/70 text-xs">
-                      <div>
-                        <span class="font-bold text-espresso">${esc(a.petugas)}</span>
-                        <span class="text-mocha ml-1">${esc(a.tanggal)}</span>
-                        <div class="text-[11px] text-mocha tabular">S1: ${a.m1 || '-'}/${a.k1 || '-'} · S2: ${a.m2 || '-'}/${a.k2 || '-'}</div>
+                    <div class="ds-card-inset flex items-center justify-between p-3 text-xs gap-2">
+                      <div class="min-w-0">
+                        <div>
+                          <span class="font-display font-bold text-espresso">${esc(a.petugas)}</span>
+                          <span class="text-mocha font-num ml-1.5">${esc(a.tanggal)}</span>
+                        </div>
+                        <div class="text-[11px] text-mocha font-num mt-0.5">S1: ${a.m1 || '-'}/${a.k1 || '-'} · S2: ${a.m2 || '-'}/${a.k2 || '-'}</div>
                       </div>
-                      <span class="px-2 py-0.5 rounded-full bg-sage text-espresso font-semibold text-[10px]">${esc(a.status)}</span>
+                      <span class="ds-pill ds-pill-ok shrink-0">${esc(a.status)}</span>
                     </div>
                   `).join('')}
                 </div>
@@ -1595,52 +2271,57 @@
         } else if (state.absenSubTab === 'izin' || state.absenSubTab === 'libur') {
           const isIzin = state.absenSubTab === 'izin';
           body = `
-            <div class="max-w-xl bg-paper rounded-3xl p-5 sm:p-6 border border-lineWarm shadow-soft">
-              <h2 class="text-base font-bold text-espresso mb-1">${isIzin ? 'Form Pengajuan Izin' : 'Form Pengajuan Libur'}</h2>
-              <p class="text-xs text-mocha mb-4">Pengajuan dikirim atas nama <strong>${esc(targetPic)}</strong> & dapat diteruskan ke WhatsApp Admin.</p>
+            <div class="max-w-xl ds-card p-5 sm:p-6">
+              <div class="flex items-center gap-2.5 mb-1.5">
+                <span class="w-9 h-9 rounded-2xl ${isIzin ? 'bg-sesi1Light text-sesi1' : 'bg-peach text-sesi2'} flex items-center justify-center">
+                  <i data-lucide="${isIzin ? 'file-text' : 'sun'}" class="w-4 h-4"></i>
+                </span>
+                <h2 class="font-display text-base font-extrabold text-espresso">${isIzin ? 'Form Pengajuan Izin' : 'Form Pengajuan Libur'}</h2>
+              </div>
+              <p class="text-xs text-mocha mb-4">Pengajuan dikirim atas nama <strong class="text-espresso">${esc(targetPic)}</strong> & dapat diteruskan ke WhatsApp Admin.</p>
               <form id="form-izin" data-izin-tipe="${isIzin ? 'IZIN' : 'LIBUR'}" class="space-y-3.5">
                 <div>
-                  <label class="block text-xs font-semibold text-mocha mb-1">Tanggal</label>
-                  <input id="izin-tgl" type="date" value="${todayISO()}" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm" />
+                  <label class="ds-label">Tanggal</label>
+                  <input id="izin-tgl" type="date" value="${todayISO()}" required class="ds-input bg-cream/55 font-num" />
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-mocha mb-1">Alasan / Keterangan</label>
+                  <label class="ds-label">Alasan / Keterangan</label>
                   <textarea id="izin-alasan" rows="3" required placeholder="${isIzin ? 'Misal: izin kuliah / urusan keluarga...' : 'Misal: ambil jatah libur mingguan...'}"
-                    class="w-full px-3.5 py-2.5 rounded-2xl bg-cream/60 border border-lineWarm text-sm"></textarea>
+                    class="ds-input bg-cream/55"></textarea>
                 </div>
-                <button type="submit" class="tactile-btn w-full py-3 rounded-2xl bg-espresso text-white font-bold text-sm">
+                <button type="submit" class="ds-btn ds-btn-dark w-full py-3">
                   Kirim Pengajuan ${isIzin ? 'Izin' : 'Libur'}
                 </button>
               </form>
               ${state.izinLog.length ? `
                 <div class="mt-5 pt-4 border-t border-lineWarm space-y-2.5">
-                  <div class="text-xs font-bold text-mocha">Daftar Pengajuan (${state.izinLog.length})</div>
+                  <div class="ds-label">Daftar Pengajuan (${state.izinLog.length})</div>
                   ${state.izinLog.map(z => {
                     const st = z.status || 'Menunggu';
                     const badgeCls = st === 'Disetujui'
-                      ? 'bg-sesi1Light text-sesi1'
+                      ? 'ds-pill-s1'
                       : st === 'Ditolak'
-                        ? 'bg-red-100 text-red-700'
-                        : 'bg-amber-100 text-amber-800';
+                        ? 'ds-pill-danger'
+                        : 'ds-pill-warn';
                     return `
-                      <div class="p-3.5 rounded-2xl bg-cream/70 border border-lineWarm text-xs space-y-2">
+                      <div class="ds-card-inset p-3.5 text-xs space-y-2">
                         <div class="flex items-start justify-between gap-2">
                           <div>
-                            <strong class="text-espresso">${esc(z.petugas)}</strong>
-                            <span class="text-mocha">(${esc(z.tipe)}) • ${esc(z.tanggal)}</span>
-                            <div class="text-mocha mt-0.5">${esc(z.alasan)}</div>
+                            <strong class="font-display text-espresso">${esc(z.petugas)}</strong>
+                            <span class="text-mocha font-num ml-1">(${esc(z.tipe)}) • ${esc(z.tanggal)}</span>
+                            <div class="text-mocha mt-1">${esc(z.alasan)}</div>
                           </div>
-                          <span class="px-2.5 py-0.5 rounded-full font-semibold shrink-0 ${badgeCls}">${esc(st)}</span>
+                          <span class="ds-pill ${badgeCls} shrink-0">${esc(st)}</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 pt-1">
-                          <button type="button" data-izin-wa="${esc(z.id)}" class="tactile-btn px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] inline-flex items-center gap-1">
-                            <i data-lucide="message-circle" class="w-3 h-3"></i> Kirim WA Admin
+                          <button type="button" data-izin-wa="${esc(z.id)}" class="ds-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px]">
+                            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Kirim WA Admin
                           </button>
                           ${isAdmin() && st === 'Menunggu' ? `
-                            <button type="button" data-izin-action="${esc(z.id)}|Disetujui" class="tactile-btn px-2.5 py-1.5 rounded-xl bg-sesi1 text-white font-semibold text-[11px]">
+                            <button type="button" data-izin-action="${esc(z.id)}|Disetujui" class="ds-btn px-3 py-1.5 rounded-xl bg-sesi1 text-white text-[11px]">
                               Setujui
                             </button>
-                            <button type="button" data-izin-action="${esc(z.id)}|Ditolak" class="tactile-btn px-2.5 py-1.5 rounded-xl bg-red-600 text-white font-semibold text-[11px]">
+                            <button type="button" data-izin-action="${esc(z.id)}|Ditolak" class="ds-btn px-3 py-1.5 rounded-xl bg-red-600 text-white text-[11px]">
                               Tolak
                             </button>
                           ` : ''}
@@ -1654,32 +2335,40 @@
           `;
         } else {
           body = `
-            <div class="bg-paper rounded-3xl border border-lineWarm shadow-soft overflow-hidden">
+            <div class="ds-card overflow-hidden">
               <div class="overflow-x-auto">
                 <table class="w-full text-sm text-left">
-                  <thead class="bg-cream/80 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
+                  <thead class="bg-cream/90 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
                     <tr>
-                      <th class="px-4 py-3">Tanggal</th>
-                      <th class="px-3 py-3">Petugas</th>
-                      <th class="px-3 py-3 text-center">Masuk 1</th>
-                      <th class="px-3 py-3 text-center">Keluar 1</th>
-                      <th class="px-3 py-3 text-center">Masuk 2</th>
-                      <th class="px-3 py-3 text-center">Keluar 2</th>
-                      <th class="px-3 py-3 text-right">Jam</th>
-                      <th class="px-4 py-3">Status</th>
+                      <th class="px-4 py-3 font-bold">Tanggal</th>
+                      <th class="px-3 py-3 font-bold">Petugas</th>
+                      <th class="px-3 py-3 text-center font-bold">Masuk 1</th>
+                      <th class="px-3 py-3 text-center font-bold">Keluar 1</th>
+                      <th class="px-3 py-3 text-center font-bold">Masuk 2</th>
+                      <th class="px-3 py-3 text-center font-bold">Keluar 2</th>
+                      <th class="px-3 py-3 text-right font-bold">Jam</th>
+                      <th class="px-4 py-3 font-bold">Status</th>
+                      ${isAdmin() ? '<th class="px-3 py-3 text-center font-bold">Aksi</th>' : ''}
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-lineWarm/70">
                     ${state.absenLog.map(a => `
-                      <tr>
-                        <td class="px-4 py-2.5 text-xs tabular">${esc(a.tanggal)}</td>
-                        <td class="px-3 py-2.5 font-semibold text-espresso">${esc(a.petugas)}</td>
-                        <td class="px-3 py-2.5 text-center tabular text-sesi1 font-semibold">${esc(a.m1 || '-')}</td>
-                        <td class="px-3 py-2.5 text-center tabular text-sesi1">${esc(a.k1 || '-')}</td>
-                        <td class="px-3 py-2.5 text-center tabular text-sesi2 font-semibold">${esc(a.m2 || '-')}</td>
-                        <td class="px-3 py-2.5 text-center tabular text-sesi2">${esc(a.k2 || '-')}</td>
-                        <td class="px-3 py-2.5 text-right tabular font-bold">${a.totalJam.toFixed(2)}</td>
-                        <td class="px-4 py-2.5 text-xs">${esc(a.status)}</td>
+                      <tr class="hover:bg-cream/40">
+                        <td class="px-4 py-3 text-xs font-num">${esc(a.tanggal)}</td>
+                        <td class="px-3 py-3 font-display font-bold text-espresso">${esc(a.petugas)}</td>
+                        <td class="px-3 py-3 text-center font-num text-sesi1 font-bold">${esc(a.m1 || '-')}</td>
+                        <td class="px-3 py-3 text-center font-num text-sesi1">${esc(a.k1 || '-')}</td>
+                        <td class="px-3 py-3 text-center font-num text-sesi2 font-bold">${esc(a.m2 || '-')}</td>
+                        <td class="px-3 py-3 text-center font-num text-sesi2">${esc(a.k2 || '-')}</td>
+                        <td class="px-3 py-3 text-right font-num font-bold text-espresso">${a.totalJam.toFixed(2)}</td>
+                        <td class="px-4 py-3"><span class="ds-pill ds-pill-ok text-[10px]">${esc(a.status)}</span></td>
+                        ${isAdmin() ? `
+                          <td class="px-3 py-3 text-center">
+                            <button type="button" data-absen-edit="${esc(a.id)}" class="tactile-btn px-2.5 py-1.5 rounded-xl bg-cream border border-lineWarm text-[11px] font-bold text-espresso hover:bg-peach/70">
+                              Koreksi
+                            </button>
+                          </td>
+                        ` : ''}
                       </tr>
                     `).join('')}
                   </tbody>
@@ -1690,21 +2379,149 @@
         }
 
         return `
-          <div class="mb-5">
-            <h1 class="text-2xl font-bold tracking-tight text-espresso">Absensi Harian & GPS</h1>
-            <p class="text-sm text-mocha">GPS aktif real-time, timer dashboard otomatis berjalan sesuai Jam Masuk 1/2 & Keluar 1/2.</p>
+          <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso">Absensi Harian & GPS</h1>
+              <p class="text-xs sm:text-sm text-mocha mt-0.5">Timer dashboard berjalan otomatis sesuai Jam Masuk 1/2 & Keluar 1/2.</p>
+            </div>
+            <span class="ds-pill ${gpsState.simulated ? 'ds-pill-warn' : 'ds-pill-s1'}">
+              ${gpsState.simulated ? 'Mode Simulasi GPS' : `GPS Aktif • ${gpsState.distanceM}m`}
+            </span>
           </div>
           <div class="flex gap-2 overflow-x-auto no-scrollbar mb-5 pb-1">
             ${subTabs.map(t => `
-              <button type="button" data-absen-tab="${t.id}" class="tactile-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold shrink-0 border ${
-                state.absenSubTab === t.id ? 'bg-espresso text-white border-espresso shadow-darkCard' : 'bg-paper text-mocha border-lineWarm'
+              <button type="button" data-absen-tab="${t.id}" class="tactile-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold shrink-0 border ${
+                state.absenSubTab === t.id ? 'bg-espresso text-paper border-espresso shadow-darkCard' : 'bg-paper text-mocha border-lineWarm hover:bg-creamDeep/50'
               }">
+                <i data-lucide="${t.icon}" class="w-3.5 h-3.5 ${state.absenSubTab === t.id ? 'text-peach' : ''}"></i>
                 ${esc(t.label)}
               </button>
             `).join('')}
           </div>
           ${body}
         `;
+      }
+
+      // =========================================================
+      // 11B. TAB KASIR (REKAP KASIR + CETAK STRUK THERMAL 80MM)
+      // =========================================================
+      function renderKasir() {
+        const u = getCurrentUserObj();
+        const logs = state.kasirLog || [];
+        return `
+          <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso">Rekap Kasir & Struk 80mm</h1>
+              <p class="text-xs sm:text-sm text-mocha mt-0.5">Tersambung ke <strong class="text-espresso">Rekap Kasir Kopi 116 Condongcatur</strong>. Siap cetak printer thermal.</p>
+            </div>
+            <span class="ds-pill ds-pill-dark">
+              <i data-lucide="printer" class="w-3 h-3 text-peach"></i> ECO80BT • 80mm
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <form id="form-kasir" class="lg:col-span-5 ds-card p-5 space-y-3.5">
+              <div class="flex items-center justify-between">
+                <h2 class="font-display text-base font-extrabold text-espresso">Tutup Kasir Shift</h2>
+                <span class="ds-pill ds-pill-ok">PIC: ${esc(u.nama)}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="ds-label">Tanggal</label>
+                  <input id="kasir-tgl" type="date" value="${todayISO()}" class="ds-input bg-cream/55 font-num" />
+                </div>
+                <div>
+                  <label class="ds-label">Shift</label>
+                  <select id="kasir-shift" class="ds-input bg-cream/55 font-bold">
+                    <option value="Shift 1" ${state.kasirShift === 'Shift 1' ? 'selected' : ''}>Shift 1 (Pagi)</option>
+                    <option value="Shift 2" ${state.kasirShift === 'Shift 2' ? 'selected' : ''}>Shift 2 (Sore)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="ds-label">Modal Awal (Rp)</label>
+                <input id="kasir-modal-awal" type="number" min="0" value="200000" required class="ds-input bg-cream/55 font-bold font-num" />
+              </div>
+              <div>
+                <label class="ds-label">Total Cash Laci (Rp)</label>
+                <input id="kasir-cash-laci" type="number" min="0" placeholder="0" required class="ds-input bg-cream/55 font-bold font-num" />
+              </div>
+              <div>
+                <label class="ds-label">Modal Lanjut Shift Berikutnya (Rp)</label>
+                <input id="kasir-modal-lanjut" type="number" min="0" value="200000" required class="ds-input bg-cream/55 font-bold font-num" />
+              </div>
+              <div class="ds-card-dark p-4 flex items-center justify-between">
+                <span class="text-xs text-paper/75 font-semibold">Setoran Bersih</span>
+                <span id="kasir-setoran-preview" class="text-xl font-bold font-num text-orange-300">Rp 0</span>
+              </div>
+              <div>
+                <label class="ds-label">Catatan (opsional)</label>
+                <input id="kasir-catatan" type="text" placeholder="Selisih kas / belanja es batu..." class="ds-input bg-cream/55" />
+              </div>
+              <button type="submit" class="ds-btn ds-btn-dark w-full py-3">
+                Simpan Rekap Kasir
+              </button>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="btn-print-kasir" class="ds-btn ds-btn-soft py-2.5 text-xs">
+                  <i data-lucide="printer" class="w-4 h-4 text-sesi2"></i> Cetak Struk 80mm
+                </button>
+                <button type="button" id="btn-wa-kasir" class="ds-btn bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 text-xs shadow-tactile">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA Admin
+                </button>
+              </div>
+            </form>
+
+            <div class="lg:col-span-7 ds-card p-5">
+              <div class="flex items-center justify-between mb-3.5">
+                <h3 class="font-display text-sm font-extrabold text-espresso">Riwayat Rekap Shift</h3>
+                <span class="ds-pill ds-pill-neutral font-num">${logs.length} rekap</span>
+              </div>
+              ${logs.length === 0 ? `<div class="ds-card-inset text-xs font-semibold text-mocha py-12 text-center">Belum ada rekap kasir disimpan dari perangkat ini.</div>` : `
+                <div class="space-y-2.5">
+                  ${logs.map(k => `
+                    <div class="ds-card-inset p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div>
+                        <div class="font-display font-bold text-sm text-espresso">${esc(k.shift)} — <span class="font-num">${esc(k.tanggal)}</span></div>
+                        <div class="text-mocha mt-0.5">PIC: <strong class="text-espresso">${esc(k.petugas)}</strong> · Cash Laci: <span class="font-num">${formatRp(k.cashLaci)}</span> · Modal Lanjut: <span class="font-num">${formatRp(k.modalLanjut)}</span></div>
+                        ${k.catatan ? `<div class="text-mocha italic mt-0.5">${esc(k.catatan)}</div>` : ''}
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="ds-pill ds-pill-s1 font-num">${formatRp(k.setoranBersih)}</span>
+                        <button type="button" data-reprint-kasir="${esc(k.id)}" class="tactile-btn p-2 rounded-xl bg-paper border border-lineWarm text-espresso" title="Cetak Ulang">
+                          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      function printThermalReceipt(k) {
+        const area = document.getElementById('receipt-print-area');
+        if (!area) return;
+        area.innerHTML = `
+          <div style="text-align:center;font-weight:bold;font-size:14px;">${esc(CONFIG.storeName.toUpperCase())}</div>
+          <div style="text-align:center;font-size:10px;margin-bottom:6px;">${esc(CONFIG.address)}</div>
+          <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+          <div style="text-align:center;font-weight:bold;">REKAP TUTUP KASIR</div>
+          <div>Tanggal : ${esc(k.tanggal)}</div>
+          <div>Shift   : ${esc(k.shift)}</div>
+          <div>Petugas : ${esc(k.petugas)}</div>
+          <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+          <div style="display:flex;justify-content:space-between;"><span>Modal Awal</span><span>${formatRp(k.modalAwal)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Cash Laci</span><span>${formatRp(k.cashLaci)}</span></div>
+          <div style="display:flex;justify-content:space-between;"><span>Modal Lanjut</span><span>${formatRp(k.modalLanjut)}</span></div>
+          <div style="border-top:1px dashed #000;margin:6px 0;"></div>
+          <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:13px;"><span>SETORAN BERSIH</span><span>${formatRp(k.setoranBersih)}</span></div>
+          ${k.catatan ? `<div style="margin-top:6px;">Catatan: ${esc(k.catatan)}</div>` : ''}
+          <div style="border-top:1px dashed #000;margin:8px 0 4px;"></div>
+          <div style="text-align:center;font-size:10px;">Dicetak: ${esc(formatClockShort(new Date()))} WIB</div>
+        `;
+        setTimeout(() => window.print(), 100);
       }
 
       // =========================================================
@@ -1717,6 +2534,7 @@
         const isLocked = !!weekObj.locked;
         const staffOrder = ['Nico', 'Rere', 'Akbar', 'Sadam'];
         const weekKeys = Object.keys(state.schedules).sort().reverse();
+        const todayName = getTodayDayName();
 
         // Hitung rekap mingguan otomatis
         const rekap = staffOrder.map(nama => {
@@ -1732,14 +2550,15 @@
             }
           });
           const statusLibur = hariLibur === 1 ? 'Sesuai Jatah (1x)' : hariLibur === 0 ? 'Full 7 Hari (0 Libur)' : `${hariLibur}x Libur`;
-          return { nama, hariMasuk, hariLibur, statusLibur, totalJam };
+          const usr = USERS.find(x => x.nama === nama);
+          return { nama, hariMasuk, hariLibur, statusLibur, totalJam, warna: usr?.warna || '#4D6B5D' };
         });
 
         return `
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
             <div>
-              <h1 class="text-2xl font-bold tracking-tight text-espresso">Jadwal Pekanan Shift</h1>
-              <p class="text-sm text-mocha">
+              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso">Jadwal Pekanan Shift</h1>
+              <p class="text-xs sm:text-sm text-mocha mt-0.5">
                 ${isAdmin()
                   ? 'Mode Admin: Kamu dapat mengunci pekan & mengubah jadwal semua petugas.'
                   : isLocked
@@ -1748,18 +2567,18 @@
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <select id="jadwal-week-select" class="px-3.5 py-2 rounded-2xl bg-paper border border-lineWarm text-xs font-semibold">
-                ${weekKeys.map(k => `<option value="${k}" ${k === weekKey ? 'selected' : ''}>Pekan mulai ${k}</option>`).join('')}
+              <select id="jadwal-week-select" class="ds-input w-auto py-2 px-3.5 text-xs font-bold shadow-tactile">
+                ${weekKeys.map(k => `<option value="${k}" ${k === weekKey ? 'selected' : ''}>${esc(formatWeekRangeLabel(k))}</option>`).join('')}
               </select>
               ${isAdmin() ? `
-                <button type="button" id="btn-toggle-lock" class="tactile-btn px-4 py-2 rounded-2xl text-xs font-bold inline-flex items-center gap-1.5 ${
-                  isLocked ? 'bg-sesi2 text-white' : 'bg-espresso text-white'
+                <button type="button" id="btn-toggle-lock" class="ds-btn text-xs px-4 py-2.5 ${
+                  isLocked ? 'bg-sesi2 hover:opacity-95 text-white' : 'ds-btn-dark'
                 }">
                   <i data-lucide="${isLocked ? 'lock' : 'unlock'}" class="w-3.5 h-3.5"></i>
                   ${isLocked ? 'Buka Kunci Pekan' : 'Kunci Pekan'}
                 </button>
               ` : `
-                <span class="px-3 py-2 rounded-2xl text-xs font-bold inline-flex items-center gap-1.5 ${isLocked ? 'bg-red-100 text-red-700' : 'bg-sesi1Light text-sesi1'}">
+                <span class="ds-pill ${isLocked ? 'ds-pill-danger' : 'ds-pill-s1'} py-2 px-3">
                   <i data-lucide="${isLocked ? 'lock' : 'edit-3'}" class="w-3.5 h-3.5"></i>
                   ${isLocked ? 'Terkunci' : 'Terbuka'}
                 </span>
@@ -1767,47 +2586,98 @@
             </div>
           </div>
 
+          ${(() => {
+            const curMon = getMondayISO(new Date());
+            const nextMon = addDaysISO(curMon, 7);
+            const isSunday = new Date().getDay() === 0;
+            if (weekKey === nextMon) return '';
+            return isSunday ? `
+              <div class="ds-card-peach p-3.5 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="font-semibold text-espresso">
+                  <strong>Hari Minggu!</strong> Draft jadwal pekan depan (<strong>${esc(formatWeekRangeLabel(nextMon))}</strong>) sudah disiapkan otomatis.
+                </div>
+                <button type="button" data-jump-week="${nextMon}" class="ds-btn ds-btn-dark text-xs py-1.5 px-3">
+                  Buka Pekan Depan →
+                </button>
+              </div>
+            ` : `
+              <div class="mb-3 flex justify-end">
+                <button type="button" data-jump-week="${nextMon}" class="tactile-btn text-[11px] font-bold text-sageDark hover:underline inline-flex items-center gap-1">
+                  <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i> Jadwalkan Pekan Depan (${esc(formatWeekRangeLabel(nextMon))})
+                </button>
+              </div>
+            `;
+          })()}
+
+          <!-- Legend Strip -->
+          <div class="flex flex-wrap items-center gap-2 mb-4 text-[11px]">
+            <span class="ds-pill ds-pill-s1">Shift / Sesi 1</span>
+            <span class="ds-pill ds-pill-s2">Split Sesi 2</span>
+            <span class="ds-pill ds-pill-warn">Fleksibel</span>
+            <span class="ds-pill ds-pill-neutral">Libur</span>
+            <span class="ml-auto text-mocha hidden sm:inline">Klik sel untuk mengedit jadwal (jika terbuka)</span>
+          </div>
+
           <!-- Matriks Jadwal -->
-          <div class="bg-paper rounded-3xl border border-lineWarm shadow-soft overflow-hidden mb-5">
+          <div class="ds-card overflow-hidden mb-5">
             <div class="overflow-x-auto">
-              <table class="w-full text-xs text-left min-w-[780px]">
-                <thead class="bg-sage/60 border-b border-lineWarm text-espresso">
+              <table class="w-full text-xs text-left min-w-[820px]">
+                <thead class="bg-sage/75 border-b border-lineWarm text-espresso">
                   <tr>
-                    <th class="px-4 py-3 font-bold w-28 sticky left-0 bg-sage/90">Petugas</th>
-                    ${DAYS.map(d => `<th class="px-2.5 py-3 font-bold text-center">${d}</th>`).join('')}
+                    <th class="px-4 py-3.5 font-display font-extrabold w-32 sticky left-0 bg-sage z-10">Petugas</th>
+                    ${DAYS.map(d => {
+                      const isToday = d === todayName;
+                      return `
+                        <th class="px-2.5 py-3.5 font-display font-extrabold text-center ${isToday ? 'bg-peach/80 text-espresso' : ''}">
+                          <div class="inline-flex items-center gap-1">
+                            <span>${d}</span>
+                            ${isToday ? `<span class="w-1.5 h-1.5 rounded-full bg-sesi2"></span>` : ''}
+                          </div>
+                        </th>
+                      `;
+                    }).join('')}
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-lineWarm">
+                <tbody class="divide-y divide-lineWarm/80">
                   ${staffOrder.map(nama => {
                     const row = weekObj.rows[nama] || {};
                     const canEdit = isAdmin() || (!isLocked && nama === u.nama);
+                    const usr = USERS.find(x => x.nama === nama);
                     return `
-                      <tr class="${nama === u.nama ? 'bg-peach/20' : ''}">
-                        <td class="px-4 py-3 sticky left-0 ${nama === u.nama ? 'bg-peach/40' : 'bg-paper'} border-r border-lineWarm/60">
-                          <div class="font-bold text-sm text-espresso flex items-center gap-1.5">
-                            ${esc(nama)}
-                            ${!canEdit ? `<i data-lucide="lock" class="w-3 h-3 text-mocha/60"></i>` : ''}
+                      <tr class="${nama === u.nama ? 'bg-peach/15' : ''}">
+                        <td class="px-4 py-3 sticky left-0 z-10 ${nama === u.nama ? 'bg-peach/45' : 'bg-paper'} border-r border-lineWarm/70">
+                          <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs shrink-0" style="background:${usr?.warna || '#4D6B5D'}">
+                              ${esc(nama.charAt(0))}
+                            </div>
+                            <div class="min-w-0">
+                              <div class="font-display font-bold text-sm text-espresso flex items-center gap-1">
+                                <span>${esc(nama)}</span>
+                                ${!canEdit ? `<i data-lucide="lock" class="w-3 h-3 text-mocha/60"></i>` : ''}
+                              </div>
+                              <div class="text-[10px] text-mocha">${nama === 'Nico' || nama === 'Sadam' ? 'Full Time' : 'Part Time'}</div>
+                            </div>
                           </div>
-                          <div class="text-[10px] text-mocha">${nama === 'Nico' || nama === 'Sadam' ? 'Full Time' : 'Part Time'}</div>
                         </td>
                         ${DAYS.map(hari => {
                           const c = row[hari] || { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
                           const hrs = calcShiftHours(c);
+                          const isToday = hari === todayName;
                           const pillCls = c.tipe === 'LIBUR'
                             ? 'bg-cream text-mocha border-lineWarm'
                             : c.tipe === 'FLEKSIBEL'
                               ? 'bg-amber-50 text-amber-800 border-amber-200'
                               : 'bg-sesi1Light/60 text-sesi1 border-sesi1/25';
                           return `
-                            <td class="p-1.5 align-top">
+                            <td class="p-1.5 align-top ${isToday ? 'bg-peach/20' : ''}">
                               <button type="button" ${canEdit ? `data-edit-cell="${nama}|${hari}"` : 'disabled'}
-                                class="w-full text-left p-2 rounded-xl border ${pillCls} ${canEdit ? 'hover:ring-2 hover:ring-espresso/30 tactile-btn cursor-pointer' : 'opacity-80 cursor-not-allowed'}">
-                                <div class="font-bold text-[10px] tracking-wide">${esc(c.tipe)}</div>
+                                class="w-full text-left p-2.5 rounded-xl border ${pillCls} ${canEdit ? 'hover:ring-2 hover:ring-sageDark/35 tactile-btn cursor-pointer' : 'opacity-80 cursor-not-allowed'}">
+                                <div class="font-display font-extrabold text-[10px] tracking-wide">${esc(c.tipe)}</div>
                                 ${c.tipe !== 'LIBUR' ? `
-                                  <div class="text-[11px] font-semibold text-espresso tabular mt-0.5">${c.s1m || '--'}–${c.s1s || '--'}</div>
-                                  ${c.s2m ? `<div class="text-[10px] font-semibold text-sesi2 tabular">S2: ${c.s2m}–${c.s2s}</div>` : ''}
-                                  <div class="text-[10px] text-mocha tabular mt-0.5">${hrs.toFixed(1)} j</div>
-                                ` : `<div class="text-[10px] text-mocha mt-1">0.0 j</div>`}
+                                  <div class="text-[11px] font-bold text-espresso font-num mt-0.5">${c.s1m || '--'}–${c.s1s || '--'}</div>
+                                  ${c.s2m ? `<div class="mt-0.5 px-1.5 py-0.5 rounded-md bg-sesi2Light text-sesi2 text-[10px] font-bold font-num inline-block">S2: ${c.s2m}–${c.s2s}</div>` : ''}
+                                  <div class="text-[10px] text-mocha font-num mt-1">${hrs.toFixed(1)} jam</div>
+                                ` : `<div class="text-[10px] text-mocha font-num mt-1">0.0 jam</div>`}
                               </button>
                             </td>
                           `;
@@ -1821,15 +2691,27 @@
           </div>
 
           <!-- Rekap Mingguan -->
-          <div class="bg-paper rounded-3xl p-5 border border-lineWarm shadow-soft">
-            <h2 class="text-sm font-bold text-espresso mb-3">Rekapitulasi Mingguan (${esc(weekKey)})</h2>
+          <div class="ds-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+              <h2 class="font-display text-sm font-extrabold text-espresso">Rekapitulasi Mingguan</h2>
+              <span class="ds-pill ds-pill-neutral font-num">Pekan ${esc(weekKey)}</span>
+            </div>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
               ${rekap.map(r => `
-                <div class="p-3.5 rounded-2xl bg-cream/60 border border-lineWarm">
-                  <div class="font-bold text-sm text-espresso">${esc(r.nama)}</div>
-                  <div class="text-xl font-bold tabular text-espresso mt-1">${r.totalJam.toFixed(1)} <span class="text-xs font-normal text-mocha">jam</span></div>
-                  <div class="text-[11px] text-mocha mt-1">Masuk: ${r.hariMasuk}h · Libur: ${r.hariLibur}h</div>
-                  <div class="text-[10px] font-semibold mt-1 ${r.hariLibur === 1 ? 'text-sesi1' : 'text-sesi2'}">${esc(r.statusLibur)}</div>
+                <div class="ds-card-inset p-4">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white font-display font-bold text-[11px] shrink-0" style="background:${r.warna}">
+                        ${esc(r.nama.charAt(0))}
+                      </div>
+                      <div class="font-display font-bold text-sm text-espresso truncate">${esc(r.nama)}</div>
+                    </div>
+                  </div>
+                  <div class="text-2xl font-bold font-num text-espresso">${r.totalJam.toFixed(1)} <span class="text-xs font-sans font-semibold text-mocha">jam</span></div>
+                  <div class="text-[11px] text-mocha mt-1 font-num">Masuk: ${r.hariMasuk}h · Libur: ${r.hariLibur}h</div>
+                  <div class="mt-2">
+                    <span class="ds-pill ${r.hariLibur === 1 ? 'ds-pill-s1' : 'ds-pill-warn'} text-[10px]">${esc(r.statusLibur)}</span>
+                  </div>
                 </div>
               `).join('')}
             </div>
@@ -1840,20 +2722,93 @@
       // =========================================================
       // 13. RENDER UTAMA & EVENT DELEGATION
       // =========================================================
+      // Phase 7: Scoped GSAP & ScrollTrigger lifecycle (native scroll preserved)
+      let lastMotionKey = null;
+      let activeMotionCtx = null;
+
+      function prefersReducedMotion() {
+        return typeof window !== 'undefined' &&
+          window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      }
+
+      function cleanupMotion() {
+        if (activeMotionCtx && typeof activeMotionCtx.revert === 'function') {
+          try { activeMotionCtx.revert(); } catch (_) {}
+          activeMotionCtx = null;
+        }
+        if (window.ScrollTrigger && typeof window.ScrollTrigger.getAll === 'function') {
+          window.ScrollTrigger.getAll().forEach(st => {
+            try { st.kill(); } catch (_) {}
+          });
+        }
+      }
+
+      function initMotion(viewKey) {
+        if (prefersReducedMotion()) return;
+        if (viewKey === lastMotionKey) return;
+        lastMotionKey = viewKey;
+        if (!window.gsap) return;
+        const scope = document.querySelector('#app main') || document.getElementById('app');
+        if (!scope) return;
+
+        try {
+          if (window.ScrollTrigger) window.gsap.registerPlugin(window.ScrollTrigger);
+          activeMotionCtx = window.gsap.context(() => {
+            const cards = Array.from(scope.querySelectorAll('.ds-card, .ds-card-dark, .ds-card-peach'))
+              .filter(el => el.offsetParent !== null)
+              .slice(0, 12);
+            if (cards.length) {
+              window.gsap.fromTo(
+                cards,
+                { opacity: 0, y: 12 },
+                {
+                  opacity: 1,
+                  y: 0,
+                  duration: 0.34,
+                  stagger: 0.04,
+                  ease: 'power2.out',
+                  clearProps: 'transform,opacity',
+                  overwrite: 'auto'
+                }
+              );
+            }
+          }, scope);
+        } catch (_) {
+          // Graceful no-op if animation library fails to initialize
+        }
+      }
+
       function render() {
+        document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? 'dark' : 'light');
+        cleanupMotion();
         const root = document.getElementById('app');
+        let viewKey = 'login';
         if (!state.currentUser) {
           root.innerHTML = renderLogin();
         } else {
           let inner = '';
-          if (state.activeTab === 'dashboard') inner = renderDashboard();
-          else if (state.activeTab === 'inventory') inner = renderInventory();
-          else if (state.activeTab === 'absen') inner = renderAbsen();
-          else if (state.activeTab === 'jadwal') inner = renderJadwal();
+          if (state.activeTab === 'dashboard') {
+            viewKey = 'dashboard';
+            inner = renderDashboard();
+          } else if (state.activeTab === 'inventory') {
+            viewKey = `inventory:${state.invSubTab}`;
+            inner = renderInventory();
+          } else if (state.activeTab === 'absen') {
+            viewKey = `absen:${state.absenSubTab}`;
+            inner = renderAbsen();
+          } else if (state.activeTab === 'kasir') {
+            viewKey = 'kasir';
+            inner = renderKasir();
+          } else if (state.activeTab === 'jadwal') {
+            viewKey = `jadwal:${state.selectedWeek}`;
+            inner = renderJadwal();
+          }
           root.innerHTML = renderShell(inner);
         }
         if (window.lucide) lucide.createIcons();
         bindEvents();
+        initMotion(viewKey);
       }
 
       function bindEvents() {
@@ -2184,9 +3139,285 @@
           };
         });
 
+        // Admin Edit / Hapus Riwayat Mutasi
+        document.querySelectorAll('[data-mutasi-edit]').forEach(btn => {
+          btn.onclick = () => {
+            const m = state.mutasi.find(x => x.id === btn.dataset.mutasiEdit);
+            if (!m) return;
+            openModal(`
+              <div class="bg-paper rounded-3xl p-5 w-full max-w-sm shadow-darkCard border border-lineWarm fade-up">
+                <h3 class="text-base font-bold text-espresso mb-1">Edit Qty ${m.tipe === 'masuk' ? 'Barang Masuk' : 'Barang Keluar'}</h3>
+                <p class="text-xs text-mocha mb-4">${esc(m.nama)} • PIC: ${esc(m.pic)} (${esc(m.tanggal)})</p>
+                <form id="form-edit-mutasi" class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-mocha mb-1">Qty Baru (${esc(m.satuan)})</label>
+                    <input id="em-qty" type="number" min="1" value="${m.qty}" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cream border border-lineWarm text-sm font-bold tabular" />
+                  </div>
+                  <div class="flex gap-2">
+                    <button type="button" id="em-cancel" class="tactile-btn flex-1 py-2.5 rounded-2xl bg-cream border border-lineWarm text-sm font-semibold">Batal</button>
+                    <button type="submit" class="tactile-btn flex-1 py-2.5 rounded-2xl bg-espresso text-white text-sm font-bold">Simpan</button>
+                  </div>
+                </form>
+              </div>
+            `);
+            document.getElementById('em-cancel').onclick = closeModal;
+            document.getElementById('form-edit-mutasi').onsubmit = (e) => {
+              e.preventDefault();
+              const newQty = Math.max(1, Number(document.getElementById('em-qty').value || 1));
+              const diff = newQty - m.qty;
+              const it = state.inventory.find(x => x.nama === m.nama);
+              if (it) {
+                if (m.tipe === 'masuk') it.stok = Math.max(0, it.stok + diff);
+                else it.stok = Math.max(0, it.stok - diff);
+              }
+              m.qty = newQty;
+              saveState();
+              closeModal();
+              showToast(`Koreksi ${m.nama} → ${newQty} ${m.satuan} disimpan`);
+              render();
+            };
+          };
+        });
+
+        document.querySelectorAll('[data-mutasi-del]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = state.mutasi.findIndex(x => x.id === btn.dataset.mutasiDel);
+            if (idx === -1) return;
+            const m = state.mutasi[idx];
+            const it = state.inventory.find(x => x.nama === m.nama);
+            if (it) {
+              if (m.tipe === 'masuk') it.stok = Math.max(0, it.stok - m.qty);
+              else it.stok += m.qty;
+            }
+            state.mutasi.splice(idx, 1);
+            saveState();
+            showToast(`Riwayat ${m.nama} dihapus & stok dikembalikan.`, 'warn');
+            render();
+          };
+        });
+
+        // Rekomendasi Order Otomatis
+        document.querySelectorAll('[data-add-rec]').forEach(btn => {
+          btn.onclick = () => {
+            const [nama, saranStr] = btn.dataset.addRec.split('|');
+            const qty = Math.max(1, Number(saranStr || 1));
+            const item = state.inventory.find(i => i.nama === nama);
+            state.orders.push({
+              id: `ORD-${Date.now()}`,
+              tanggal: todayISO(),
+              nama,
+              satuan: item ? item.satuan : '',
+              qty,
+              pic: state.orderPic || 'Sadam',
+              diterima: 0,
+              status: 'Menunggu Kiriman',
+              ket: 'Auto Restock'
+            });
+            saveState();
+            showToast(`${nama} (+${qty}) masuk ke Order Gudang`);
+            render();
+            syncToSheets({ action: 'order', tanggal: todayISO(), nama, satuan: item ? item.satuan : '', qty, pic: state.orderPic || 'Sadam', keterangan: 'Auto Restock' });
+          };
+        });
+
+        const orderAllRecBtn = document.getElementById('btn-order-all-rec');
+        if (orderAllRecBtn) {
+          orderAllRecBtn.onclick = () => {
+            const recs = state.inventory
+              .filter(i => i.aktif && Number(i.stok) < Number(i.min))
+              .map(i => ({ ...i, saran: Math.max(1, Number(i.min) * 2 - Number(i.stok)) }));
+            if (!recs.length) return;
+            recs.forEach((r, idx) => {
+              state.orders.push({
+                id: `ORD-${Date.now()}-${idx}`,
+                tanggal: todayISO(),
+                nama: r.nama,
+                satuan: r.satuan,
+                qty: r.saran,
+                pic: state.orderPic || 'Sadam',
+                diterima: 0,
+                status: 'Menunggu Kiriman',
+                ket: 'Auto Restock'
+              });
+            });
+            saveState();
+            const msg = [
+              `*ORDER GUDANG OTOMATIS — ${CONFIG.storeName.toUpperCase()}*`,
+              `Tanggal: ${todayISO()}`,
+              `PIC Order: ${state.orderPic || 'Sadam'}`,
+              '',
+              ...recs.map((r, i) => `${i + 1}. ${r.nama} — *${r.saran} ${r.satuan}* (sisa ${r.stok})`),
+              '',
+              'Mohon konfirmasi ketersediaan & jadwal kirim. Terima kasih!'
+            ].join('\n');
+            copyText(msg, `${recs.length} rekomendasi order disalin & siap kirim WA!`);
+            render();
+            window.open(`https://wa.me/${CONFIG.supplierWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+          };
+        }
+
+        // Admin Koreksi Riwayat Absen
+        document.querySelectorAll('[data-absen-edit]').forEach(btn => {
+          btn.onclick = () => {
+            const a = state.absenLog.find(x => x.id === btn.dataset.absenEdit);
+            if (!a) return;
+            openModal(`
+              <div class="bg-paper rounded-3xl p-5 w-full max-w-sm shadow-darkCard border border-lineWarm fade-up">
+                <h3 class="text-base font-bold text-espresso mb-1">Koreksi Absen — ${esc(a.petugas)}</h3>
+                <p class="text-xs text-mocha mb-4">Tanggal: ${esc(a.tanggal)}</p>
+                <form id="form-edit-absen" class="space-y-3">
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-xs font-semibold text-sesi1 mb-1">Jam Masuk 1</label>
+                      <input id="ea-m1" type="time" value="${esc(a.m1)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-sesi1 mb-1">Jam Keluar 1</label>
+                      <input id="ea-k1" type="time" value="${esc(a.k1)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label class="block text-xs font-semibold text-sesi2 mb-1">Jam Masuk 2</label>
+                      <input id="ea-m2" type="time" value="${esc(a.m2)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-sesi2 mb-1">Jam Keluar 2</label>
+                      <input id="ea-k2" type="time" value="${esc(a.k2)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
+                    </div>
+                  </div>
+                  <div class="flex gap-2 pt-1">
+                    <button type="button" id="ea-cancel" class="tactile-btn flex-1 py-2.5 rounded-2xl bg-cream border border-lineWarm text-sm font-semibold">Batal</button>
+                    <button type="submit" class="tactile-btn flex-1 py-2.5 rounded-2xl bg-espresso text-white text-sm font-bold">Simpan & Sync</button>
+                  </div>
+                </form>
+              </div>
+            `);
+            document.getElementById('ea-cancel').onclick = closeModal;
+            document.getElementById('form-edit-absen').onsubmit = (e) => {
+              e.preventDefault();
+              a.m1 = document.getElementById('ea-m1').value;
+              a.k1 = document.getElementById('ea-k1').value;
+              a.m2 = document.getElementById('ea-m2').value;
+              a.k2 = document.getElementById('ea-k2').value;
+              const hrs = timeToHours(a.m1, a.k1) + timeToHours(a.m2, a.k2);
+              a.totalJam = Number(hrs.toFixed(2));
+              a.status = (a.k2 || (a.k1 && !a.m2)) ? 'Hadir (Koreksi)' : 'Belum Lengkap';
+              saveState();
+              closeModal();
+              showToast(`Koreksi absen ${a.petugas} disimpan, menyinkronkan...`);
+              render();
+              syncToSheets(
+                { action: 'absen_row', petugas: a.petugas, tanggal: a.tanggal, m1: a.m1, k1: a.k1, m2: a.m2, k2: a.k2 },
+                `Koreksi absen ${a.petugas} (${a.tanggal}) masuk Google Sheet`
+              );
+            };
+          };
+        });
+
+        // Kasir Events
+        const kLaci = document.getElementById('kasir-cash-laci');
+        const kLanjut = document.getElementById('kasir-modal-lanjut');
+        const kPrev = document.getElementById('kasir-setoran-preview');
+        const updateSetoran = () => {
+          if (!kPrev) return;
+          const v = Math.max(0, Number(kLaci?.value || 0) - Number(kLanjut?.value || 0));
+          kPrev.textContent = formatRp(v);
+        };
+        if (kLaci) kLaci.oninput = updateSetoran;
+        if (kLanjut) kLanjut.oninput = updateSetoran;
+        updateSetoran();
+
+        const getDraftKasir = () => {
+          const u = getCurrentUserObj();
+          const modalAwal = Number(document.getElementById('kasir-modal-awal')?.value || 0);
+          const cashLaci = Number(document.getElementById('kasir-cash-laci')?.value || 0);
+          const modalLanjut = Number(document.getElementById('kasir-modal-lanjut')?.value || 0);
+          return {
+            id: `KSR-${Date.now()}`,
+            timestamp: new Date().toISOString(),
+            tanggal: document.getElementById('kasir-tgl')?.value || todayISO(),
+            shift: document.getElementById('kasir-shift')?.value || 'Shift 1',
+            petugas: u ? u.nama : 'Admin',
+            modalAwal,
+            cashLaci,
+            modalLanjut,
+            setoranBersih: Math.max(0, cashLaci - modalLanjut),
+            catatan: (document.getElementById('kasir-catatan')?.value || '').trim()
+          };
+        };
+
+        const formKasir = document.getElementById('form-kasir');
+        if (formKasir) {
+          formKasir.onsubmit = (e) => {
+            e.preventDefault();
+            const k = getDraftKasir();
+            state.kasirShift = k.shift;
+            state.kasirLog.unshift(k);
+            saveState();
+            showToast(`Rekap ${k.shift} disimpan, menyinkronkan...`);
+            render();
+            syncToSheets({ action: 'kasir', ...k }, `Rekap ${k.shift} (${k.tanggal}) masuk Google Sheet`);
+          };
+        }
+
+        const btnPrintKasir = document.getElementById('btn-print-kasir');
+        if (btnPrintKasir) btnPrintKasir.onclick = () => printThermalReceipt(getDraftKasir());
+
+        document.querySelectorAll('[data-reprint-kasir]').forEach(btn => {
+          btn.onclick = () => {
+            const k = state.kasirLog.find(x => x.id === btn.dataset.reprintKasir);
+            if (k) printThermalReceipt(k);
+          };
+        });
+
+        const btnWaKasir = document.getElementById('btn-wa-kasir');
+        if (btnWaKasir) {
+          btnWaKasir.onclick = () => {
+            const k = getDraftKasir();
+            const msg = [
+              `*REKAP TUTUP KASIR — ${CONFIG.storeName.toUpperCase()}*`,
+              `Tanggal: ${k.tanggal}`,
+              `Shift: ${k.shift}`,
+              `Petugas: ${k.petugas}`,
+              '',
+              `Modal Awal: ${formatRp(k.modalAwal)}`,
+              `Total Cash Laci: ${formatRp(k.cashLaci)}`,
+              `Modal Lanjut: ${formatRp(k.modalLanjut)}`,
+              `*Setoran Bersih: ${formatRp(k.setoranBersih)}*`,
+              k.catatan ? `Catatan: ${k.catatan}` : ''
+            ].filter(Boolean).join('\n');
+            copyText(msg, 'Format WA Rekap Kasir disalin!');
+            window.open(`https://wa.me/${CONFIG.adminWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+          };
+        }
+
         // Jadwal events
         const weekSel = document.getElementById('jadwal-week-select');
         if (weekSel) weekSel.onchange = (e) => { state.selectedWeek = e.target.value; saveState(); render(); };
+        document.querySelectorAll('[data-jump-week]').forEach(btn => {
+          btn.onclick = () => {
+            const targetMon = btn.dataset.jumpWeek;
+            if (!state.schedules[targetMon]) {
+              const latestKey = Object.keys(state.schedules).sort().pop() || '2026-12-14';
+              state.schedules[targetMon] = buildEmptyWeekTemplate(state.schedules[latestKey]);
+            }
+            state.selectedWeek = targetMon;
+            saveState();
+            render();
+            showToast(`Membuka jadwal ${formatWeekRangeLabel(targetMon)}`, 'info');
+          };
+        });
+        const toggleTheme = () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          saveState();
+          render();
+          showToast(state.theme === 'dark' ? 'Mode gelap aktif' : 'Mode terang aktif', 'info');
+        };
+        const btnTheme = document.getElementById('btn-toggle-theme');
+        if (btnTheme) btnTheme.onclick = toggleTheme;
+        const btnThemeMob = document.getElementById('btn-toggle-theme-mobile');
+        if (btnThemeMob) btnThemeMob.onclick = toggleTheme;
 
         const lockBtn = document.getElementById('btn-toggle-lock');
         if (lockBtn) lockBtn.onclick = () => {
@@ -2272,6 +3503,9 @@
       // Boot
       render();
       startLiveLoop();
+      if ('serviceWorker' in navigator) {
+        try { navigator.serviceWorker.register('/sw.js').catch(() => {}); } catch (e) {}
+      }
       if (state.currentUser) { startGpsTracking(false); pullInventoryFromSheets(false); }
     })();
   </script>

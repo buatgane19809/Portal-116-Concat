@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="Kopi 116" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
@@ -41,9 +41,9 @@
             sesi2Light: '#FFEDD5'
           },
           fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
-            display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-            mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            display: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
           },
           boxShadow: {
             soft: '0 10px 28px -16px rgba(30,27,24,0.16), 0 1px 2px rgba(30,27,24,0.04)',
@@ -87,9 +87,9 @@
       --p116-radius-lg: 1.5rem;
       --p116-radius-xl: 1.75rem;
 
-      --p116-shadow-soft: 0 10px 28px -16px rgba(30,27,24,0.16), 0 1px 2px rgba(30,27,24,0.04);
-      --p116-shadow-tactile: 0 6px 14px -8px rgba(30,27,24,0.14), inset 0 1px 0 rgba(255,255,255,0.85);
-      --p116-shadow-dark: 0 20px 40px -16px rgba(20,17,15,0.48), inset 0 1px 0 rgba(255,255,255,0.06);
+      --p116-shadow-soft: 0 2px 10px -4px rgba(30,27,24,0.06), 0 1px 2px rgba(30,27,24,0.03);
+      --p116-shadow-tactile: 0 1px 3px rgba(30,27,24,0.05);
+      --p116-shadow-dark: 0 8px 24px -12px rgba(20,17,15,0.32);
       --p116-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
@@ -98,19 +98,18 @@
     body {
       margin: 0;
       background-color: var(--p116-cream);
-      background-image: radial-gradient(rgba(110, 100, 89, 0.08) 1px, transparent 1px);
-      background-size: 20px 20px;
+      background-image: none;
       color: var(--p116-espresso);
-      font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       text-rendering: optimizeLegibility;
     }
 
     /* Typography Helpers */
-    .font-display { font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+    .font-display { font-family: 'Inter', system-ui, -apple-system, sans-serif; letter-spacing: -0.015em; }
     .tabular, .font-num {
-      font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       font-variant-numeric: tabular-nums;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.01em;
     }
 
     /* Reusable Card Surfaces */
@@ -346,6 +345,71 @@
       box-shadow: 0 0 14px rgba(244, 63, 94, 0.55);
     }
     
+
+    /* Subtle Humanist Micro-Animations */
+    @keyframes pinDotPop {
+      0% { transform: scale(0.78); }
+      65% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    @keyframes softRise {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pin-dot-filled { animation: pinDotPop 0.18s var(--p116-ease-spring) both; }
+    .pin-shake { animation: pinShake 0.34s ease; }
+    #hero-timer-ring {
+      transition: stroke-dashoffset 0.65s var(--p116-ease-spring), stroke 0.35s ease;
+    }
+    #hero-timer-bar {
+      transition: width 0.65s var(--p116-ease-spring), background 0.35s ease;
+    }
+    .ds-btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .ds-btn:active:not(:disabled) { transform: scale(0.97); }
+    button.ds-card:hover { transform: translateY(-2px); }
+    button.ds-card { transition: transform 0.2s var(--p116-ease-spring), box-shadow 0.2s ease, border-color 0.2s ease; }
+    .ds-card-inset { transition: background-color 0.16s ease, border-color 0.16s ease; }
+    .ds-nav-item .w-8 { transition: transform 0.18s var(--p116-ease-spring), background-color 0.18s ease; }
+    .ds-nav-item:hover .w-8 { transform: scale(1.06); }
+    .ds-bottom-item { transition: transform 0.16s var(--p116-ease-spring), background-color 0.18s ease, color 0.18s ease; }
+    .ds-bottom-item.is-active { transform: translateY(-2px); }
+    .soft-rise { animation: softRise 0.28s var(--p116-ease-spring) both; }
+    
+    @keyframes sheetUp {
+      from { opacity: 0.4; transform: translateY(42px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 639px) {
+      #modal-root > div {
+        width: 100%;
+        max-width: 100%;
+        max-height: 88vh;
+        overflow-y: auto;
+        border-bottom-left-radius: 0 !important;
+        border-bottom-right-radius: 0 !important;
+        padding-top: 1.75rem;
+        padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+        position: relative;
+        animation: sheetUp 0.24s var(--p116-ease-spring) both;
+      }
+      #modal-root > div::before {
+        content: '';
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 40px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(110, 100, 89, 0.35);
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -356,86 +420,149 @@
     }
 
 
-    /* Dark Mode (Roasted Espresso Theme) */
+    /* Dark Mode — Balanced Roasted Espresso Palette (High Contrast) */
     [data-theme="dark"] {
-      --p116-cream: #151210;
-      --p116-cream-deep: #211C18;
-      --p116-paper: #1F1B18;
-      --p116-sage: #222E28;
-      --p116-sage-soft: #2A3831;
-      --p116-sage-dark: #5C8370;
-      --p116-sage-deep: #D2E3DA;
-      --p116-peach: #3B2A20;
-      --p116-peach-deep: #6B4A38;
-      --p116-espresso: #F5EEE5;
-      --p116-espresso-soft: #2E2823;
-      --p116-mocha: #B8ABA0;
-      --p116-line: #342E28;
-      --p116-s1-bg: rgba(20, 184, 166, 0.18);
-      --p116-s2-bg: rgba(234, 88, 12, 0.22);
-      --p116-shadow-soft: 0 12px 30px -16px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(0, 0, 0, 0.35);
-      --p116-shadow-tactile: 0 6px 14px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --p116-cream: #14110F;
+      --p116-cream-deep: #1E1A16;
+      --p116-paper: #1D1916;
+      --p116-sage: #212C26;
+      --p116-sage-soft: #28362E;
+      --p116-sage-dark: #6B9982;
+      --p116-sage-deep: #CFE3D8;
+      --p116-peach: #33251D;
+      --p116-peach-deep: #5C4030;
+      --p116-espresso: #F4EDE4;
+      --p116-espresso-soft: #2B2520;
+      --p116-mocha: #B9ADA1;
+      --p116-line: #312B25;
+      --p116-s1: #5EEAD4;
+      --p116-s1-bg: rgba(45, 212, 191, 0.14);
+      --p116-s2: #FDBA74;
+      --p116-s2-bg: rgba(251, 146, 60, 0.16);
+      --p116-shadow-soft: 0 4px 16px -6px rgba(0, 0, 0, 0.55);
+      --p116-shadow-tactile: 0 2px 6px rgba(0, 0, 0, 0.35);
     }
     [data-theme="dark"] body {
       background-color: var(--p116-cream);
-      background-image: radial-gradient(rgba(245, 238, 229, 0.045) 1px, transparent 1px);
+      background-image: none;
       color: var(--p116-espresso);
     }
     [data-theme="dark"] .ds-sidebar {
-      background: linear-gradient(180deg, #1E2823 0%, #19221E 60%, #161E1A 100%);
-      border-right-color: rgba(255, 255, 255, 0.06);
+      background: linear-gradient(180deg, #1B241F 0%, #171F1B 100%);
+      border-right-color: rgba(244, 237, 228, 0.08);
+    }
+    [data-theme="dark"] .ds-card {
+      background: #1D1916;
+      border-color: #312B25;
     }
     [data-theme="dark"] .ds-card-dark {
-      background: radial-gradient(120% 100% at 100% 0%, #3A3027 0%, #1E1915 62%, #12100E 100%);
-      color: #FFFDF9;
-      border-color: rgba(255, 253, 249, 0.1);
+      background: radial-gradient(120% 100% at 100% 0%, #322922 0%, #1A1613 64%, #120F0D 100%);
+      color: #F4EDE4;
+      border-color: rgba(244, 237, 228, 0.1);
     }
     [data-theme="dark"] .ds-card-peach {
-      background: linear-gradient(160deg, #3E2C22 0%, #2F221A 100%);
-      border-color: rgba(242, 198, 167, 0.22);
+      background: linear-gradient(160deg, #2D221B 0%, #241B15 100%);
+      border-color: #4A3629;
     }
     [data-theme="dark"] .ds-card-sage {
-      background: linear-gradient(180deg, #27352E 0%, #1F2B25 100%);
-      border-color: rgba(220, 231, 224, 0.12);
+      background: linear-gradient(180deg, #222E27 0%, #1B251F 100%);
+      border-color: #314238;
     }
     [data-theme="dark"] .ds-card-inset {
-      background: rgba(21, 18, 16, 0.68);
-      border-color: var(--p116-line);
+      background: #161310;
+      border-color: #2D2722;
     }
-    [data-theme="dark"] .ds-nav-item { color: rgba(245, 238, 229, 0.72); }
-    [data-theme="dark"] .ds-nav-item:hover { background: rgba(255, 255, 255, 0.06); color: #FFFDF9; }
+
+    /* Navigation */
+    [data-theme="dark"] .ds-nav-item { color: rgba(244, 237, 228, 0.72); }
+    [data-theme="dark"] .ds-nav-item:hover { background: rgba(244, 237, 228, 0.06); color: #F4EDE4; }
     [data-theme="dark"] .ds-nav-item.is-active {
-      background: #2A2520;
-      color: #FFFDF9;
-      border-color: rgba(255, 255, 255, 0.08);
+      background: #28221D;
+      color: #F4EDE4;
+      border-color: #3C342D;
     }
-    [data-theme="dark"] .ds-btn-dark { background: #F5EEE5; color: #1E1B18; }
-    [data-theme="dark"] .ds-btn-dark:hover { background: #FFFDF9; }
-    [data-theme="dark"] .ds-btn-soft { background: #26211D; color: #F5EEE5; border-color: #3A332C; }
-    [data-theme="dark"] .ds-btn-soft:hover { background: #2E2823; }
-    [data-theme="dark"] .ds-input { background: #191614; color: #F5EEE5; border-color: #3A332C; }
-    [data-theme="dark"] .ds-pill-dark { background: #F5EEE5; color: #1E1B18; }
-    [data-theme="dark"] .ds-pill-warn { background: rgba(234, 88, 12, 0.2); color: #FDBA74; border-color: rgba(234, 88, 12, 0.35); }
-    [data-theme="dark"] .ds-pill-danger { background: rgba(244, 63, 94, 0.2); color: #FDA4AF; border-color: rgba(244, 63, 94, 0.35); }
-    [data-theme="dark"] .bg-paper { background-color: #1F1B18 !important; }
-    [data-theme="dark"] .bg-cream, [data-theme="dark"] .bg-cream\/60, [data-theme="dark"] .bg-cream\/80, [data-theme="dark"] .bg-cream\/88, [data-theme="dark"] .bg-cream\/90 { background-color: #191613 !important; }
-    [data-theme="dark"] .text-espresso { color: #F5EEE5 !important; }
-    [data-theme="dark"] .text-mocha { color: #B8ABA0 !important; }
-    [data-theme="dark"] .border-lineWarm { border-color: #342E28 !important; }
-    [data-theme="dark"] .ds-card-dark .text-paper, [data-theme="dark"] .ds-card-dark .text-paper\/85 { color: #FFFDF9 !important; }
-    [data-theme="dark"] .ds-card-dark .text-paper\/75, [data-theme="dark"] .ds-card-dark .text-paper\/70, [data-theme="dark"] .ds-card-dark .text-paper\/65, [data-theme="dark"] .ds-card-dark .text-paper\/60 { color: rgba(255, 253, 249, 0.72) !important; }
-    [data-theme="dark"] .bg-espresso.text-paper { background-color: #F5EEE5 !important; color: #1E1B18 !important; }
-    [data-theme="dark"] .ds-bottom-nav { background: rgba(18, 15, 13, 0.96); border-color: rgba(255, 255, 255, 0.14); }
-    [data-theme="dark"] .ds-bottom-item.is-active { background: #EA580C; color: #FFFDF9; }
-    [data-theme="dark"] .hover\:bg-cream\/40:hover, [data-theme="dark"] .hover\:bg-cream\/45:hover { background-color: rgba(255, 255, 255, 0.04) !important; }
-    [data-theme="dark"] select option { background-color: #1F1B18; color: #F5EEE5; }
-    .brand-logo-img { display: block; object-fit: contain; transition: filter 0.2s ease; }
+    [data-theme="dark"] .ds-bottom-nav {
+      background: rgba(18, 15, 13, 0.96);
+      border-color: rgba(244, 237, 228, 0.12);
+    }
+    [data-theme="dark"] .ds-bottom-item { color: rgba(244, 237, 228, 0.58); }
+    [data-theme="dark"] .ds-bottom-item.is-active {
+      background: #3B2A1F;
+      color: #FDBA74;
+      border: 1px solid rgba(253, 186, 116, 0.28);
+    }
+
+    /* Buttons & Inputs */
+    [data-theme="dark"] .ds-btn-dark { background: #F4EDE4; color: #1A1613; }
+    [data-theme="dark"] .ds-btn-dark:hover { background: #FFFFFF; }
+    [data-theme="dark"] .ds-btn-soft { background: #26211C; color: #F4EDE4; border-color: #3A322B; }
+    [data-theme="dark"] .ds-btn-soft:hover { background: #302923; }
+    [data-theme="dark"] .ds-btn-peach { background: #3B2A1F; color: #FDBA74; border-color: #5C4030; }
+    [data-theme="dark"] .ds-input { background: #151210; color: #F4EDE4; border-color: #38302A; }
+    [data-theme="dark"] .ds-input::placeholder { color: #7C7066; }
+
+    /* Pills & Semantic Status */
+    [data-theme="dark"] .ds-pill-dark { background: #F4EDE4; color: #1A1613; }
+    [data-theme="dark"] .ds-pill-ok { background: rgba(107, 153, 130, 0.18); color: #CFE3D8; border-color: rgba(107, 153, 130, 0.3); }
+    [data-theme="dark"] .ds-pill-warn { background: rgba(251, 146, 60, 0.16); color: #FDBA74; border-color: rgba(251, 146, 60, 0.3); }
+    [data-theme="dark"] .ds-pill-danger { background: rgba(244, 63, 94, 0.18); color: #FDA4AF; border-color: rgba(244, 63, 94, 0.32); }
+    [data-theme="dark"] .ds-pill-neutral { background: #27221E; color: #C5B9AD; border-color: #38312B; }
+    [data-theme="dark"] .ds-pill-s1 { background: rgba(45, 212, 191, 0.16); color: #5EEAD4; }
+    [data-theme="dark"] .ds-pill-s2 { background: rgba(251, 146, 60, 0.18); color: #FDBA74; }
+
+    /* Tailwind Utility Overrides (Prevent glaring pastel spots) */
+    [data-theme="dark"] .bg-paper, [data-theme="dark"] .bg-paper\/85, [data-theme="dark"] .bg-paper\/90 { background-color: #1D1916 !important; }
+    [data-theme="dark"] .bg-cream, [data-theme="dark"] .bg-cream\/55, [data-theme="dark"] .bg-cream\/60, [data-theme="dark"] .bg-cream\/80, [data-theme="dark"] .bg-cream\/88, [data-theme="dark"] .bg-cream\/90 { background-color: #161310 !important; }
+    [data-theme="dark"] .bg-creamDeep { background-color: #2A241F !important; }
+    [data-theme="dark"] .bg-sage, [data-theme="dark"] .bg-sage\/75, [data-theme="dark"] .bg-sage\/60 { background-color: #212C26 !important; }
+    [data-theme="dark"] .bg-peach, [data-theme="dark"] .bg-peach\/80, [data-theme="dark"] .bg-peach\/60, [data-theme="dark"] .bg-peach\/45, [data-theme="dark"] .bg-peach\/40, [data-theme="dark"] .bg-peach\/20, [data-theme="dark"] .bg-peach\/15 { background-color: #2D2119 !important; }
+    [data-theme="dark"] .bg-sesi1Light, [data-theme="dark"] .bg-sesi1Light\/60, [data-theme="dark"] .bg-sesi1Light\/55, [data-theme="dark"] .bg-sesi1Light\/45, [data-theme="dark"] .bg-sesi1Light\/40 { background-color: rgba(45, 212, 191, 0.14) !important; }
+    [data-theme="dark"] .bg-sesi2Light, [data-theme="dark"] .bg-sesi2Light\/55, [data-theme="dark"] .bg-sesi2Light\/45, [data-theme="dark"] .bg-sesi2Light\/40 { background-color: rgba(251, 146, 60, 0.16) !important; }
+    [data-theme="dark"] .bg-red-100 { background-color: rgba(244, 63, 94, 0.18) !important; }
+    [data-theme="dark"] .bg-amber-50, [data-theme="dark"] .bg-amber-100 { background-color: rgba(251, 191, 36, 0.15) !important; }
+    [data-theme="dark"] .bg-white\/40 { background-color: rgba(244, 237, 228, 0.06) !important; }
+
+    /* Text Contrast */
+    [data-theme="dark"] .text-espresso { color: #F4EDE4 !important; }
+    [data-theme="dark"] .text-espresso\/80, [data-theme="dark"] .text-espresso\/75 { color: rgba(244, 237, 228, 0.82) !important; }
+    [data-theme="dark"] .text-espresso\/70, [data-theme="dark"] .text-espresso\/65, [data-theme="dark"] .text-espresso\/60 { color: rgba(244, 237, 228, 0.66) !important; }
+    [data-theme="dark"] .text-mocha, [data-theme="dark"] .text-mocha\/60 { color: #B9ADA1 !important; }
+    [data-theme="dark"] .text-sesi1 { color: #5EEAD4 !important; }
+    [data-theme="dark"] .text-sesi2 { color: #FDBA74 !important; }
+    [data-theme="dark"] .text-sageDark { color: #9FC4AF !important; }
+    [data-theme="dark"] .text-sageDeep { color: #CFE3D8 !important; }
+    [data-theme="dark"] .text-red-700, [data-theme="dark"] .text-red-600 { color: #FDA4AF !important; }
+    [data-theme="dark"] .text-amber-800, [data-theme="dark"] .text-amber-700 { color: #FCD34D !important; }
+    [data-theme="dark"] .ds-card-dark .text-paper, [data-theme="dark"] .ds-card-dark .text-paper\/85 { color: #F4EDE4 !important; }
+    [data-theme="dark"] .ds-card-dark .text-paper\/75, [data-theme="dark"] .ds-card-dark .text-paper\/70, [data-theme="dark"] .ds-card-dark .text-paper\/65, [data-theme="dark"] .ds-card-dark .text-paper\/60 { color: rgba(244, 237, 228, 0.72) !important; }
+    [data-theme="dark"] .bg-espresso.text-paper, [data-theme="dark"] .bg-espresso.text-white { background-color: #F4EDE4 !important; color: #1A1613 !important; }
+    [data-theme="dark"] .bg-espresso.text-white .text-white\/70, [data-theme="dark"] .bg-espresso.text-white .text-white\/65 { color: rgba(26, 22, 19, 0.68) !important; }
+
+    /* Borders & Dividers */
+    [data-theme="dark"] .border-lineWarm, [data-theme="dark"] .border-lineWarm\/70, [data-theme="dark"] .border-lineWarm\/80, [data-theme="dark"] .border-white\/50, [data-theme="dark"] .border-espresso\/10 { border-color: #312B25 !important; }
+    [data-theme="dark"] .border-peachDeep, [data-theme="dark"] .border-peachDeep\/60 { border-color: #4F3A2C !important; }
+    [data-theme="dark"] .border-amber-200 { border-color: rgba(251, 191, 36, 0.3) !important; }
+    [data-theme="dark"] .divide-lineWarm > :not([hidden]) ~ :not([hidden]),
+    [data-theme="dark"] .divide-lineWarm\/70 > :not([hidden]) ~ :not([hidden]),
+    [data-theme="dark"] .divide-lineWarm\/80 > :not([hidden]) ~ :not([hidden]) { border-color: #2E2822 !important; }
+    [data-theme="dark"] .hover\:bg-cream\/40:hover, [data-theme="dark"] .hover\:bg-cream\/45:hover, [data-theme="dark"] .hover\:bg-creamDeep\/50:hover, [data-theme="dark"] .hover\:bg-creamDeep\/60:hover { background-color: rgba(244, 237, 228, 0.05) !important; }
+    [data-theme="dark"] .hover\:bg-peach\/50:hover, [data-theme="dark"] .hover\:bg-peach\/70:hover { background-color: #3A2A20 !important; }
+    [data-theme="dark"] select option { background-color: #1D1916; color: #F4EDE4; }
+        .brand-logo-img { display: block; object-fit: contain; transition: filter 0.2s ease; }
     [data-theme="dark"] .brand-logo-img { filter: brightness(0) invert(0.95); }
     
-    /* Thermal 80mm Receipt Print (PRESERVED) */
+    /* Thermal 50x30 mm Label Print (ECO80BT) */
     #receipt-print-area { display: none; }
     @media print {
-      body { background: #fff !important; background-image: none !important; }
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 50mm !important;
+        height: 30mm !important;
+        background: #fff !important;
+        background-image: none !important;
+        overflow: hidden !important;
+      }
       body * { visibility: hidden !important; }
       #receipt-print-area, #receipt-print-area * { visibility: visible !important; }
       #receipt-print-area {
@@ -443,25 +570,28 @@
         position: fixed;
         left: 0;
         top: 0;
-        width: 72mm;
-        padding: 4mm;
+        width: 50mm;
+        height: 30mm;
+        padding: 1.5mm 2mm;
+        box-sizing: border-box;
+        overflow: hidden;
         background: #fff;
         color: #000;
         font-family: ui-monospace, Menlo, Consolas, monospace;
-        font-size: 12px;
-        line-height: 1.45;
+        font-size: 7px;
+        line-height: 1.24;
       }
-      @page { size: 80mm auto; margin: 0; }
+      @page { size: 50mm 30mm; margin: 0; }
     }
   </style>
 </head>
 <body class="bg-cream text-espresso min-h-screen antialiased">
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full px-3 sm:px-0"></div>
+  <div id="toast-container" class="fixed bottom-24 left-1/2 -translate-x-1/2 sm:bottom-auto sm:left-auto sm:translate-x-0 sm:top-4 sm:right-4 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none w-[calc(100%-2rem)] max-w-xs"></div>
 
   <!-- Modal Container -->
-  <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 backdrop-blur-xs"></div>
+  <div id="modal-root" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-xs"></div>
 
   <!-- App Root -->
   <div id="app" class="min-h-screen"></div>
@@ -493,10 +623,10 @@
       };
 
       const USERS = [
-        { id: 'nico', nama: 'Nico', role: 'staff', status: 'Full Time', targetJam: 8, jatahLibur: 1, pin: '1111', warna: '#0F766E', bg: '#E6F4F1', catatan: 'Barista Full-time' },
-        { id: 'rere', nama: 'Rere', role: 'staff', status: 'Part Time', targetJam: 6, jatahLibur: 1, pin: '1234', warna: '#C2410C', bg: '#FDECE4', catatan: 'Barista Part-time' },
-        { id: 'akbar', nama: 'Akbar', role: 'staff', status: 'Part Time', targetJam: 6, jatahLibur: 1, pin: '3333', warna: '#4F46E5', bg: '#EEF2FF', catatan: 'Jadwal kampus, sering split shift' },
-        { id: 'sadam', nama: 'Sadam', role: 'admin', status: 'Owner / Admin', targetJam: 8, jatahLibur: 1, pin: '1160', warna: '#1E1B18', bg: '#EAE5DF', catatan: 'Akses penuh & kunci jadwal' }
+        { id: 'nico', nama: 'Nico', role: 'staff', status: 'Full Time', targetJam: 8, jatahLibur: 1, warna: '#0F766E', bg: '#E6F4F1', catatan: 'Barista Full-time' },
+        { id: 'rere', nama: 'Rere', role: 'staff', status: 'Part Time', targetJam: 6, jatahLibur: 1, warna: '#C2410C', bg: '#FDECE4', catatan: 'Barista Part-time' },
+        { id: 'akbar', nama: 'Akbar', role: 'staff', status: 'Part Time', targetJam: 6, jatahLibur: 1, warna: '#4F46E5', bg: '#EEF2FF', catatan: 'Jadwal kampus, sering split shift' },
+        { id: 'sadam', nama: 'Sadam', role: 'admin', status: 'Owner / Admin', targetJam: 8, jatahLibur: 1, warna: '#1E1B18', bg: '#EAE5DF', catatan: 'Akses penuh & kunci jadwal' }
       ];
 
       const QUOTES = [
@@ -780,6 +910,7 @@
         } catch (e) {}
         return {
           currentUser: null,
+          authToken: null,
           activeTab: 'dashboard',
           invSubTab: 'keluar', // keluar | masuk | stock | order | opname
           invFilter: 'ALL', // ALL | POKOK | PENDUKUNG | RESTOCK
@@ -979,9 +1110,25 @@
       // =========================================================
       // 3B. SINKRONISASI LIVE KE GOOGLE SHEETS (/api/sheets)
       // =========================================================
+      async function apiFetch(url, options = {}) {
+        const headers = { ...(options.headers || {}) };
+        if (state.authToken) {
+          headers['Authorization'] = `Bearer ${state.authToken}`;
+        }
+        const resp = await fetch(url, { ...options, headers });
+        if (resp.status === 401 && state.currentUser && state.authToken) {
+          state.currentUser = null;
+          state.authToken = null;
+          saveState();
+          render();
+          showToast('Sesi berakhir, silakan login ulang', 'warn');
+        }
+        return resp;
+      }
+
       async function syncToSheets(payload, okMsg) {
         try {
-          const resp = await fetch('/api/sheets', {
+          const resp = await apiFetch('/api/sheets', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -1000,7 +1147,7 @@
 
       async function pullInventoryFromSheets(manual = false) {
         try {
-          const resp = await fetch('/api/sheets?action=inventory');
+          const resp = await apiFetch('/api/sheets?action=inventory');
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok || !data.ok || !Array.isArray(data.rows)) {
             if (manual) showToast('Gagal menarik stok dari Google Sheet', 'warn');
@@ -1107,7 +1254,7 @@
       async function pullAbsenFromSheets(manual = false) {
         try {
           const today = todayISO();
-          const resp = await fetch(`/api/sheets?action=absen&tanggal=${encodeURIComponent(today)}`, { cache: 'no-store' });
+          const resp = await apiFetch(`/api/sheets?action=absen&tanggal=${encodeURIComponent(today)}`, { cache: 'no-store' });
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok || !data.ok) {
             if (manual) showToast('Gagal menarik absen dari Google Sheet', 'warn');
@@ -1169,7 +1316,7 @@
 
       async function pullMutasiFromSheets(manual = false) {
         try {
-          const resp = await fetch('/api/sheets?action=mutasi', { cache: 'no-store' });
+          const resp = await apiFetch('/api/sheets?action=mutasi', { cache: 'no-store' });
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok || !data.ok) return false;
           const items = [];
@@ -1214,7 +1361,7 @@
 
       async function pullOrdersFromSheets(manual = false) {
         try {
-          const resp = await fetch('/api/sheets?action=order', { cache: 'no-store' });
+          const resp = await apiFetch('/api/sheets?action=order', { cache: 'no-store' });
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok || !data.ok || !Array.isArray(data.rows)) return false;
           const orders = data.rows
@@ -1239,7 +1386,7 @@
 
       async function pullKasirFromSheets(manual = false) {
         try {
-          const resp = await fetch('/api/sheets?action=kasir', { cache: 'no-store' });
+          const resp = await apiFetch('/api/sheets?action=kasir', { cache: 'no-store' });
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok || !data.ok || !Array.isArray(data.rows)) return false;
           const logs = data.rows
@@ -1266,7 +1413,7 @@
 
       async function pullJadwalFromSheets(manual = false) {
         try {
-          const resp = await fetch('/api/sheets?action=jadwal', { cache: 'no-store' });
+          const resp = await apiFetch('/api/sheets?action=jadwal', { cache: 'no-store' });
           const data = await resp.json().catch(() => ({}));
           if (!resp.ok || !data.ok || !Array.isArray(data.rows) || !data.rows.length) return false;
           // Parse flexible rows: [pekan/tanggal, nama, hari, tipe, s1m, s1s, s2m, s2s, locked]
@@ -1275,7 +1422,16 @@
             const weekKey = String(r[0] || '').trim();
             const nama = String(r[1] || '').trim();
             const hari = String(r[2] || '').trim();
-            if (!weekKey || !/^\d{4}-\d{2}-\d{2}$/.test(weekKey) || !nama || !DAYS.includes(hari)) return;
+            if (!weekKey || !/^\d{4}-\d{2}-\d{2}$/.test(weekKey)) return;
+            if (!state.schedules[weekKey]) {
+              state.schedules[weekKey] = buildEmptyWeekTemplate(null);
+            }
+            if (nama === '__LOCK__') {
+              state.schedules[weekKey].locked = String(r[8] || '').toLowerCase() === 'true' || String(r[8] || '').toLowerCase() === 'terkunci';
+              applied++;
+              return;
+            }
+            if (!nama || !DAYS.includes(hari)) return;
             if (!state.schedules[weekKey]) {
               state.schedules[weekKey] = buildEmptyWeekTemplate(null);
             }
@@ -1382,18 +1538,13 @@
       }
 
       function updateGpsBadge() {
-        const coordsEl = document.getElementById('live-gps-coords');
         const statusEl = document.getElementById('live-gps-status');
-        if (coordsEl) {
-          coordsEl.textContent = `${gpsState.lat.toFixed(5)}, ${gpsState.lng.toFixed(5)} (±${gpsState.accuracy}m)`;
-        }
+        const dotEl = document.getElementById('live-gps-dot');
         if (statusEl) {
-          const inRange = gpsState.distanceM <= CONFIG.maxRadiusM;
-          statusEl.textContent = gpsState.simulated
-            ? `Mode Simulasi • Di Area Outlet (${gpsState.updatedAt})`
-            : inRange
-              ? `Aktif Real-Time • Dalam Radius ${gpsState.distanceM}m`
-              : `Aktif Real-Time • Di Luar Radius (${gpsState.distanceM}m)`;
+          statusEl.textContent = gpsState.simulated ? 'GPS Tidak Aktif' : 'GPS Aktif';
+        }
+        if (dotEl) {
+          dotEl.className = `w-2 h-2 rounded-full shrink-0 ${gpsState.simulated ? 'bg-amber-500' : 'bg-emerald-500 live-dot'}`;
         }
       }
 
@@ -1536,29 +1687,34 @@
         return `
           <div class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-cream">
             <div class="w-full max-w-4xl grid md:grid-cols-12 gap-5 items-stretch">
-              <!-- Panel Kiri: Identitas Kopi 116 -->
-              <div class="md:col-span-5 bg-sage rounded-3xl p-6 sm:p-7 flex flex-col justify-between shadow-soft border border-white/60">
+              <!-- Panel Kiri: Identitas Kopi 116 (Ringkas di HP) -->
+              <div class="md:col-span-5 bg-sage rounded-3xl p-4 sm:p-6 md:p-7 flex flex-col justify-between shadow-soft border border-white/50">
                 <div>
-                  <div class="mb-6">
-                    <img src="${LOGO_DATA_URI}" alt="116 BREW" class="brand-logo-img h-10 w-auto mb-2" />
-                    <div class="text-xs font-bold text-sageDeep tracking-wide">${esc(CONFIG.storeName)} • Portal Operasional Tim</div>
+                  <div class="flex items-center justify-between md:block mb-0 md:mb-6">
+                    <div>
+                      <img src="${LOGO_DATA_URI}" alt="116 BREW" class="brand-logo-img h-8 md:h-10 w-auto md:mb-2" />
+                      <div class="text-[11px] md:text-xs font-semibold text-sageDeep mt-0.5 md:mt-0">${esc(CONFIG.outletShort)}</div>
+                    </div>
+                    <div class="md:hidden px-3 py-1.5 rounded-xl bg-espresso text-white text-xs font-semibold tabular">
+                      ${formatClockShort(new Date())} WIB
+                    </div>
                   </div>
-                  <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-espresso leading-tight">
+                  <h1 class="hidden md:block text-2xl sm:text-3xl font-semibold tracking-tight text-espresso leading-tight">
                     Selamat datang di shift hari ini.
                   </h1>
-                  <p class="mt-3 text-sm text-espresso/75 leading-relaxed">
-                    Pilih nama petugas lalu masukkan PIN 4 digit. Data stok, absensi GPS, dan jadwal pekanan langsung mengikuti akun masing-masing.
+                  <p class="hidden md:block mt-3 text-sm text-espresso/75 leading-relaxed">
+                    Pilih nama petugas lalu masukkan PIN 4 digit untuk mengakses stok, absensi GPS, dan jadwal pekanan.
                   </p>
                 </div>
 
-                <div class="mt-6 bg-espresso text-white rounded-2xl p-4 shadow-darkCard">
+                <div class="hidden md:block mt-6 bg-espresso text-white rounded-2xl p-4 shadow-darkCard">
                   <div class="flex items-center justify-between text-xs text-white/65 mb-1">
                     <span>Waktu Server Lokal</span>
                     <span class="inline-flex items-center gap-1.5 text-emerald-400">
                       <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span> Aktif
                     </span>
                   </div>
-                  <div id="live-clock-main" class="text-2xl font-bold tabular tracking-tight">${formatClock(new Date())}</div>
+                  <div id="live-clock-main" class="text-2xl font-semibold tabular tracking-tight">${formatClock(new Date())}</div>
                   <div class="text-xs text-white/65 mt-1">${esc(getTodayDayName())}, ${esc(todayISO())} • Sleman, DIY</div>
                 </div>
               </div>
@@ -1598,10 +1754,7 @@
                     <i data-lucide="arrow-right" class="w-5 h-5 text-white/70"></i>
                   </button>
 
-                  <div class="mt-4 text-[11px] text-mocha bg-cream/80 rounded-xl px-3.5 py-2.5 border border-lineWarm flex flex-wrap items-center justify-between gap-2">
-                    <span>PIN Demo Preview:</span>
-                    <span class="font-medium tabular text-espresso">Nico 1111 · Rere 1234 · Akbar 3333</span>
-                  </div>
+
                 ` : `
                   <div class="flex items-center justify-between mb-5">
                     <button type="button" id="btn-back-users" class="tactile-btn inline-flex items-center gap-1.5 text-sm font-medium text-mocha hover:text-espresso px-3 py-1.5 rounded-xl bg-cream border border-lineWarm">
@@ -1623,10 +1776,10 @@
                   </div>
 
                   <!-- PIN Dots -->
-                  <div class="flex items-center justify-center gap-3 mb-6">
+                  <div id="pin-dots-wrap" class="flex items-center justify-center gap-3 mb-6">
                     ${[0, 1, 2, 3].map(i => `
                       <div class="w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-2xl font-bold tabular transition-all ${
-                        pinBuffer.length > i ? 'border-espresso bg-peach/60 text-espresso' : 'border-lineWarm bg-cream/60 text-mocha/30'
+                        pinBuffer.length > i ? 'pin-dot-filled border-espresso bg-peach/60 text-espresso' : 'border-lineWarm bg-cream/60 text-mocha/30'
                       }">
                         ${pinBuffer.length > i ? '•' : ''}
                       </div>
@@ -1651,11 +1804,7 @@
                     </button>
                   </div>
 
-                  ${picked.role !== 'admin' ? `
-                    <p class="text-center text-[11px] text-mocha mt-4">
-                      Petunjuk PIN demo <strong>${esc(picked.nama)}</strong>: <span class="font-mono font-bold text-espresso">${esc(picked.pin)}</span>
-                    </p>
-                  ` : ''}
+
                 `}
               </div>
             </div>
@@ -1671,7 +1820,7 @@
         const restockCount = state.inventory.filter(i => getStockStatus(i) === 'PERLU RESTOCK').length;
         const navItems = [
           { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
-          { id: 'inventory', label: 'Inventory', icon: 'package', badge: restockCount > 0 ? restockCount : null },
+          { id: 'inventory', label: 'Inventory', icon: 'package', badge: isAdmin() && restockCount > 0 ? restockCount : null },
           { id: 'absen', label: 'Absen', icon: 'map-pin-check' },
           { id: 'kasir', label: 'Kasir', icon: 'receipt' },
           { id: 'jadwal', label: 'Jadwal', icon: 'calendar-days' }
@@ -1691,7 +1840,7 @@
 
                 <!-- Profile Card -->
                 <div class="ds-card p-3.5 mb-5 flex items-center gap-3">
-                  <div class="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-extrabold text-lg text-white shadow-tactile shrink-0 border-2 border-paper" style="background:${u.warna}">
+                  <div class="w-11 h-11 rounded-2xl flex items-center justify-center font-display font-semibold text-lg text-white shadow-tactile shrink-0 border-2 border-paper" style="background:${u.warna}">
                     ${esc(u.nama.charAt(0))}
                   </div>
                   <div class="min-w-0">
@@ -1748,11 +1897,11 @@
               <!-- Mobile / Tablet Sticky Top Header -->
               <header class="lg:hidden sticky top-0 z-30 bg-cream/88 backdrop-blur-md border-b border-lineWarm px-4 py-3 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-display font-extrabold text-sm shadow-tactile border-2 border-paper shrink-0" style="background:${u.warna}">
+                  <div class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-display font-semibold text-sm shadow-tactile border-2 border-paper shrink-0" style="background:${u.warna}">
                     ${esc(u.nama.charAt(0))}
                   </div>
                   <div class="min-w-0">
-                    <div class="font-display font-extrabold text-sm leading-tight text-espresso truncate">${esc(CONFIG.storeName)}</div>
+                    <div class="font-display font-semibold text-sm leading-tight text-espresso truncate">${esc(CONFIG.storeName)}</div>
                     <div class="text-[11px] text-mocha flex items-center gap-1.5 truncate">
                       <span>${esc(u.nama)} • ${isAdmin() ? 'Admin' : esc(u.status)}</span>
                       <span class="hidden sm:inline text-lineWarm">|</span>
@@ -1831,6 +1980,13 @@
             : `${myShift.s1m || '--'}–${myShift.s1s || '--'}${myShift.s2m ? ` & ${myShift.s2m}–${myShift.s2s}` : ''}`;
 
         const shiftBadge = !myShift ? 'Belum diatur' : myShift.tipe;
+        const heroNextMap = {
+          idle: { jenis: 'Jam Masuk 1', icon: 'log-in', bg: 'bg-teal-500 hover:bg-teal-400 text-white' },
+          s1: { jenis: 'Jam Keluar 1', icon: 'log-out', bg: 'bg-teal-600/90 hover:bg-teal-500 text-white' },
+          break: { jenis: 'Jam Masuk 2', icon: 'play', bg: 'bg-orange-500 hover:bg-orange-400 text-white' },
+          s2: { jenis: 'Jam Keluar 2', icon: 'square', bg: 'bg-orange-600/90 hover:bg-orange-500 text-white' }
+        };
+        const heroNext = heroNextMap[t.phase] || null;
 
         const teamToday = ['Nico', 'Rere', 'Akbar'].map(nama => {
           const sh = weekData.rows[nama]?.[todayDay];
@@ -1847,7 +2003,7 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-sageDark"></span>
                 ${esc(todayDay)}, ${esc(todayISO())}
               </div>
-              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso leading-tight">
+              <h1 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-espresso leading-tight">
                 ${greetText}, ${esc(u.nama)}!
               </h1>
               <p class="text-xs sm:text-sm text-mocha mt-0.5">
@@ -1861,9 +2017,9 @@
               <button type="button" data-quick-nav="inventory:keluar" class="ds-btn ds-btn-soft text-xs sm:text-sm px-4 py-2.5">
                 <i data-lucide="arrow-up-right" class="w-4 h-4 text-sesi1"></i> Input Keluar
               </button>
-              <button type="button" id="btn-sync-all" class="ds-btn ds-btn-soft text-xs sm:text-sm px-3.5 py-2.5" title="Tarik data terbaru semua modul">
-                <i data-lucide="refresh-cw" class="w-4 h-4 text-sageDark"></i>
-                <span class="hidden sm:inline">${state.lastSyncAt ? `Sinkron (${esc(state.lastSyncAt)})` : 'Sinkron'}</span>
+              <button type="button" id="btn-sync-all" ${isSyncingAll ? 'disabled' : ''} class="ds-btn ds-btn-soft text-xs sm:text-sm px-3.5 py-2.5" title="Tarik data terbaru semua modul">
+                <i data-lucide="refresh-cw" class="w-4 h-4 text-sageDark ${isSyncingAll ? 'animate-spin' : ''}"></i>
+                <span class="hidden sm:inline">${isSyncingAll ? 'Menyinkronkan...' : (state.lastSyncAt ? `Sinkron (${esc(state.lastSyncAt)})` : 'Sinkron')}</span>
               </button>
             </div>
           </div>
@@ -1927,6 +2083,21 @@
                       <div class="text-xs font-semibold font-num text-paper mt-0.5">${t.m2 || '--:--'} – ${t.k2 || '--:--'}</div>
                     </div>
                   </div>
+
+                  <!-- Contextual 1-Tap Shift Action -->
+                  <div class="mt-3">
+                    ${heroNext ? `
+                      <button type="button" id="btn-hero-quick-absen" data-jenis="${heroNext.jenis}" class="tactile-btn w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-colors shadow-tactile ${heroNext.bg}">
+                        <i data-lucide="${heroNext.icon}" class="w-3.5 h-3.5"></i>
+                        <span>Catat ${heroNext.jenis}</span>
+                      </button>
+                    ` : `
+                      <div class="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-[11px] font-medium text-paper/65">
+                        <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-teal-300"></i>
+                        <span>Shift hari ini selesai</span>
+                      </div>
+                    `}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1940,7 +2111,7 @@
                   </span>
                   <span class="ds-pill ${myShift?.tipe === 'LIBUR' ? 'ds-pill-neutral' : 'ds-pill-dark'}">${esc(shiftBadge)}</span>
                 </div>
-                <div class="font-display text-xl sm:text-2xl font-extrabold text-espresso font-num leading-snug">
+                <div class="font-display text-xl sm:text-2xl font-semibold text-espresso font-num leading-snug">
                   ${esc(shiftText)}
                 </div>
                 <div class="text-xs text-espresso/65 mt-1">${esc(todayDay)} · Target ${u.targetJam} jam/hari</div>
@@ -1953,12 +2124,13 @@
                     <i data-lucide="refresh-cw" class="w-3 h-3"></i> Ganti
                   </button>
                 </div>
-                <p class="text-sm font-semibold text-espresso leading-relaxed">“${esc(quote.text)}”</p>
+                <p class="text-xs sm:text-[13px] italic font-normal text-espresso/75 leading-relaxed">“${esc(quote.text)}”</p>
                 <div class="text-xs text-espresso/65 mt-1.5 font-medium">— ${esc(quote.author)}</div>
               </div>
             </div>
           </div>
 
+          ${isAdmin() ? `
           <!-- 4 Monthly & Operational KPI Cards -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
             <div class="ds-card p-4 sm:p-5">
@@ -2010,13 +2182,15 @@
             </button>
           </div>
 
+          ` : ''}
+
           ${isAdmin() ? `
             <!-- KHUSUS ADMIN: Monitor & Kendali Running Time Semua Petugas -->
             <div class="ds-card p-5 mb-5">
               <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div class="flex items-center gap-2.5">
                   <span class="ds-pill ds-pill-dark">ADMIN</span>
-                  <h2 class="font-display text-base font-extrabold text-espresso">Monitor & Kendali Running Time Karyawan</h2>
+                  <h2 class="font-display text-base font-semibold text-espresso">Monitor & Kendali Running Time Karyawan</h2>
                 </div>
                 <span class="text-xs text-mocha">Kontrol langsung Sesi 1 (Teal) & Sesi 2 (Oranye)</span>
               </div>
@@ -2048,30 +2222,30 @@
             </div>
           ` : ''}
 
-          <!-- Shift Tim Hari Ini & Alert Restock Cepat -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-6 ds-card p-5">
+          <!-- Shift Tim Hari Ini (+ Alert Restock khusus Admin) -->
+          <div class="grid grid-cols-1 ${isAdmin() ? 'lg:grid-cols-12' : ''} gap-4">
+            <div class="${isAdmin() ? 'lg:col-span-6' : ''} ds-card p-5">
               <div class="flex items-center justify-between mb-3.5">
-                <h2 class="font-display text-sm font-extrabold text-espresso flex items-center gap-2">
+                <h2 class="text-sm font-semibold text-espresso flex items-center gap-2">
                   <span class="w-7 h-7 rounded-xl bg-sesi1Light text-sesi1 inline-flex items-center justify-center">
                     <i data-lucide="users" class="w-3.5 h-3.5"></i>
                   </span>
                   Tim Hari Ini (${esc(todayDay)})
                 </h2>
-                <button type="button" data-quick-nav="jadwal" class="text-xs font-bold text-sageDark hover:underline">Lihat Jadwal</button>
+                <button type="button" data-quick-nav="jadwal" class="text-xs font-semibold text-sageDark hover:underline">Lihat Jadwal</button>
               </div>
-              <div class="space-y-2.5">
+              <div class="grid grid-cols-1 ${isAdmin() ? '' : 'sm:grid-cols-3'} gap-2.5">
                 ${teamToday.map(({ nama, sh, tm, warna }) => {
                   const statusLbl = tm.phase === 's1' ? 'Shift 1 Aktif' : tm.phase === 's2' ? 'Shift 2 Aktif' : (sh?.tipe === 'LIBUR' ? 'Libur' : 'Belum Masuk');
                   const badgeCls = tm.phase === 's1' ? 'ds-pill-s1' : tm.phase === 's2' ? 'ds-pill-s2' : 'ds-pill-neutral';
                   return `
                     <div class="ds-card-inset flex items-center justify-between p-3 gap-3">
                       <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs shrink-0" style="background:${warna}">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-semibold text-xs shrink-0" style="background:${warna}">
                           ${esc(nama.charAt(0))}
                         </div>
                         <div class="min-w-0">
-                          <div class="font-display font-bold text-sm text-espresso truncate">${esc(nama)}</div>
+                          <div class="font-semibold text-sm text-espresso truncate">${esc(nama)}</div>
                           <div class="text-xs text-mocha font-num truncate">${sh?.tipe === 'LIBUR' ? 'Libur terjadwal' : `${sh?.s1m || '--'}–${sh?.s1s || '--'}${sh?.s2m ? ` & ${sh.s2m}–${sh.s2s}` : ''}`}</div>
                         </div>
                       </div>
@@ -2082,30 +2256,32 @@
               </div>
             </div>
 
-            <div class="lg:col-span-6 ds-card p-5">
-              <div class="flex items-center justify-between mb-3.5">
-                <h2 class="font-display text-sm font-extrabold text-espresso flex items-center gap-2">
-                  <span class="w-7 h-7 rounded-xl bg-peach text-sesi2 inline-flex items-center justify-center">
-                    <i data-lucide="package-minus" class="w-3.5 h-3.5"></i>
-                  </span>
-                  Bahan Perlu Restock Teratas
-                </h2>
-                <button type="button" data-quick-nav="inventory:restock" class="text-xs font-bold text-sesi2 hover:underline">Semua (${restockItems.length})</button>
-              </div>
-              <div class="space-y-2.5">
-                ${restockItems.length === 0
-                  ? `<div class="ds-card-inset p-4 text-center text-xs font-semibold text-sageDeep">Semua bahan aktif berada di atas batas minimum.</div>`
-                  : restockItems.slice(0, 4).map(item => `
-                    <div class="ds-card-inset flex items-center justify-between p-3 gap-3">
-                      <div class="min-w-0">
-                        <div class="font-display font-bold text-xs sm:text-sm text-espresso truncate">${esc(item.nama)}</div>
-                        <div class="text-[11px] text-mocha font-num">Min: ${item.min} ${esc(item.satuan)}</div>
+            ${isAdmin() ? `
+              <div class="lg:col-span-6 ds-card p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h2 class="text-sm font-semibold text-espresso flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-xl bg-peach text-sesi2 inline-flex items-center justify-center">
+                      <i data-lucide="package-minus" class="w-3.5 h-3.5"></i>
+                    </span>
+                    Bahan Perlu Restock Teratas
+                  </h2>
+                  <button type="button" data-quick-nav="inventory:restock" class="text-xs font-semibold text-sesi2 hover:underline">Semua (${restockItems.length})</button>
+                </div>
+                <div class="space-y-2">
+                  ${restockItems.length === 0
+                    ? `<div class="ds-card-inset p-4 text-center text-xs font-medium text-sageDeep">Semua bahan aktif berada di atas batas minimum.</div>`
+                    : restockItems.slice(0, 4).map(item => `
+                      <div class="ds-card-inset flex items-center justify-between p-3 gap-3">
+                        <div class="min-w-0">
+                          <div class="font-semibold text-xs sm:text-sm text-espresso truncate">${esc(item.nama)}</div>
+                          <div class="text-[11px] text-mocha font-num">Min: ${item.min} ${esc(item.satuan)}</div>
+                        </div>
+                        <span class="ds-pill ds-pill-danger font-num shrink-0">Sisa ${item.stok}</span>
                       </div>
-                      <span class="ds-pill ds-pill-danger font-num shrink-0">Sisa ${item.stok}</span>
-                    </div>
-                  `).join('')}
+                    `).join('')}
+                </div>
               </div>
-            </div>
+            ` : ''}
           </div>
         `;
       }
@@ -2161,7 +2337,35 @@
             </div>
 
             <div class="ds-card overflow-hidden">
-              <div class="overflow-x-auto">
+              <!-- Tampilan Daftar Ringkas Khusus HP -->
+              <div class="sm:hidden divide-y divide-lineWarm/70">
+                ${filtered.length === 0 ? `
+                  <div class="px-4 py-8 text-center text-xs font-medium text-mocha">Tidak ada bahan aktif yang cocok.</div>
+                ` : filtered.map(item => {
+                  const st = getStockStatus(item);
+                  const isLow = st === 'PERLU RESTOCK';
+                  const pillCls = isLow ? 'ds-pill-danger' : st === 'Nonaktif' ? 'ds-pill-neutral' : 'ds-pill-s1';
+                  const safeTarget = Math.max(1, Number(item.min) * 2);
+                  const barPct = Math.min(100, Math.round((Number(item.stok) / safeTarget) * 100));
+                  return `
+                    <div class="px-4 py-3 flex items-center justify-between gap-3">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-semibold text-sm text-espresso truncate">${esc(item.nama)}</div>
+                        <div class="text-[11px] text-mocha mt-0.5">${esc(item.jenis)} · Min ${item.min} ${esc(item.satuan)}</div>
+                        <div class="mt-1.5 w-24 h-1 rounded-full bg-creamDeep overflow-hidden">
+                          <div class="h-full rounded-full" style="width:${barPct}%;background:${isLow ? '#DC2626' : '#0F766E'}"></div>
+                        </div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <div class="text-base font-semibold font-num ${isLow ? 'text-red-700' : 'text-espresso'}">${item.stok} <span class="text-[11px] font-normal text-mocha">${esc(item.satuan)}</span></div>
+                        <span class="ds-pill ${pillCls} mt-0.5">${esc(st)}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="hidden sm:block overflow-x-auto">
                 <table class="w-full text-sm text-left">
                   <thead class="bg-cream/90 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
                     <tr>
@@ -2219,7 +2423,7 @@
                     <span class="w-9 h-9 rounded-2xl ${isMasuk ? 'bg-sesi1Light text-sesi1' : 'bg-sesi2Light text-sesi2'} flex items-center justify-center shrink-0">
                       <i data-lucide="${isMasuk ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
                     </span>
-                    <h2 class="font-display text-base font-extrabold text-espresso">${isMasuk ? 'Input Barang Masuk' : 'Input Barang Keluar'}</h2>
+                    <h2 class="font-display text-base font-semibold text-espresso">${isMasuk ? 'Input Barang Masuk' : 'Input Barang Keluar'}</h2>
                   </div>
                   <span class="ds-pill ds-pill-ok">PIC: ${esc(u.nama)}</span>
                 </div>
@@ -2251,13 +2455,13 @@
 
               <div class="lg:col-span-7 ds-card p-5">
                 <div class="flex items-center justify-between mb-3.5">
-                  <h3 class="font-display text-sm font-extrabold text-espresso">Riwayat ${isMasuk ? 'Barang Masuk' : 'Barang Keluar'} Terbaru</h3>
+                  <h3 class="font-display text-sm font-semibold text-espresso">Riwayat ${isMasuk ? 'Barang Masuk' : 'Barang Keluar'} Terbaru</h3>
                   <span class="ds-pill ds-pill-neutral font-num">${recent.length} transaksi</span>
                 </div>
                 ${recent.length === 0 ? `<div class="ds-card-inset text-xs font-semibold text-mocha py-10 text-center">Belum ada transaksi tercatat.</div>` : `
                   <div class="space-y-2.5">
                     ${recent.map(m => `
-                      <div class="ds-card-inset flex items-center justify-between p-3 gap-3">
+                      <div class="ds-card-inset border-l-4 ${isMasuk ? 'border-l-sesi1' : 'border-l-sesi2'} flex items-center justify-between p-3 gap-3">
                         <div class="min-w-0">
                           <div class="font-display font-bold text-sm text-espresso truncate">${esc(m.nama)}</div>
                           <div class="text-xs text-mocha mt-0.5">${esc(m.tanggal)} • PIC: <strong class="text-espresso">${esc(m.pic)}</strong>${m.keterangan ? ` • ${esc(m.keterangan)}` : ''}</div>
@@ -2296,7 +2500,7 @@
                 <div>
                   <div class="flex items-center gap-2">
                     <span class="ds-pill bg-sesi2 text-white text-[10px]">OTOMATIS</span>
-                    <h3 class="font-display text-sm font-extrabold text-espresso">Rekomendasi Order Gudang (${autoRecs.length} bahan kritis)</h3>
+                    <h3 class="font-display text-sm font-semibold text-espresso">Rekomendasi Order Gudang (${autoRecs.length} bahan kritis)</h3>
                   </div>
                   <p class="text-[11px] text-espresso/75 mt-0.5">Saran pesan dihitung dari Batas Aman (2× Min) − Stok Saat Ini.</p>
                 </div>
@@ -2325,7 +2529,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <form id="form-order" class="lg:col-span-5 ds-card p-5 space-y-3.5">
                 <div class="flex items-center justify-between">
-                  <h2 class="font-display text-base font-extrabold text-espresso">Buat Order Gudang</h2>
+                  <h2 class="font-display text-base font-semibold text-espresso">Buat Order Gudang</h2>
                   <span class="ds-pill ds-pill-dark text-[10px]">ADMIN</span>
                 </div>
                 <div>
@@ -2360,7 +2564,7 @@
 
               <div class="lg:col-span-7 ds-card p-5">
                 <div class="flex items-center justify-between mb-3.5">
-                  <h3 class="font-display text-sm font-extrabold text-espresso">Daftar Order Gudang</h3>
+                  <h3 class="font-display text-sm font-semibold text-espresso">Daftar Order Gudang</h3>
                   <span class="ds-pill ds-pill-neutral font-num">${state.orders.length} order</span>
                 </div>
                 <div class="space-y-2.5">
@@ -2387,7 +2591,7 @@
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="ds-pill ds-pill-dark text-[10px]">ADMIN</span>
-                    <h2 class="font-display text-base font-extrabold text-espresso">Stock Opname Mingguan (Setiap Rabu)</h2>
+                    <h2 class="font-display text-base font-semibold text-espresso">Stock Opname Mingguan (Setiap Rabu)</h2>
                     <span class="ds-pill ds-pill-ok font-num">${countedCount}/${activeItems.length} dihitung</span>
                   </div>
                   <p class="text-xs text-mocha mt-1">Isi jumlah fisik aktual di rak; selisih dihitung otomatis untuk seluruh bahan aktif.</p>
@@ -2402,7 +2606,32 @@
                 </div>
               </div>
 
-              <div class="overflow-x-auto rounded-2xl border border-lineWarm">
+              <!-- Tampilan Daftar Ringkas Khusus HP (Input Satu Tangan) -->
+              <div class="sm:hidden divide-y divide-lineWarm/70 rounded-2xl border border-lineWarm overflow-hidden">
+                ${activeItems.map(item => {
+                  const val = state.soDraft[item.nama];
+                  const hasVal = val !== undefined && val !== '';
+                  const numFisik = hasVal ? Number(val) : null;
+                  const selisih = hasVal ? numFisik - item.stok : null;
+                  const st = !hasVal ? 'Belum' : selisih === 0 ? 'Sesuai' : selisih < 0 ? `${selisih}` : `+${selisih}`;
+                  const cls = !hasVal ? 'ds-pill-neutral' : selisih === 0 ? 'ds-pill-s1' : selisih < 0 ? 'ds-pill-danger' : 'ds-pill-warn';
+                  return `
+                    <div class="px-3.5 py-3 flex items-center justify-between gap-3 bg-paper">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-semibold text-sm text-espresso truncate">${esc(item.nama)}</div>
+                        <div class="mt-0.5 flex items-center gap-1.5 text-[11px] text-mocha font-num">
+                          <span>Sistem: <strong class="text-espresso">${item.stok}</strong> ${esc(item.satuan)}</span>
+                          <span class="ds-pill ${cls} py-0.5 px-2 text-[10px]">${st}</span>
+                        </div>
+                      </div>
+                      <input type="number" min="0" data-so-input="${esc(item.nama)}" value="${hasVal ? esc(val) : ''}" placeholder="-"
+                        class="ds-input w-20 px-2 py-2 bg-cream/60 text-center font-num font-semibold text-sm shrink-0" />
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="hidden sm:block overflow-x-auto rounded-2xl border border-lineWarm">
                 <table class="w-full text-sm text-left">
                   <thead class="bg-cream/90 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
                     <tr>
@@ -2449,7 +2678,7 @@
         return `
           <div class="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso">Inventory Gudang</h1>
+              <h1 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-espresso">Inventory Gudang</h1>
               <p class="text-xs sm:text-sm text-mocha mt-0.5">Pantau stok sistem & catat mutasi atas nama <strong class="text-espresso">${esc(u.nama)}</strong>.</p>
               <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
                 <span class="ds-pill ds-pill-neutral font-num">${activeItems.length} bahan aktif</span>
@@ -2502,17 +2731,14 @@
           body = `
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div class="lg:col-span-6 ds-card p-5 space-y-4">
-                <!-- GPS Real-time Bar (Espresso Contrast) -->
-                <div class="ds-card-dark p-4 flex items-center justify-between gap-3">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 text-[11px] font-bold ${gpsState.simulated ? 'text-amber-300' : 'text-teal-300'}">
-                      <span class="w-2 h-2 rounded-full ${gpsState.simulated ? 'bg-amber-400' : 'bg-emerald-400'} live-dot shrink-0"></span>
-                      <span id="live-gps-status" class="truncate">${gpsState.simulated ? `Mode Simulasi • Di Area Outlet (${gpsState.updatedAt})` : `Aktif Real-Time • Radius ${gpsState.distanceM}m`}</span>
-                    </div>
-                    <div id="live-gps-coords" class="text-xs font-num text-paper/85 mt-1 truncate">${gpsState.lat.toFixed(5)}, ${gpsState.lng.toFixed(5)} (±${gpsState.accuracy}m)</div>
+                <!-- GPS Status (Sederhana) -->
+                <div class="ds-card-inset px-4 py-3 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2 text-xs font-semibold ${gpsState.simulated ? 'text-mocha' : 'text-sesi1'}">
+                    <span id="live-gps-dot" class="w-2 h-2 rounded-full ${gpsState.simulated ? 'bg-amber-500' : 'bg-emerald-500 live-dot'} shrink-0"></span>
+                    <span id="live-gps-status">${gpsState.simulated ? 'GPS Tidak Aktif' : 'GPS Aktif'}</span>
                   </div>
-                  <button type="button" id="btn-refresh-gps" class="tactile-btn px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-paper shrink-0 inline-flex items-center gap-1.5">
-                    <i data-lucide="locate-fixed" class="w-3.5 h-3.5 text-peach"></i> Refresh
+                  <button type="button" id="btn-refresh-gps" class="tactile-btn px-3 py-1.5 rounded-xl bg-paper border border-lineWarm text-xs font-semibold text-espresso shrink-0">
+                    Refresh
                   </button>
                 </div>
 
@@ -2536,7 +2762,7 @@
                     ${jenisList.map(j => {
                       const active = state.absenSelectedJenis === j.id;
                       return `
-                        <button type="button" data-select-jenis="${j.id}" class="tactile-btn py-3.5 px-3 rounded-2xl border-2 text-xs sm:text-sm font-display font-extrabold flex items-center justify-center gap-2 ${active ? j.cls : j.idle}">
+                        <button type="button" data-select-jenis="${j.id}" class="tactile-btn py-3.5 px-3 rounded-2xl border-2 text-xs sm:text-sm font-display font-semibold flex items-center justify-center gap-2 ${active ? j.cls : j.idle}">
                           <i data-lucide="${j.icon}" class="w-4 h-4 shrink-0"></i>
                           <span>${esc(j.id)}</span>
                         </button>
@@ -2553,7 +2779,7 @@
 
               <div class="lg:col-span-6 ds-card p-5">
                 <div class="flex items-center justify-between mb-3.5">
-                  <h3 class="font-display text-sm font-extrabold text-espresso">Status Hari Ini — ${esc(targetPic)}</h3>
+                  <h3 class="font-display text-sm font-semibold text-espresso">Status Hari Ini — ${esc(targetPic)}</h3>
                   <span class="ds-pill ds-pill-neutral font-num">${todayISO()}</span>
                 </div>
                 <div class="grid grid-cols-2 gap-3 mb-4">
@@ -2594,7 +2820,7 @@
                 <span class="w-9 h-9 rounded-2xl ${isIzin ? 'bg-sesi1Light text-sesi1' : 'bg-peach text-sesi2'} flex items-center justify-center">
                   <i data-lucide="${isIzin ? 'file-text' : 'sun'}" class="w-4 h-4"></i>
                 </span>
-                <h2 class="font-display text-base font-extrabold text-espresso">${isIzin ? 'Form Pengajuan Izin' : 'Form Pengajuan Libur'}</h2>
+                <h2 class="font-display text-base font-semibold text-espresso">${isIzin ? 'Form Pengajuan Izin' : 'Form Pengajuan Libur'}</h2>
               </div>
               <p class="text-xs text-mocha mb-4">Pengajuan dikirim atas nama <strong class="text-espresso">${esc(targetPic)}</strong> & dapat diteruskan ke WhatsApp Admin.</p>
               <form id="form-izin" data-izin-tipe="${isIzin ? 'IZIN' : 'LIBUR'}" class="space-y-3.5">
@@ -2654,7 +2880,35 @@
         } else {
           body = `
             <div class="ds-card overflow-hidden">
-              <div class="overflow-x-auto">
+              <!-- Tampilan Daftar Ringkas Khusus HP -->
+              <div class="sm:hidden divide-y divide-lineWarm/70">
+                ${state.absenLog.length === 0 ? `
+                  <div class="px-4 py-8 text-center text-xs text-mocha">Belum ada riwayat absen bulan ini.</div>
+                ` : state.absenLog.map(a => `
+                  <div class="px-4 py-3 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <span class="font-semibold text-sm text-espresso">${esc(a.petugas)}</span>
+                        <span class="text-xs text-mocha font-num ml-1.5">${esc(a.tanggal)}</span>
+                      </div>
+                      <span class="ds-pill ds-pill-ok text-[10px] shrink-0">${esc(a.status)}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-[11px] text-mocha font-num">
+                      <span>S1: <strong class="text-sesi1">${esc(a.m1 || '-')}–${esc(a.k1 || '-')}</strong> · S2: <strong class="text-sesi2">${esc(a.m2 || '-')}–${esc(a.k2 || '-')}</strong></span>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <strong class="text-espresso">${a.totalJam.toFixed(1)}j</strong>
+                        ${isAdmin() ? `
+                          <button type="button" data-absen-edit="${esc(a.id)}" class="tactile-btn px-2 py-1 rounded-lg bg-cream border border-lineWarm text-[10px] font-semibold text-espresso">
+                            Koreksi
+                          </button>
+                        ` : ''}
+                      </div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="hidden sm:block overflow-x-auto">
                 <table class="w-full text-sm text-left">
                   <thead class="bg-cream/90 border-b border-lineWarm text-[11px] uppercase tracking-wider text-mocha">
                     <tr>
@@ -2696,16 +2950,36 @@
           `;
         }
 
+        const absSummary = state.absenSummary[targetPic] || { totalJam: 0, lembur: 0, libur: 0, hariKerja: 0 };
         return `
           <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso">Absensi Harian & GPS</h1>
+              <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-espresso">Absensi Harian & GPS</h1>
               <p class="text-xs sm:text-sm text-mocha mt-0.5">Timer dashboard berjalan otomatis sesuai Jam Masuk 1/2 & Keluar 1/2.</p>
             </div>
             <span class="ds-pill ${gpsState.simulated ? 'ds-pill-warn' : 'ds-pill-s1'}">
-              ${gpsState.simulated ? 'Mode Simulasi GPS' : `GPS Aktif • ${gpsState.distanceM}m`}
+              ${gpsState.simulated ? 'GPS Tidak Aktif' : 'GPS Aktif'}
             </span>
           </div>
+          <!-- Ringkasan Bulanan (Dipindah dari Dashboard Petugas) -->
+          <div class="grid grid-cols-3 gap-3 mb-5">
+            <div class="ds-card p-3.5 sm:p-4">
+              <div class="text-[11px] text-mocha font-medium">Total Jam Kerja</div>
+              <div class="text-xl sm:text-2xl font-semibold text-espresso font-num mt-0.5">${absSummary.totalJam.toFixed(1)}<span class="text-xs font-normal text-mocha ml-1">jam</span></div>
+              <div class="text-[10px] sm:text-[11px] text-mocha mt-0.5">${esc(targetPic)} · ${absSummary.hariKerja} hari</div>
+            </div>
+            <div class="ds-card p-3.5 sm:p-4">
+              <div class="text-[11px] text-mocha font-medium">Total Libur</div>
+              <div class="text-xl sm:text-2xl font-semibold text-espresso font-num mt-0.5">${absSummary.libur}<span class="text-xs font-normal text-mocha ml-1">hari</span></div>
+              <div class="text-[10px] sm:text-[11px] text-mocha mt-0.5">Jatah 1× / pekan</div>
+            </div>
+            <div class="ds-card p-3.5 sm:p-4">
+              <div class="text-[11px] text-mocha font-medium">Total Lembur</div>
+              <div class="text-xl sm:text-2xl font-semibold text-espresso font-num mt-0.5">${absSummary.lembur.toFixed(1)}<span class="text-xs font-normal text-mocha ml-1">jam</span></div>
+              <div class="text-[10px] sm:text-[11px] text-mocha mt-0.5">Akumulasi bulan ini</div>
+            </div>
+          </div>
+
           <div class="flex gap-2 overflow-x-auto no-scrollbar mb-5 pb-1">
             ${subTabs.map(t => `
               <button type="button" data-absen-tab="${t.id}" class="tactile-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold shrink-0 border ${
@@ -2721,7 +2995,7 @@
       }
 
       // =========================================================
-      // 11B. TAB KASIR (REKAP KASIR + CETAK STRUK THERMAL 80MM)
+      // 11B. TAB KASIR (REKAP KASIR + CETAK LABEL THERMAL 50x30MM)
       // =========================================================
       function renderKasir() {
         const u = getCurrentUserObj();
@@ -2729,18 +3003,18 @@
         return `
           <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso">Rekap Kasir & Struk 80mm</h1>
+              <h1 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-espresso">Rekap Kasir & Label 50×30mm</h1>
               <p class="text-xs sm:text-sm text-mocha mt-0.5">Tersambung ke <strong class="text-espresso">Rekap Kasir Kopi 116 Condongcatur</strong>. Siap cetak printer thermal.</p>
             </div>
             <span class="ds-pill ds-pill-dark">
-              <i data-lucide="printer" class="w-3 h-3 text-peach"></i> ECO80BT • 80mm
+              <i data-lucide="printer" class="w-3 h-3 text-peach"></i> ECO80BT • 50×30mm
             </span>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <form id="form-kasir" class="lg:col-span-5 ds-card p-5 space-y-3.5">
               <div class="flex items-center justify-between">
-                <h2 class="font-display text-base font-extrabold text-espresso">Tutup Kasir Shift</h2>
+                <h2 class="font-display text-base font-semibold text-espresso">Tutup Kasir Shift</h2>
                 <span class="ds-pill ds-pill-ok">PIC: ${esc(u.nama)}</span>
               </div>
               <div class="grid grid-cols-2 gap-3">
@@ -2779,9 +3053,19 @@
               <button type="submit" class="ds-btn ds-btn-dark w-full py-3">
                 Simpan Rekap Kasir
               </button>
+              <!-- Mini Live Preview Label 50x30 mm -->
+              <div class="rounded-2xl bg-cream/65 border border-lineWarm p-3">
+                <div class="flex items-center justify-between text-[10px] font-semibold text-mocha mb-2">
+                  <span>Pratinjau Label Thermal</span>
+                  <span class="font-num text-espresso/70">50 × 30 mm</span>
+                </div>
+                <div class="flex justify-center">
+                  <div id="kasir-label-preview" class="w-full max-w-[230px] aspect-[5/3] bg-white text-black rounded-md border border-dashed border-stone-400 shadow-sm px-2.5 py-2 flex flex-col justify-between font-mono leading-tight overflow-hidden"></div>
+                </div>
+              </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <button type="button" id="btn-print-kasir" class="ds-btn ds-btn-soft py-2.5 text-xs">
-                  <i data-lucide="printer" class="w-4 h-4 text-sesi2"></i> Cetak Struk 80mm
+                  <i data-lucide="printer" class="w-4 h-4 text-sesi2"></i> Cetak Label 50×30mm
                 </button>
                 <button type="button" id="btn-wa-kasir" class="ds-btn bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 text-xs shadow-tactile">
                   <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA Admin
@@ -2791,7 +3075,7 @@
 
             <div class="lg:col-span-7 ds-card p-5">
               <div class="flex items-center justify-between mb-3.5">
-                <h3 class="font-display text-sm font-extrabold text-espresso">Riwayat Rekap Shift</h3>
+                <h3 class="font-display text-sm font-semibold text-espresso">Riwayat Rekap Shift</h3>
                 <span class="ds-pill ds-pill-neutral font-num">${logs.length} rekap</span>
               </div>
               ${logs.length === 0 ? `<div class="ds-card-inset text-xs font-semibold text-mocha py-12 text-center">Belum ada rekap kasir disimpan dari perangkat ini.</div>` : `
@@ -2822,22 +3106,20 @@
         const area = document.getElementById('receipt-print-area');
         if (!area) return;
         area.innerHTML = `
-          <div style="text-align:center;font-weight:bold;font-size:14px;">${esc(CONFIG.storeName.toUpperCase())}</div>
-          <div style="text-align:center;font-size:10px;margin-bottom:6px;">${esc(CONFIG.address)}</div>
-          <div style="border-top:1px dashed #000;margin:6px 0;"></div>
-          <div style="text-align:center;font-weight:bold;">REKAP TUTUP KASIR</div>
-          <div>Tanggal : ${esc(k.tanggal)}</div>
-          <div>Shift   : ${esc(k.shift)}</div>
-          <div>Petugas : ${esc(k.petugas)}</div>
-          <div style="border-top:1px dashed #000;margin:6px 0;"></div>
-          <div style="display:flex;justify-content:space-between;"><span>Modal Awal</span><span>${formatRp(k.modalAwal)}</span></div>
-          <div style="display:flex;justify-content:space-between;"><span>Cash Laci</span><span>${formatRp(k.cashLaci)}</span></div>
-          <div style="display:flex;justify-content:space-between;"><span>Modal Lanjut</span><span>${formatRp(k.modalLanjut)}</span></div>
-          <div style="border-top:1px dashed #000;margin:6px 0;"></div>
-          <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:13px;"><span>SETORAN BERSIH</span><span>${formatRp(k.setoranBersih)}</span></div>
-          ${k.catatan ? `<div style="margin-top:6px;">Catatan: ${esc(k.catatan)}</div>` : ''}
-          <div style="border-top:1px dashed #000;margin:8px 0 4px;"></div>
-          <div style="text-align:center;font-size:10px;">Dicetak: ${esc(formatClockShort(new Date()))} WIB</div>
+          <div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;font-family:ui-monospace,Menlo,Consolas,monospace;color:#000;">
+            <div>
+              <div style="text-align:center;font-weight:700;font-size:7.6px;letter-spacing:0.2px;">116 BREW · TUTUP KASIR</div>
+              <div style="text-align:center;font-size:6.2px;margin-top:0.5mm;">${esc(k.tanggal)} | ${esc(k.shift)} | ${esc(k.petugas)}</div>
+              <div style="border-top:0.6pt dashed #000;margin:1mm 0;"></div>
+              <div style="display:flex;justify-content:space-between;font-size:6.6px;"><span>Modal Awal</span><span>${formatRp(k.modalAwal)}</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:6.6px;"><span>Cash Laci</span><span>${formatRp(k.cashLaci)}</span></div>
+              <div style="display:flex;justify-content:space-between;font-size:6.6px;"><span>Modal Lanjut</span><span>${formatRp(k.modalLanjut)}</span></div>
+              <div style="border-top:0.6pt dashed #000;margin:1mm 0;"></div>
+              <div style="display:flex;justify-content:space-between;font-weight:700;font-size:7.8px;"><span>SETORAN</span><span>${formatRp(k.setoranBersih)}</span></div>
+              ${k.catatan ? `<div style="font-size:5.8px;margin-top:0.6mm;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Cat: ${esc(k.catatan)}</div>` : ''}
+            </div>
+            <div style="text-align:center;font-size:5.6px;opacity:0.85;">Cetak ${esc(formatClockShort(new Date()))} WIB</div>
+          </div>
         `;
         setTimeout(() => window.print(), 100);
       }
@@ -2875,7 +3157,7 @@
         return `
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
             <div>
-              <h1 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-espresso">Jadwal Pekanan Shift</h1>
+              <h1 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-espresso">Jadwal Pekanan Shift</h1>
               <p class="text-xs sm:text-sm text-mocha mt-0.5">
                 ${isAdmin()
                   ? 'Mode Admin: Kamu dapat mengunci pekan & mengubah jadwal semua petugas.'
@@ -2936,17 +3218,71 @@
             <span class="ml-auto text-mocha hidden sm:inline">Klik sel untuk mengedit jadwal (jika terbuka)</span>
           </div>
 
-          <!-- Matriks Jadwal -->
-          <div class="ds-card overflow-hidden mb-5">
+          <!-- Tampilan Per Hari Khusus HP (Tanpa Scroll Samping) -->
+          <div class="sm:hidden mb-5 space-y-3">
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${DAYS.map(hari => {
+                const activeDay = (state.jadwalMobileDay || todayName) === hari;
+                const isToday = hari === todayName;
+                return `
+                  <button type="button" data-jadwal-day="${hari}" class="tactile-btn px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 border ${
+                    activeDay ? 'bg-espresso text-paper border-espresso' : 'bg-paper text-mocha border-lineWarm'
+                  }">
+                    ${hari.slice(0, 3)}${isToday ? ' •' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="ds-card divide-y divide-lineWarm/70 overflow-hidden">
+              ${(() => {
+                const selDay = state.jadwalMobileDay || todayName;
+                return staffOrder.map(nama => {
+                  const c = (weekObj.rows[nama] || {})[selDay] || { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
+                  const hrs = calcShiftHours(c);
+                  const canEdit = isAdmin() || (!isLocked && nama === u.nama);
+                  const usr = USERS.find(x => x.nama === nama);
+                  const pillCls = c.tipe === 'LIBUR' ? 'ds-pill-neutral' : c.tipe === 'FLEKSIBEL' ? 'ds-pill-warn' : 'ds-pill-s1';
+                  return `
+                    <div class="px-4 py-3 flex items-center justify-between gap-3">
+                      <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-semibold text-xs shrink-0" style="background:${usr?.warna || '#4D6B5D'}">
+                          ${esc(nama.charAt(0))}
+                        </div>
+                        <div class="min-w-0">
+                          <div class="font-semibold text-sm text-espresso flex items-center gap-1.5">
+                            <span>${esc(nama)}</span>
+                            <span class="ds-pill ${pillCls} text-[10px] py-0.5 px-2">${esc(c.tipe)}</span>
+                          </div>
+                          ${c.tipe !== 'LIBUR' ? `
+                            <div class="text-xs text-mocha font-num mt-0.5">
+                              ${c.s1m || '--'}–${c.s1s || '--'}${c.s2m ? ` · <span class="text-sesi2 font-semibold">S2 ${c.s2m}–${c.s2s}</span>` : ''} · ${hrs.toFixed(1)}j
+                            </div>
+                          ` : `<div class="text-xs text-mocha mt-0.5">Libur terjadwal</div>`}
+                        </div>
+                      </div>
+                      ${canEdit ? `
+                        <button type="button" data-edit-cell="${nama}|${selDay}" class="tactile-btn px-3 py-1.5 rounded-xl bg-cream border border-lineWarm text-xs font-semibold text-espresso shrink-0">
+                          Ubah
+                        </button>
+                      ` : `<i data-lucide="lock" class="w-4 h-4 text-mocha/40 shrink-0"></i>`}
+                    </div>
+                  `;
+                }).join('');
+              })()}
+            </div>
+          </div>
+
+          <!-- Matriks Jadwal (Tablet & Desktop) -->
+          <div class="hidden sm:block ds-card overflow-hidden mb-5">
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left min-w-[820px]">
                 <thead class="bg-sage/75 border-b border-lineWarm text-espresso">
                   <tr>
-                    <th class="px-4 py-3.5 font-display font-extrabold w-32 sticky left-0 bg-sage z-10">Petugas</th>
+                    <th class="px-4 py-3.5 font-display font-semibold w-32 sticky left-0 bg-sage z-10">Petugas</th>
                     ${DAYS.map(d => {
                       const isToday = d === todayName;
                       return `
-                        <th class="px-2.5 py-3.5 font-display font-extrabold text-center ${isToday ? 'bg-peach/80 text-espresso' : ''}">
+                        <th class="px-2.5 py-3.5 font-display font-semibold text-center ${isToday ? 'bg-peach/80 text-espresso' : ''}">
                           <div class="inline-flex items-center gap-1">
                             <span>${d}</span>
                             ${isToday ? `<span class="w-1.5 h-1.5 rounded-full bg-sesi2"></span>` : ''}
@@ -2990,7 +3326,7 @@
                             <td class="p-1.5 align-top ${isToday ? 'bg-peach/20' : ''}">
                               <button type="button" ${canEdit ? `data-edit-cell="${nama}|${hari}"` : 'disabled'}
                                 class="w-full text-left p-2.5 rounded-xl border ${pillCls} ${canEdit ? 'hover:ring-2 hover:ring-sageDark/35 tactile-btn cursor-pointer' : 'opacity-80 cursor-not-allowed'}">
-                                <div class="font-display font-extrabold text-[10px] tracking-wide">${esc(c.tipe)}</div>
+                                <div class="font-display font-semibold text-[10px] tracking-wide">${esc(c.tipe)}</div>
                                 ${c.tipe !== 'LIBUR' ? `
                                   <div class="text-[11px] font-bold text-espresso font-num mt-0.5">${c.s1m || '--'}–${c.s1s || '--'}</div>
                                   ${c.s2m ? `<div class="mt-0.5 px-1.5 py-0.5 rounded-md bg-sesi2Light text-sesi2 text-[10px] font-bold font-num inline-block">S2: ${c.s2m}–${c.s2s}</div>` : ''}
@@ -3011,7 +3347,7 @@
           <!-- Rekap Mingguan -->
           <div class="ds-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-              <h2 class="font-display text-sm font-extrabold text-espresso">Rekapitulasi Mingguan</h2>
+              <h2 class="font-display text-sm font-semibold text-espresso">Rekapitulasi Mingguan</h2>
               <span class="ds-pill ds-pill-neutral font-num">Pekan ${esc(weekKey)}</span>
             </div>
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -3152,20 +3488,36 @@
 
             if (pinBuffer.length === 4) {
               const target = USERS.find(u => u.id === selectedLoginUser);
-              if (target && target.pin === pinBuffer) {
-                state.currentUser = target.id;
-                state.activeTab = 'dashboard';
-                saveState();
-                pinBuffer = '';
-                selectedLoginUser = null;
-                showToast(`Selamat datang, ${target.nama}!`);
-                startGpsTracking(false);
-                render();
-                return;
-              } else {
-                showToast('PIN salah, silakan coba lagi.', 'err');
-                pinBuffer = '';
-              }
+              const enteredPin = pinBuffer;
+              pinBuffer = '';
+              if (!target) { render(); return; }
+              render();
+              fetch('/api/auth', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ userId: target.id, pin: enteredPin })
+              })
+                .then(async (resp) => {
+                  const data = await resp.json().catch(() => ({}));
+                  if (!resp.ok || !data.ok || !data.token) {
+                    showToast(data.error || 'PIN salah, silakan coba lagi.', 'err');
+                    const pd = document.getElementById('pin-dots-wrap'); if (pd) { pd.classList.remove('pin-shake'); void pd.offsetWidth; pd.classList.add('pin-shake'); }
+                    return;
+                  }
+                  state.currentUser = target.id;
+                  state.authToken = data.token;
+                  state.activeTab = 'dashboard';
+                  saveState();
+                  selectedLoginUser = null;
+                  showToast(`Selamat datang, ${target.nama}!`);
+                  startGpsTracking(false);
+                  render();
+                  pullAllFromSheets(false);
+                })
+                .catch(() => {
+                  showToast('Tidak dapat menghubungi server login (/api/auth).', 'warn');
+                });
+              return;
             }
             render();
           };
@@ -3180,6 +3532,16 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
           };
         });
+
+        const btnHeroQuickAbsen = document.getElementById('btn-hero-quick-absen');
+        if (btnHeroQuickAbsen) {
+          btnHeroQuickAbsen.onclick = () => {
+            const u = getCurrentUserObj();
+            const jenis = btnHeroQuickAbsen.dataset.jenis;
+            if (!u || !jenis) return;
+            applyAbsenAction(u.nama, jenis, false);
+          };
+        }
 
         document.querySelectorAll('[data-quick-nav]').forEach(btn => {
           btn.onclick = () => {
@@ -3634,16 +3996,47 @@
         });
 
         // Kasir Events
+        const kTgl = document.getElementById('kasir-tgl');
+        const kShift = document.getElementById('kasir-shift');
+        const kModalAwal = document.getElementById('kasir-modal-awal');
         const kLaci = document.getElementById('kasir-cash-laci');
         const kLanjut = document.getElementById('kasir-modal-lanjut');
+        const kCatatan = document.getElementById('kasir-catatan');
         const kPrev = document.getElementById('kasir-setoran-preview');
+        const kLabelPrev = document.getElementById('kasir-label-preview');
         const updateSetoran = () => {
-          if (!kPrev) return;
-          const v = Math.max(0, Number(kLaci?.value || 0) - Number(kLanjut?.value || 0));
-          kPrev.textContent = formatRp(v);
+          const modalAwal = Number(kModalAwal?.value || 0);
+          const cashLaci = Number(kLaci?.value || 0);
+          const modalLanjut = Number(kLanjut?.value || 0);
+          const setoran = Math.max(0, cashLaci - modalLanjut);
+          if (kPrev) kPrev.textContent = formatRp(setoran);
+          if (kLabelPrev) {
+            const u = getCurrentUserObj();
+            const tgl = kTgl?.value || todayISO();
+            const shift = kShift?.value || 'Shift 1';
+            const petugas = u ? u.nama : 'Admin';
+            const cat = (kCatatan?.value || '').trim();
+            kLabelPrev.innerHTML = `
+              <div>
+                <div class="text-center font-bold text-[9px] tracking-wide">116 BREW · TUTUP KASIR</div>
+                <div class="text-center text-[7.5px] text-stone-700 mt-0.5 truncate">${esc(tgl)} | ${esc(shift)} | ${esc(petugas)}</div>
+                <div class="border-t border-dashed border-stone-500 my-1"></div>
+                <div class="flex justify-between text-[8px]"><span>Modal Awal</span><span>${formatRp(modalAwal)}</span></div>
+                <div class="flex justify-between text-[8px]"><span>Cash Laci</span><span>${formatRp(cashLaci)}</span></div>
+                <div class="flex justify-between text-[8px]"><span>Modal Lanjut</span><span>${formatRp(modalLanjut)}</span></div>
+                <div class="border-t border-dashed border-stone-500 my-1"></div>
+                <div class="flex justify-between font-bold text-[9.5px]"><span>SETORAN</span><span>${formatRp(setoran)}</span></div>
+                ${cat ? `<div class="text-[7px] text-stone-700 truncate mt-0.5">Cat: ${esc(cat)}</div>` : ''}
+              </div>
+              <div class="text-center text-[6.8px] text-stone-500">Cetak ${esc(formatClockShort(new Date()))} WIB</div>
+            `;
+          }
         };
-        if (kLaci) kLaci.oninput = updateSetoran;
-        if (kLanjut) kLanjut.oninput = updateSetoran;
+        [kTgl, kShift, kModalAwal, kLaci, kLanjut, kCatatan].forEach(el => {
+          if (!el) return;
+          el.oninput = updateSetoran;
+          el.onchange = updateSetoran;
+        });
         updateSetoran();
 
         const getDraftKasir = () => {
@@ -3726,6 +4119,13 @@
             showToast(`Membuka jadwal ${formatWeekRangeLabel(targetMon)}`, 'info');
           };
         });
+        document.querySelectorAll('[data-jadwal-day]').forEach(btn => {
+          btn.onclick = () => {
+            state.jadwalMobileDay = btn.dataset.jadwalDay;
+            saveState();
+            render();
+          };
+        });
         const toggleTheme = () => {
           state.theme = state.theme === 'dark' ? 'light' : 'dark';
           saveState();
@@ -3745,6 +4145,7 @@
           wk.locked = !wk.locked;
           saveState();
           showToast(wk.locked ? 'Jadwal pekanan dikunci!' : 'Kunci jadwal pekanan dibuka.');
+          syncToSheets({ action: 'jadwal_lock', weekKey: state.selectedWeek, locked: wk.locked }, null);
           render();
         };
 
@@ -3814,6 +4215,14 @@
               saveState();
               closeModal();
               showToast(`Jadwal ${nama} (${hari}) diperbarui`);
+              syncToSheets({
+                action: 'jadwal',
+                weekKey: state.selectedWeek,
+                nama,
+                hari,
+                ...wk.rows[nama][hari],
+                locked: !!wk.locked
+              }, 'Jadwal tersimpan ke Google Sheet');
               render();
             };
           };

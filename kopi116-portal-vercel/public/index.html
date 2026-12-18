@@ -3057,7 +3057,7 @@
               <div class="rounded-2xl bg-cream/65 border border-lineWarm p-3">
                 <div class="flex items-center justify-between text-[10px] font-semibold text-mocha mb-2">
                   <span>Pratinjau Label Thermal</span>
-                  <span class="font-num text-espresso/70">50 × 30 mm</span>
+                  <span class="font-num text-espresso/70">50 × 30 mm · Eco 80 BT</span>
                 </div>
                 <div class="flex justify-center">
                   <div id="kasir-label-preview" class="w-full max-w-[230px] aspect-[5/3] bg-white text-black rounded-md border border-dashed border-stone-400 shadow-sm px-2.5 py-2 flex flex-col justify-between font-mono leading-tight overflow-hidden"></div>
@@ -3065,12 +3065,15 @@
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <button type="button" id="btn-print-kasir" class="ds-btn ds-btn-soft py-2.5 text-xs">
-                  <i data-lucide="printer" class="w-4 h-4 text-sesi2"></i> Cetak Label 50×30mm
+                  <i data-lucide="bluetooth" class="w-4 h-4 text-sesi2"></i> Cetak Bluetooth
                 </button>
                 <button type="button" id="btn-wa-kasir" class="ds-btn bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 text-xs shadow-tactile">
                   <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA Admin
                 </button>
               </div>
+              <button type="button" id="btn-print-kasir-browser" class="w-full text-[11px] font-medium text-mocha hover:text-espresso py-1 transition-colors inline-flex items-center justify-center gap-1.5">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Browser / PDF (50×30mm)
+              </button>
             </form>
 
             <div class="lg:col-span-7 ds-card p-5">
@@ -3100,6 +3103,27 @@
             </div>
           </div>
         `;
+      }
+
+      function buildCetakShiftUrl(k) {
+        const dt = k.timestamp ? new Date(k.timestamp) : new Date();
+        const jam = formatClockShort(isNaN(dt.getTime()) ? new Date() : dt);
+        const tglParts = String(k.tanggal || todayISO()).split('-');
+        const tglShort = tglParts.length === 3 ? `${tglParts[2]}/${tglParts[1]}/${tglParts[0].slice(-2)}` : String(k.tanggal || todayISO());
+        const waktu = `${tglShort} ${jam}`;
+        const enc = (v) => encodeURIComponent(String(v ?? '-').trim() || '-');
+        return `cetak://shift?waktu=${enc(waktu)}&petugas=${enc(k.petugas || '-')}&shift=${enc(k.shift || '-')}&setoran=${enc(formatRp(k.setoranBersih || 0))}`;
+      }
+
+      function sendToBluetoothApp(k) {
+        const url = buildCetakShiftUrl(k);
+        const a = document.createElement('a');
+        a.href = url;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 300);
+        showToast('Mengirim label 50×30mm ke Blueprint Eco 80 BT...');
       }
 
       function printThermalReceipt(k) {
@@ -4073,12 +4097,15 @@
         }
 
         const btnPrintKasir = document.getElementById('btn-print-kasir');
-        if (btnPrintKasir) btnPrintKasir.onclick = () => printThermalReceipt(getDraftKasir());
+        if (btnPrintKasir) btnPrintKasir.onclick = () => sendToBluetoothApp(getDraftKasir());
+
+        const btnPrintKasirBrowser = document.getElementById('btn-print-kasir-browser');
+        if (btnPrintKasirBrowser) btnPrintKasirBrowser.onclick = () => printThermalReceipt(getDraftKasir());
 
         document.querySelectorAll('[data-reprint-kasir]').forEach(btn => {
           btn.onclick = () => {
             const k = state.kasirLog.find(x => x.id === btn.dataset.reprintKasir);
-            if (k) printThermalReceipt(k);
+            if (k) sendToBluetoothApp(k);
           };
         });
 

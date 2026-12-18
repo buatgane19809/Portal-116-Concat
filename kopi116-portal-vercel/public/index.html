@@ -1822,7 +1822,7 @@
           { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
           { id: 'inventory', label: 'Inventory', icon: 'package', badge: isAdmin() && restockCount > 0 ? restockCount : null },
           { id: 'absen', label: 'Absen', icon: 'map-pin-check' },
-          { id: 'kasir', label: 'Kasir', icon: 'receipt' },
+          { id: 'kasir', label: 'Setoran', icon: 'receipt' },
           { id: 'jadwal', label: 'Jadwal', icon: 'calendar-days' }
         ];
         const activeNav = navItems.find(n => n.id === state.activeTab) || navItems[0];
@@ -2997,18 +2997,55 @@
       // =========================================================
       // 11B. TAB KASIR (REKAP KASIR + CETAK LABEL THERMAL 50x30MM)
       // =========================================================
+      function getSelectedBtPrinterInfo() {
+        try {
+          if (window.AndroidPrinter && typeof window.AndroidPrinter.getSelectedPrinter === 'function') {
+            const raw = window.AndroidPrinter.getSelectedPrinter();
+            const parsed = JSON.parse(raw || '{}');
+            if (parsed && parsed.address) return parsed;
+          }
+        } catch (_) {}
+        if (state.selectedPrinter && state.selectedPrinter.address) return state.selectedPrinter;
+        return { name: '', address: '' };
+      }
+
       function renderKasir() {
         const u = getCurrentUserObj();
         const logs = state.kasirLog || [];
+        const bt = getSelectedBtPrinterInfo();
+        const btLabel = bt.name ? `${bt.name}` : 'Otomatis (Eco 80 BT / RPP02N)';
+        const hasNativeBt = !!(window.AndroidPrinter && typeof window.AndroidPrinter.getPairedPrinters === 'function');
         return `
-          <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-espresso">Rekap Kasir & Label 50×30mm</h1>
+              <h1 class="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-espresso">Setoran & Label 50×30mm</h1>
               <p class="text-xs sm:text-sm text-mocha mt-0.5">Tersambung ke <strong class="text-espresso">Rekap Kasir Kopi 116 Condongcatur</strong>. Siap cetak printer thermal.</p>
             </div>
             <span class="ds-pill ds-pill-dark">
-              <i data-lucide="printer" class="w-3 h-3 text-peach"></i> ECO80BT • 50×30mm
+              <i data-lucide="printer" class="w-3 h-3 text-peach"></i> 50×30mm
             </span>
+          </div>
+
+          <!-- Pengaturan Printer Bluetooth -->
+          <div class="ds-card p-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-sesi2Light text-sesi2 flex items-center justify-center shrink-0">
+                <i data-lucide="bluetooth" class="w-5 h-5"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-mocha">Printer Bluetooth Aktif</div>
+                <div id="bt-active-name" class="text-sm font-semibold text-espresso truncate">${esc(btLabel)}</div>
+                <div class="text-[11px] text-mocha/80 truncate">${bt.address ? esc(bt.address) : (hasNativeBt ? 'Ketuk Pilih Printer jika ganti perangkat' : 'Mode browser: memakai cetak://shift')}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="btn-bt-pick" class="ds-btn ds-btn-soft px-3.5 py-2 text-xs">
+                <i data-lucide="settings-2" class="w-3.5 h-3.5 text-espresso"></i> Pilih Printer
+              </button>
+              <button type="button" id="btn-bt-test" class="ds-btn ds-btn-dark px-3.5 py-2 text-xs">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Tes Cetak
+              </button>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -4139,6 +4176,102 @@
             ].filter(Boolean).join('\n');
             copyText(msg, 'Format WA Rekap Kasir disalin!');
             window.open(`https://wa.me/${CONFIG.adminWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+          };
+        }
+
+        const btnBtTest = document.getElementById('btn-bt-test');
+        if (btnBtTest) {
+          btnBtTest.onclick = () => {
+            const u = getCurrentUserObj();
+            sendToBluetoothApp({
+              timestamp: new Date().toISOString(),
+              tanggal: todayISO(),
+              shift: 'TES CETAK',
+              petugas: u ? u.nama : 'Admin',
+              setoranBersih: 123000
+            });
+          };
+        }
+
+        const btnBtPick = document.getElementById('btn-bt-pick');
+        if (btnBtPick) {
+          btnBtPick.onclick = () => {
+            const canList = !!(window.AndroidPrinter && typeof window.AndroidPrinter.getPairedPrinters === 'function');
+            if (!canList) {
+              openModal('Pengaturan Printer Bluetooth', `
+                <div class="text-xs text-mocha space-y-2 leading-relaxed">
+                  <p>Daftar perangkat Bluetooth langsung hanya tersedia di dalam aplikasi Android <strong>116 BREW</strong>.</p>
+                  <p>Di browser, pastikan printer sudah di-pair di Pengaturan Bluetooth HP dan gunakan tombol <strong>Print Browser / PDF (50×30mm)</strong>.</p>
+                </div>
+              `);
+              return;
+            }
+            let list = [];
+            try {
+              list = JSON.parse(window.AndroidPrinter.getPairedPrinters() || '[]') || [];
+            } catch (_) {
+              list = [];
+            }
+            const current = getSelectedBtPrinterInfo();
+            if (!list.length) {
+              openModal('Pilih Printer Bluetooth', `
+                <div class="text-xs text-mocha py-4 text-center space-y-2">
+                  <p class="font-semibold text-espresso">Belum ada perangkat Bluetooth yang di-pair.</p>
+                  <p>Pair dulu printer barumu di <strong>Pengaturan Bluetooth</strong> HP/tablet (PIN biasanya <code>0000</code>), lalu buka menu ini lagi.</p>
+                </div>
+              `);
+              return;
+            }
+            const rowsHtml = list.map(d => {
+              const active = current.address && current.address === d.address;
+              const isBle = String(d.name || '').toUpperCase().includes('BLE');
+              return `
+                <button type="button" data-bt-select-addr="${esc(d.address)}" data-bt-select-name="${esc(d.name || d.address)}"
+                  class="w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-2 ${active ? 'bg-sesi2Light/60 border-sesi2' : 'bg-cream/60 border-lineWarm hover:border-espresso/40'}">
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-espresso truncate">${esc(d.name || 'Perangkat Tanpa Nama')} ${isBle ? '<span class="text-[10px] font-medium text-mocha">(BLE — hindari)</span>' : ''}</div>
+                    <div class="text-[11px] font-num text-mocha">${esc(d.address)}</div>
+                  </div>
+                  ${active ? '<span class="ds-pill ds-pill-ok shrink-0">Aktif</span>' : '<span class="text-[11px] font-semibold text-mocha shrink-0">Pilih</span>'}
+                </button>
+              `;
+            }).join('');
+            openModal('Pilih Printer Bluetooth', `
+              <div class="space-y-2">
+                <p class="text-[11px] text-mocha mb-2">Pilih printer yang sudah di-pair di Bluetooth HP/tablet (abaikan perangkat berakhiran <strong>_Ble</strong>).</p>
+                ${rowsHtml}
+                <button type="button" id="btn-bt-reset-auto" class="w-full mt-2 py-2 rounded-xl border border-lineWarm text-xs font-semibold text-mocha hover:text-espresso">
+                  Reset ke Otomatis (Eco 80 BT / RPP02N)
+                </button>
+              </div>
+            `);
+            document.querySelectorAll('[data-bt-select-addr]').forEach(el => {
+              el.onclick = () => {
+                const address = el.dataset.btSelectAddr;
+                const name = el.dataset.btSelectName;
+                state.selectedPrinter = { address, name };
+                saveState();
+                try {
+                  window.AndroidPrinter.setPrinter(address, name);
+                } catch (_) {}
+                closeModal();
+                showToast(`Printer aktif diubah ke ${name}`);
+                render();
+              };
+            });
+            const btnResetAuto = document.getElementById('btn-bt-reset-auto');
+            if (btnResetAuto) {
+              btnResetAuto.onclick = () => {
+                state.selectedPrinter = null;
+                saveState();
+                try {
+                  window.AndroidPrinter.setPrinter('', '');
+                } catch (_) {}
+                closeModal();
+                showToast('Printer direset ke mode otomatis');
+                render();
+              };
+            }
           };
         }
 

@@ -3,14 +3,14 @@ import { google } from 'googleapis';
 const INVENTORY_ID = process.env.SHEET_INVENTORY_ID || '1ZF6EvksqQrW70tYjELziup4ljiyISrSq1QHpcByYACQ';
 const ABSEN_ID = process.env.SHEET_ABSEN_ID || '1bWz0yzrkhMUC3w5t7zR7gCUYByrtavYT0fqdJ5VNpFA';
 const JADWAL_ID = process.env.SHEET_JADWAL_ID || '1QO5SvKgEL6bPlU9Z1hipdtyzy0U1Q1FGy9SQjGuZDWk';
+const KASIR_ID = process.env.SHEET_KASIR_ID || '11ZWkOAV7gERqCOUB0CuR0GABo6hXumQ3RCcVMwx7Ab4';
+const ABSEN_TABS = ['Nico', 'Rere', 'Akbar'];
 
 function normalizePrivateKey(raw) {
   let key = String(raw || '').trim();
-  // Hapus tanda kutip luar jika ter-copy ikut JSON
   if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
     key = key.slice(1, -1);
   }
-  // Ubah \\n atau \n literal menjadi baris baru asli
   key = key.replace(/\\\\n/g, '\n').replace(/\\n/g, '\n').replace(/\r\n/g, '\n').trim();
   return key;
 }
@@ -28,16 +28,124 @@ function getSheetsClient() {
   return google.sheets({ version: 'v4', auth });
 }
 
+function todayWIB() {
+  const now = new Date();
+  const wib = new Date(now.getTime() + (7 * 60 + now.getTimezoneOffset()) * 60000);
+  const pad = n => String(n).padStart(2, '0');
+  return `${wib.getFullYear()}-${pad(wib.getMonth() + 1)}-${pad(wib.getDate())}`;
+}
+
+function normalizeDateCell(raw, defaultYear, defaultMonth) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  // YYYY-MM-DD
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  // DD/MM/YYYY or DD-MM-YYYY
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  // "19 Dec 2026" / "19 Des 2026" / "19 Desember 2026"
+  const monthMap = {
+    jan: '01', januari: '01', january: '01',
+    feb: '02', februari: '02', february: '02',
+    mar: '03', maret: '03', march: '03',
+    apr: '04', april: '04',
+    mei: '05', may: '05',
+    jun: '06', juni: '06', june: '06',
+    jul: '07', juli: '07', july: '07',
+    agu: '08', agustus: '08', aug: '08', august: '08',
+    sep: '09', september: '09',
+    okt: '10', oktober: '10', oct: '10', october: '10',
+    nov: '11', november: '11',
+    des: '12', desember: '12', dec: '12', december: '12'
+  };
+  m = s.toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+  if (m && monthMap[m[2]]) {
+    return `${m[3]}-${monthMap[m[2]]}-${m[1].padStart(2, '0')}`;
+  }
+  // Pure day number (1..31)
+  if (/^\d{1,2}$/.test(s) && defaultYear && defaultMonth) {
+    const d = parseInt(s, 10);
+    if (d >= 1 && d <= 31) {
+      return `${defaultYear}-${String(defaultMonth).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+  return '';
+}
+
+function parseMonthHeader(raw) {
+  const s = String(raw || '').toLowerCase().trim();
+  const monthMap = {
+    januari: 1, january: 1, feb: 2, februari: 2, february: 2,
+    maret: 3, march: 3, april: 4, mei: 5, may: 5,
+    juni: 6, june: 6, juli: 7, july: 7, agustus: 8, august: 8,
+    september: 9, oktober: 10, october: 10, november: 11,
+    desember: 12, december: 12
+  };
+  const m = s.match(/(januari|january|februari|february|maret|march|april|mei|may|juni|june|juli|july|agustus|august|september|oktober|october|november|desember|december)\s+(20\d{2})/);
+  if (m) return { month: monthMap[m[1]], year: parseInt(m[2], 10) };
+  return null;
+}
+
+// Month-safe row lookup so January 2027 never overwrites December 2026 rows
+async function resolveAbsenRow(sheets, tab, tanggal) {
+  const parts = String(tanggal || '').split('-');
+  const targetYear = parseInt(parts[0], 10);
+  const targetMonth = parseInt(parts[1], 10);
+  const dayNum = parseInt(parts[2], 10);
+  if (isNaN(dayNum) || dayNum < 1 || dayNum > 31) return null;
+
+  try {
+    const resp = await sheets.spreadsheets.values.get({
+      spreadsheetId: ABSEN_ID,
+      range: `${tab}!A1:B200`
+    });
+    const rows = resp.data.values || [];
+    let ctxYear = targetYear;
+    let ctxMonth = targetMonth;
+    let sawMonthHeader = false;
+
+    for (let i = 0; i < rows.length; i++) {
+      const a = String(rows[i]?.[0] || '').trim();
+      const b = String(rows[i]?.[1] || '').trim();
+      const mh = parseMonthHeader(`${a} ${b}`);
+      if (mh) {
+        ctxYear = mh.year;
+        ctxMonth = mh.month;
+        sawMonthHeader = true;
+        continue;
+      }
+      const normA = normalizeDateCell(a, sawMonthHeader ? ctxYear : null, sawMonthHeader ? ctxMonth : null);
+      const normB = normalizeDateCell(b, sawMonthHeader ? ctxYear : null, sawMonthHeader ? ctxMonth : null);
+      if (normA === tanggal || normB === tanggal) {
+        return i + 1;
+      }
+    }
+
+    // Fallback: only use legacy 5 + dayNum for December 2026 or when sheet has no month headers
+    if (!sawMonthHeader || (targetYear === 2026 && targetMonth === 12)) {
+      return 5 + dayNum;
+    }
+    return null;
+  } catch (_) {
+    return 5 + dayNum;
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
   try {
     const sheets = getSheetsClient();
     const action = req.query.action || req.body?.action;
 
+    // ---------------------------------------------------------
+    // GET: INVENTORY (Stock Sistem & Status Aktif)
+    // ---------------------------------------------------------
     if (req.method === 'GET' && action === 'inventory') {
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: INVENTORY_ID,
@@ -46,6 +154,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, rows: resp.data.values || [] });
     }
 
+    // ---------------------------------------------------------
+    // GET: JADWAL MINGGUAN
+    // ---------------------------------------------------------
     if (req.method === 'GET' && action === 'jadwal') {
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: JADWAL_ID,
@@ -54,6 +165,107 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, rows: resp.data.values || [] });
     }
 
+    // ---------------------------------------------------------
+    // GET: ABSEN & LIVE TIMERS (Lintas HP + Month-safe)
+    // ---------------------------------------------------------
+    if (req.method === 'GET' && action === 'absen') {
+      const tanggal = String(req.query.tanggal || todayWIB()).trim();
+      const [tYearStr, tMonthStr] = tanggal.split('-');
+      const tYear = parseInt(tYearStr, 10);
+      const tMonth = parseInt(tMonthStr, 10);
+      const tabs = {};
+      const todayTimers = {};
+
+      await Promise.all(ABSEN_TABS.map(async (tab) => {
+        try {
+          const resp = await sheets.spreadsheets.values.get({
+            spreadsheetId: ABSEN_ID,
+            range: `${tab}!A1:H200`
+          });
+          const rows = resp.data.values || [];
+          const parsedRows = [];
+          let ctxYear = 2026;
+          let ctxMonth = 12;
+          let sawHeader = false;
+
+          for (let i = 0; i < rows.length; i++) {
+            const r = rows[i] || [];
+            const a = String(r[0] || '').trim();
+            const b = String(r[1] || '').trim();
+            const mh = parseMonthHeader(`${a} ${b}`);
+            if (mh) {
+              ctxYear = mh.year;
+              ctxMonth = mh.month;
+              sawHeader = true;
+              continue;
+            }
+            const dateISO = normalizeDateCell(a, sawHeader ? ctxYear : 2026, sawHeader ? ctxMonth : 12)
+              || normalizeDateCell(b, sawHeader ? ctxYear : 2026, sawHeader ? ctxMonth : 12);
+            if (!dateISO) continue;
+            const m1 = String(r[2] || '').trim();
+            const k1 = String(r[3] || '').trim();
+            const m2 = String(r[4] || '').trim();
+            const k2 = String(r[5] || '').trim();
+            if (!m1 && !k1 && !m2 && !k2) continue;
+
+            const rec = { tanggal: dateISO, petugas: tab, m1, k1, m2, k2 };
+            parsedRows.push(rec);
+            if (dateISO === tanggal) {
+              todayTimers[tab] = rec;
+            }
+          }
+          // Filter monthly rows matching requested month (fallback all if none)
+          const monthPrefix = `${tYear}-${String(tMonth).padStart(2, '0')}-`;
+          const monthRows = parsedRows.filter(x => x.tanggal.startsWith(monthPrefix));
+          tabs[tab] = monthRows.length ? monthRows : parsedRows;
+        } catch (_) {
+          tabs[tab] = [];
+        }
+      }));
+
+      return res.status(200).json({ ok: true, tanggal, todayTimers, tabs });
+    }
+
+    // ---------------------------------------------------------
+    // GET: RIWAYAT MUTASI (Barang Masuk & Barang Keluar)
+    // ---------------------------------------------------------
+    if (req.method === 'GET' && action === 'mutasi') {
+      const [masukResp, keluarResp] = await Promise.all([
+        sheets.spreadsheets.values.get({ spreadsheetId: INVENTORY_ID, range: 'Barang_Masuk!A2:G200' }).catch(() => ({ data: { values: [] } })),
+        sheets.spreadsheets.values.get({ spreadsheetId: INVENTORY_ID, range: 'Barang_Keluar!A2:G200' }).catch(() => ({ data: { values: [] } }))
+      ]);
+      return res.status(200).json({
+        ok: true,
+        masuk: masukResp.data.values || [],
+        keluar: keluarResp.data.values || []
+      });
+    }
+
+    // ---------------------------------------------------------
+    // GET: ORDER GUDANG
+    // ---------------------------------------------------------
+    if (req.method === 'GET' && action === 'order') {
+      const resp = await sheets.spreadsheets.values.get({
+        spreadsheetId: INVENTORY_ID,
+        range: 'Order_Gudang!A2:I200'
+      });
+      return res.status(200).json({ ok: true, rows: resp.data.values || [] });
+    }
+
+    // ---------------------------------------------------------
+    // GET: REKAP KASIR
+    // ---------------------------------------------------------
+    if (req.method === 'GET' && action === 'kasir') {
+      const resp = await sheets.spreadsheets.values.get({
+        spreadsheetId: KASIR_ID,
+        range: 'Rekap_Shift!A2:I200'
+      });
+      return res.status(200).json({ ok: true, rows: resp.data.values || [] });
+    }
+
+    // ---------------------------------------------------------
+    // POST: MUTASI (Barang Masuk / Keluar)
+    // ---------------------------------------------------------
     if (req.method === 'POST' && action === 'mutasi') {
       const { tipe, tanggal, nama, satuan, qty, pic, keterangan } = req.body || {};
       const tab = tipe === 'masuk' ? 'Barang_Masuk' : 'Barang_Keluar';
@@ -69,6 +281,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    // ---------------------------------------------------------
+    // POST: ORDER GUDANG
+    // ---------------------------------------------------------
     if (req.method === 'POST' && action === 'order') {
       const { tanggal, nama, satuan, qty, pic, keterangan } = req.body || {};
       await sheets.spreadsheets.values.append({
@@ -82,6 +297,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
+    // ---------------------------------------------------------
+    // POST: ABSEN (Month-safe row resolution)
+    // ---------------------------------------------------------
     if (req.method === 'POST' && action === 'absen') {
       const { petugas, jenis, waktu, tanggal } = req.body || {};
       const colMap = {
@@ -91,18 +309,70 @@ export default async function handler(req, res) {
         'Jam Keluar 2': 'F'
       };
       const col = colMap[jenis];
-      const dayNum = parseInt(String(tanggal || '').split('-')[2], 10);
-      if (!col || isNaN(dayNum) || dayNum < 1 || dayNum > 31) {
+      if (!col || !tanggal) {
         return res.status(400).json({ ok: false, error: 'Parameter absen tidak valid' });
       }
-      const tab = ['Nico', 'Rere', 'Akbar'].find(t => t.toLowerCase() === String(petugas).toLowerCase());
+      const tab = ABSEN_TABS.find(t => t.toLowerCase() === String(petugas).toLowerCase());
       if (!tab) return res.status(400).json({ ok: false, error: 'Tab petugas tidak ditemukan' });
+
+      const rowNum = await resolveAbsenRow(sheets, tab, tanggal);
+      if (!rowNum) {
+        return res.status(404).json({ ok: false, error: `Baris tanggal ${tanggal} belum dibuat di tab ${tab}.` });
+      }
 
       await sheets.spreadsheets.values.update({
         spreadsheetId: ABSEN_ID,
-        range: `${tab}!${col}${5 + dayNum}`,
+        range: `${tab}!${col}${rowNum}`,
         valueInputOption: 'USER_ENTERED',
         requestBody: { values: [[waktu]] }
+      });
+      return res.status(200).json({ ok: true, rowNum });
+    }
+
+    // ---------------------------------------------------------
+    // POST: ABSEN ROW CORRECTION (Admin, month-safe)
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'absen_row') {
+      const { petugas, tanggal, m1, k1, m2, k2 } = req.body || {};
+      const tab = ABSEN_TABS.find(t => t.toLowerCase() === String(petugas).toLowerCase());
+      if (!tab || !tanggal) {
+        return res.status(400).json({ ok: false, error: 'Parameter koreksi absen tidak valid' });
+      }
+      const rowNum = await resolveAbsenRow(sheets, tab, tanggal);
+      if (!rowNum) {
+        return res.status(404).json({ ok: false, error: `Baris tanggal ${tanggal} belum dibuat di tab ${tab}.` });
+      }
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: ABSEN_ID,
+        range: `${tab}!C${rowNum}:F${rowNum}`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values: [[m1 || '', k1 || '', m2 || '', k2 || '']] }
+      });
+      return res.status(200).json({ ok: true, rowNum });
+    }
+
+    // ---------------------------------------------------------
+    // POST: REKAP KASIR
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'kasir') {
+      const { timestamp, tanggal, shift, petugas, modalAwal, cashLaci, modalLanjut, setoranBersih, catatan } = req.body || {};
+      await sheets.spreadsheets.values.append({
+        spreadsheetId: KASIR_ID,
+        range: 'Rekap_Shift!A:I',
+        valueInputOption: 'USER_ENTERED',
+        requestBody: {
+          values: [[
+            timestamp || new Date().toISOString(),
+            tanggal,
+            shift,
+            petugas,
+            Number(modalAwal || 0),
+            Number(cashLaci || 0),
+            Number(modalLanjut || 0),
+            Number(setoranBersih || 0),
+            catatan || ''
+          ]]
+        }
       });
       return res.status(200).json({ ok: true });
     }

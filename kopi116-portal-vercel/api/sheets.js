@@ -604,6 +604,149 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, rowNum });
     }
 
+    // ---------------------------------------------------------
+    // POST: KOREKSI QTY RIWAYAT MUTASI (KHUSUS ADMIN)
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'mutasi_edit') {
+      if (session.role !== 'admin') {
+        return res.status(403).json({ ok: false, error: 'Hanya Admin yang dapat mengoreksi riwayat mutasi.' });
+      }
+      const { tipe, tanggal, nama, oldQty, newQty, rowHint } = req.body || {};
+      const tab = tipe === 'masuk' ? 'Barang_Masuk' : 'Barang_Keluar';
+      if (!nama || !newQty) {
+        return res.status(400).json({ ok: false, error: 'Parameter koreksi mutasi tidak lengkap' });
+      }
+      const resp = await sheets.spreadsheets.values.get({
+        spreadsheetId: INVENTORY_ID,
+        range: `${tab}!A2:G500`
+      });
+      const rows = resp.data.values || [];
+      let rowNum = -1;
+      const hint = Number(rowHint || -1);
+      if (hint >= 2 && hint - 2 < rows.length) {
+        const r = rows[hint - 2] || [];
+        if (String(r[2] || '').trim().toLowerCase() === String(nama).trim().toLowerCase()) {
+          rowNum = hint;
+        }
+      }
+      if (rowNum < 0) {
+        for (let i = rows.length - 1; i >= 0; i--) {
+          const r = rows[i] || [];
+          const matchNama = String(r[2] || '').trim().toLowerCase() === String(nama).trim().toLowerCase();
+          const matchTgl = !tanggal || String(r[1] || '').trim() === String(tanggal).trim();
+          const matchQty = oldQty === undefined || Number(r[4] || 0) === Number(oldQty);
+          if (matchNama && matchTgl && matchQty) {
+            rowNum = i + 2;
+            break;
+          }
+        }
+      }
+      if (rowNum < 0) {
+        return res.status(404).json({ ok: false, error: `Baris mutasi ${nama} tidak ditemukan di tab ${tab}.` });
+      }
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: INVENTORY_ID,
+        range: `${tab}!E${rowNum}`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values: [[Number(newQty)]] }
+      });
+      return res.status(200).json({ ok: true, rowNum });
+    }
+
+    // ---------------------------------------------------------
+    // POST: HAPUS BARIS RIWAYAT MUTASI (KHUSUS ADMIN)
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'mutasi_delete') {
+      if (session.role !== 'admin') {
+        return res.status(403).json({ ok: false, error: 'Hanya Admin yang dapat menghapus riwayat mutasi.' });
+      }
+      const { tipe, tanggal, nama, qty, rowHint } = req.body || {};
+      const tab = tipe === 'masuk' ? 'Barang_Masuk' : 'Barang_Keluar';
+      if (!nama) {
+        return res.status(400).json({ ok: false, error: 'Parameter hapus mutasi tidak lengkap' });
+      }
+      const [meta, resp] = await Promise.all([
+        sheets.spreadsheets.get({ spreadsheetId: INVENTORY_ID, fields: 'sheets.properties(sheetId,title)' }),
+        sheets.spreadsheets.values.get({ spreadsheetId: INVENTORY_ID, range: `${tab}!A2:G500` })
+      ]);
+      const sheetObj = (meta.data.sheets || []).find(s => s?.properties?.title === tab);
+      if (!sheetObj) {
+        return res.status(404).json({ ok: false, error: `Tab ${tab} tidak ditemukan.` });
+      }
+      const sheetId = sheetObj.properties.sheetId;
+      const rows = resp.data.values || [];
+      let rowNum = -1;
+      const hint = Number(rowHint || -1);
+      if (hint >= 2 && hint - 2 < rows.length) {
+        const r = rows[hint - 2] || [];
+        if (String(r[2] || '').trim().toLowerCase() === String(nama).trim().toLowerCase()) {
+          rowNum = hint;
+        }
+      }
+      if (rowNum < 0) {
+        for (let i = rows.length - 1; i >= 0; i--) {
+          const r = rows[i] || [];
+          const matchNama = String(r[2] || '').trim().toLowerCase() === String(nama).trim().toLowerCase();
+          const matchTgl = !tanggal || String(r[1] || '').trim() === String(tanggal).trim();
+          const matchQty = qty === undefined || Number(r[4] || 0) === Number(qty);
+          if (matchNama && matchTgl && matchQty) {
+            rowNum = i + 2;
+            break;
+          }
+        }
+      }
+      if (rowNum < 0) {
+        return res.status(404).json({ ok: false, error: `Baris mutasi ${nama} tidak ditemukan di tab ${tab}.` });
+      }
+      await sheets.spreadsheets.batchUpdate({
+        spreadsheetId: INVENTORY_ID,
+        requestBody: {
+          requests: [{
+            deleteDimension: {
+              range: {
+                sheetId,
+                dimension: 'ROWS',
+                startIndex: rowNum - 1,
+                endIndex: rowNum
+              }
+            }
+          }]
+        }
+      });
+      return res.status(200).json({ ok: true, rowNum });
+    }
+
+    // ---------------------------------------------------------
+    // POST: ORDER GUDANG MASSAL (AUTO RESTOCK)
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'order_batch') {
+      if (session.role !== 'admin') {
+        return res.status(403).json({ ok: false, error: 'Hanya Admin yang dapat membuat order gudang.' });
+      }
+      const { items } = req.body || {};
+      if (!Array.isArray(items) || !items.length) {
+        return res.status(400).json({ ok: false, error: 'Daftar item order kosong' });
+      }
+      const values = items.map(it => [
+        '',
+        it.tanggal || todayWIB(),
+        it.nama || '',
+        it.satuan || '',
+        Number(it.qty || 1),
+        String(it.pic || session.nama || 'ADMIN').toUpperCase(),
+        0,
+        'Menunggu Kiriman',
+        it.keterangan || 'Auto Restock'
+      ]);
+      await sheets.spreadsheets.values.append({
+        spreadsheetId: INVENTORY_ID,
+        range: 'Order_Gudang!A:I',
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values }
+      });
+      return res.status(200).json({ ok: true, count: values.length });
+    }
+
     return res.status(400).json({ ok: false, error: 'Action tidak dikenali' });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message });

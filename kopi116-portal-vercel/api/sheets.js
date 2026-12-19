@@ -94,6 +94,20 @@ function normalizeDateCell(raw, defaultYear, defaultMonth) {
   if (m && monthMap[m[2]]) {
     return `${m[3]}-${monthMap[m[2]]}-${m[1].padStart(2, '0')}`;
   }
+  // "19 Dec" / "19 Des" (tanpa tahun)
+  m = s.toLowerCase().match(/(\d{1,2})\s+([a-z]+)/);
+  if (m && monthMap[m[2]] && defaultYear) {
+    return `${defaultYear}-${monthMap[m[2]]}-${m[1].padStart(2, '0')}`;
+  }
+  // "DD/MM" atau "DD-MM" (tanpa tahun)
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})$/);
+  if (m && defaultYear) {
+    const dNum = parseInt(m[1], 10);
+    const moNum = parseInt(m[2], 10);
+    if (dNum >= 1 && dNum <= 31 && moNum >= 1 && moNum <= 12) {
+      return `${defaultYear}-${String(moNum).padStart(2, '0')}-${String(dNum).padStart(2, '0')}`;
+    }
+  }
   // Pure day number (1..31)
   if (/^\d{1,2}$/.test(s) && defaultYear && defaultMonth) {
     const d = parseInt(s, 10);
@@ -248,6 +262,22 @@ export default async function handler(req, res) {
             parsedRows.push(rec);
             if (dateISO === tanggal) {
               todayTimers[tab] = rec;
+            }
+          }
+          // Samakan fallback baris dengan resolveAbsenRow() agar GET & POST selalu membaca baris yang sama
+          const tDay = parseInt(tanggal.split('-')[2], 10);
+          if (!todayTimers[tab] && !isNaN(tDay) && tDay >= 1 && tDay <= 31 && (!sawHeader || (tYear === 2026 && tMonth === 12))) {
+            const fbRow = rows[4 + tDay]; // 0-indexed untuk baris sheet (5 + tDay)
+            if (fbRow) {
+              const m1 = String(fbRow[2] || '').trim();
+              const k1 = String(fbRow[3] || '').trim();
+              const m2 = String(fbRow[4] || '').trim();
+              const k2 = String(fbRow[5] || '').trim();
+              if (m1 || k1 || m2 || k2) {
+                const fbRec = { tanggal, petugas: tab, m1, k1, m2, k2 };
+                todayTimers[tab] = fbRec;
+                if (!parsedRows.some(x => x.tanggal === tanggal)) parsedRows.push(fbRec);
+              }
             }
           }
           // Filter monthly rows matching requested month (fallback all if none)

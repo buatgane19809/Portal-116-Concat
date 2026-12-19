@@ -4065,18 +4065,25 @@
             document.getElementById('em-cancel').onclick = closeModal;
             document.getElementById('form-edit-mutasi').onsubmit = (e) => {
               e.preventDefault();
+              const oldQty = m.qty;
               const newQty = Math.max(1, Number(document.getElementById('em-qty').value || 1));
-              const diff = newQty - m.qty;
+              const diff = newQty - oldQty;
               const it = state.inventory.find(x => x.nama === m.nama);
               if (it) {
                 if (m.tipe === 'masuk') it.stok = Math.max(0, it.stok + diff);
                 else it.stok = Math.max(0, it.stok - diff);
               }
               m.qty = newQty;
+              const idMatch = String(m.id || '').match(/^s[mk]-(\d+)-/);
+              const rowHint = idMatch ? Number(idMatch[1]) + 2 : undefined;
               saveState();
               closeModal();
-              showToast(`Koreksi ${m.nama} → ${newQty} ${m.satuan} disimpan`);
+              showToast(`Koreksi ${m.nama} → ${newQty} ${m.satuan}, menyinkronkan...`);
               render();
+              syncToSheets(
+                { action: 'mutasi_edit', tipe: m.tipe, tanggal: m.tanggal, nama: m.nama, oldQty, newQty, rowHint },
+                `Koreksi ${m.nama} tersimpan di Google Sheet`
+              );
             };
           };
         });
@@ -4091,10 +4098,16 @@
               if (m.tipe === 'masuk') it.stok = Math.max(0, it.stok - m.qty);
               else it.stok += m.qty;
             }
+            const idMatch = String(m.id || '').match(/^s[mk]-(\d+)-/);
+            const rowHint = idMatch ? Number(idMatch[1]) + 2 : undefined;
             state.mutasi.splice(idx, 1);
             saveState();
-            showToast(`Riwayat ${m.nama} dihapus & stok dikembalikan.`, 'warn');
+            showToast(`Menghapus riwayat ${m.nama} dari Google Sheet...`, 'warn');
             render();
+            syncToSheets(
+              { action: 'mutasi_delete', tipe: m.tipe, tanggal: m.tanggal, nama: m.nama, qty: m.qty, rowHint },
+              `Riwayat ${m.nama} terhapus dari Google Sheet`
+            );
           };
         });
 
@@ -4152,8 +4165,22 @@
               '',
               'Mohon konfirmasi ketersediaan & jadwal kirim. Terima kasih!'
             ].join('\n');
-            copyText(msg, `${recs.length} rekomendasi order disalin & siap kirim WA!`);
+            copyText(msg, `${recs.length} rekomendasi order disalin & menyinkronkan...`);
             render();
+            syncToSheets(
+              {
+                action: 'order_batch',
+                items: recs.map(r => ({
+                  tanggal: todayISO(),
+                  nama: r.nama,
+                  satuan: r.satuan,
+                  qty: r.saran,
+                  pic: state.orderPic || 'Sadam',
+                  keterangan: 'Auto Restock'
+                }))
+              },
+              `${recs.length} order restock tersimpan di Google Sheet`
+            );
             window.open(`https://wa.me/${CONFIG.supplierWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
           };
         }

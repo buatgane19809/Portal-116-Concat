@@ -953,6 +953,21 @@
       };
       let gpsWatchId = null;
       let liveInterval = null;
+      let absenPollInterval = null;
+      function startAbsenLivePolling() {
+        if (absenPollInterval) clearInterval(absenPollInterval);
+        absenPollInterval = setInterval(() => {
+          if (document.hidden || !state.currentUser || !state.authToken) return;
+          if (state.activeTab === 'dashboard' || state.activeTab === 'absen') {
+            pullAbsenFromSheets(false).then(ok => {
+              if (ok) {
+                saveState();
+                render();
+              }
+            });
+          }
+        }, 25000);
+      }
 
       function saveState() {
         try {
@@ -1264,10 +1279,21 @@
           }
           state.lastTimerDate = today;
           state.cleanedLegacySeedV5 = true;
+          const prevTimers = state.timers || {};
           const freshTimers = makeDefaultTimers();
           ['Nico', 'Rere', 'Akbar'].forEach(nama => {
             const todayRow = data.todayTimers?.[nama];
-            if (todayRow) freshTimers[nama] = buildTimerFromSheetRow(todayRow);
+            if (todayRow) {
+              freshTimers[nama] = buildTimerFromSheetRow(todayRow);
+            } else if (
+              state.lastTimerDate === today &&
+              prevTimers[nama] &&
+              prevTimers[nama].phase &&
+              prevTimers[nama].phase !== 'idle'
+            ) {
+              // Jangan hapus timer lokal aktif jika baris sheet hari ini belum terbaca
+              freshTimers[nama] = prevTimers[nama];
+            }
           });
           state.timers = freshTimers;
 
@@ -1529,6 +1555,7 @@
           navigator.geolocation.clearWatch(gpsWatchId);
           gpsWatchId = null;
         }
+        let notifyOnce = manual;
         const onPos = (pos) => {
           const lat = Number(pos.coords.latitude.toFixed(6));
           const lng = Number(pos.coords.longitude.toFixed(6));
@@ -1542,7 +1569,10 @@
             simulated: false,
             updatedAt: formatClockShort(new Date())
           };
-          if (manual) showToast(`GPS diperbarui (±${gpsState.accuracy} m)`);
+          if (notifyOnce) {
+            notifyOnce = false;
+            showToast(`GPS diperbarui (±${gpsState.accuracy} m)`);
+          }
           updateGpsBadge();
         };
         const onErr = () => {
@@ -1581,6 +1611,7 @@
       // 5. LIVE CLOCK & RUNNING TIMER LOOP
       // =========================================================
       function startLiveLoop() {
+        startAbsenLivePolling();
         if (liveInterval) clearInterval(liveInterval);
         liveInterval = setInterval(() => {
           if (ensureDailyTimerReset(state)) {
@@ -3091,10 +3122,17 @@
                 <div>
                   <label class="ds-label">Shift</label>
                   <select id="kasir-shift" class="ds-input bg-cream/55 font-bold">
-                    <option value="Shift 1" ${state.kasirShift === 'Shift 1' ? 'selected' : ''}>Shift 1 (Pagi)</option>
-                    <option value="Shift 2" ${state.kasirShift === 'Shift 2' ? 'selected' : ''}>Shift 2 (Sore)</option>
+                    <option value="Shift 1" ${state.kasirShift === 'Shift 1' ? 'selected' : ''}>Shift 1</option>
+                    <option value="Shift 2" ${state.kasirShift === 'Shift 2' ? 'selected' : ''}>Shift 2</option>
+                    <option value="Shift 1 & Shift 2" ${state.kasirShift === 'Shift 1 & Shift 2' ? 'selected' : ''}>Shift 1 &amp; Shift 2</option>
                   </select>
                 </div>
+              </div>
+              <div>
+                <label class="ds-label">Petugas</label>
+                <select id="kasir-petugas" class="ds-input bg-cream/55 font-bold">
+                  ${USERS.map(x => `<option value="${esc(x.nama)}" ${x.nama === u.nama ? 'selected' : ''}>${esc(x.nama)}</option>`).join('')}
+                </select>
               </div>
               <div>
                 <label class="ds-label">Modal Awal (Rp)</label>
@@ -3116,18 +3154,43 @@
                 <label class="ds-label">Catatan (opsional)</label>
                 <input id="kasir-catatan" type="text" placeholder="Selisih kas / belanja es batu..." class="ds-input bg-cream/55" />
               </div>
+              <!-- Rincian Pecahan (Opsional — untuk Stiker Lembar 2) -->
+              <div class="rounded-2xl bg-cream/50 border border-lineWarm p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-espresso">Rincian Pecahan (Opsional)</span>
+                  <span id="kasir-denom-total" class="text-[11px] font-bold font-num text-sesi2">Rp 0</span>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  ${[
+                    { key: '100rb', label: '100rb' },
+                    { key: '50rb', label: '50rb' },
+                    { key: '20rb', label: '20rb' },
+                    { key: '10rb', label: '10rb' },
+                    { key: '5rb', label: '5rb' },
+                    { key: '2rb', label: '2rb' },
+                    { key: '1rb', label: '1rb' },
+                    { key: '500rp', label: '500rp' }
+                  ].map(d => `
+                    <div>
+                      <label class="block text-[10px] font-semibold text-mocha mb-0.5 text-center">${d.label}</label>
+                      <input type="number" min="0" inputmode="numeric" placeholder="0" data-denom-key="${d.key}" class="ds-input bg-white text-center px-1.5 py-1.5 text-xs font-bold font-num" />
+                    </div>
+                  `).join('')}
+                </div>
+                <div class="text-[10px] text-mocha/80">Isi jumlah lembar/keping. Jika ada pecahan &gt; 0, Total Setoran &amp; Lembar 2 otomatis muncul.</div>
+              </div>
+
               <button type="submit" class="ds-btn ds-btn-dark w-full py-3">
                 Simpan Rekap Kasir
               </button>
-              <!-- Mini Live Preview Label 50x30 mm -->
-              <div class="rounded-2xl bg-cream/65 border border-lineWarm p-3">
-                <div class="flex items-center justify-between text-[10px] font-semibold text-mocha mb-2">
-                  <span>Pratinjau Label Thermal</span>
-                  <span class="font-num text-espresso/70">50 × 30 mm · Eco 80 BT</span>
+
+              <!-- Preview Hasil Cetak (50 x 30 mm) Real-Time -->
+              <div class="rounded-2xl bg-cream/65 border border-lineWarm p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold text-espresso">Preview Hasil Cetak (50 x 30 mm)</span>
+                  <span id="kasir-sheet-count" class="text-[10px] font-bold font-num text-sesi2 shrink-0">Total cetakan: 1 lembar stiker</span>
                 </div>
-                <div class="flex justify-center">
-                  <div id="kasir-label-preview" class="w-full max-w-[230px] aspect-[5/3] bg-white text-black rounded-md border border-dashed border-stone-400 shadow-sm px-2.5 py-2 flex flex-col justify-between font-mono leading-tight overflow-hidden"></div>
-                </div>
+                <div id="kasir-label-preview" class="flex flex-nowrap overflow-x-auto gap-3 pb-1 snap-x"></div>
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <button type="button" id="btn-print-kasir" class="ds-btn ds-btn-soft py-2.5 text-xs">
@@ -3181,19 +3244,110 @@
         return `cetak://shift?waktu=${enc(waktu)}&petugas=${enc(k.petugas || '-')}&shift=${enc(k.shift || '-')}&setoran=${enc(formatRp(k.setoranBersih || 0))}`;
       }
 
+      const KASIR_DENOMS = [
+        { key: '100rb', label: '100rb', value: 100000 },
+        { key: '50rb', label: '50rb', value: 50000 },
+        { key: '20rb', label: '20rb', value: 20000 },
+        { key: '10rb', label: '10rb', value: 10000 },
+        { key: '5rb', label: '5rb', value: 5000 },
+        { key: '2rb', label: '2rb', value: 2000 },
+        { key: '1rb', label: '1rb', value: 1000 },
+        { key: '500rp', label: '500rp', value: 500 }
+      ];
+
+      function getKasirDateTimeLabel(k) {
+        const dt = k && k.timestamp ? new Date(k.timestamp) : new Date();
+        const validDt = isNaN(dt.getTime()) ? new Date() : dt;
+        const hariShort = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][validDt.getDay()];
+        const tglParts = String((k && k.tanggal) || todayISO()).split('-');
+        const tglStr = tglParts.length === 3
+          ? `${tglParts[2]}/${tglParts[1]}/${tglParts[0]}`
+          : `${String(validDt.getDate()).padStart(2, '0')}/${String(validDt.getMonth() + 1).padStart(2, '0')}/${validDt.getFullYear()}`;
+        const jam = formatClockShort(validDt);
+        return `${hariShort}, ${tglStr} ${jam}`;
+      }
+
+      function getActiveDenoms(denomMap) {
+        if (!denomMap || typeof denomMap !== 'object') return [];
+        return KASIR_DENOMS
+          .map(d => ({ ...d, qty: Math.max(0, Math.floor(Number(denomMap[d.key] || 0))) }))
+          .filter(d => d.qty > 0);
+      }
+
+      function getDenomTotal(denomMap) {
+        return getActiveDenoms(denomMap).reduce((sum, d) => sum + (d.qty * d.value), 0);
+      }
+
       function getKasirWaktuLabel(k) {
-        const dt = k.timestamp ? new Date(k.timestamp) : new Date();
-        const jam = formatClockShort(isNaN(dt.getTime()) ? new Date() : dt);
-        const tglParts = String(k.tanggal || todayISO()).split('-');
-        const tglShort = tglParts.length === 3 ? `${tglParts[2]}/${tglParts[1]}/${tglParts[0].slice(-2)}` : String(k.tanggal || todayISO());
-        return `${tglShort} ${jam}`;
+        return getKasirDateTimeLabel(k);
+      }
+
+      function buildShiftTsplLabels(k) {
+        const clean = (v) => String(v ?? '-').replace(/"/g, "'").trim() || '-';
+        const waktu = clean(getKasirDateTimeLabel(k));
+        const shift = clean(k.shift || 'Shift 1');
+        const petugas = clean(k.petugas || 'Admin');
+        const activeDenoms = getActiveDenoms(k.denominations);
+        const totalSetoran = activeDenoms.length > 0 ? getDenomTotal(k.denominations) : Number(k.setoranBersih || 0);
+        const setoranStr = clean(formatRp(totalSetoran));
+
+        // Lembar 1: Ringkasan Setoran (50 x 30 mm)
+        const lines = [
+          'SIZE 50 mm,30 mm',
+          'GAP 2 mm,0 mm',
+          'REFERENCE 0,0',
+          'DIRECTION 1',
+          'CLS',
+          'TEXT 24,18,"2",0,1,1,"116 brew Condongcatur"',
+          'BAR 24,46,352,2',
+          `TEXT 24,60,"1",0,1,1,"${waktu}"`,
+          `TEXT 24,88,"2",0,1,1,"${shift}"`,
+          `TEXT 24,120,"2",0,1,1,"Petugas: ${petugas}"`,
+          'BAR 24,154,352,2',
+          `TEXT 24,168,"3",0,1,1,"Total: ${setoranStr}"`,
+          'PRINT 1,1'
+        ];
+
+        // Lembar 2: Rincian Pecahan (hanya jika minimal 1 pecahan > 0)
+        if (activeDenoms.length > 0) {
+          lines.push('CLS');
+          lines.push('TEXT 24,18,"2",0,1,1,"RINCIAN PECAHAN"');
+          lines.push('BAR 24,46,352,2');
+          if (activeDenoms.length <= 4) {
+            // 1 kolom jika 1-4 pecahan terisi
+            activeDenoms.forEach((d, idx) => {
+              const y = 64 + idx * 38;
+              lines.push(`TEXT 24,${y},"2",0,1,1,"${d.label} x ${d.qty}"`);
+            });
+          } else {
+            // 2 kolom sejajar jika 5-8 pecahan terisi
+            activeDenoms.forEach((d, idx) => {
+              const col = idx < 4 ? 0 : 1;
+              const row = idx % 4;
+              const x = col === 0 ? 24 : 210;
+              const y = 64 + row * 38;
+              lines.push(`TEXT ${x},${y},"2",0,1,1,"${d.label} x ${d.qty}"`);
+            });
+          }
+          lines.push('PRINT 1,1');
+        }
+        return lines.join('\r\n') + '\r\n';
       }
 
       function sendToBluetoothApp(k) {
-        const waktu = getKasirWaktuLabel(k);
+        const activeDenoms = getActiveDenoms(k.denominations);
+        const totalSheet = activeDenoms.length > 0 ? 2 : 1;
+        const tsplRaw = buildShiftTsplLabels(k);
+        if (window.AndroidPrinter && typeof window.AndroidPrinter.printTsplRaw === 'function') {
+          showToast(`Mengirim ${totalSheet} lembar label 50×30mm ke Blueprint Eco 80 BT...`);
+          window.AndroidPrinter.printTsplRaw(tsplRaw);
+          return;
+        }
+        const waktu = getKasirDateTimeLabel(k);
         const petugas = String(k.petugas || '-').trim() || '-';
         const shift = String(k.shift || '-').trim() || '-';
-        const setoran = formatRp(k.setoranBersih || 0);
+        const totalSetoran = activeDenoms.length > 0 ? getDenomTotal(k.denominations) : Number(k.setoranBersih || 0);
+        const setoran = formatRp(totalSetoran);
         if (window.AndroidPrinter && typeof window.AndroidPrinter.printLabel === 'function') {
           showToast('Mengirim label 50×30mm ke Blueprint Eco 80 BT...');
           window.AndroidPrinter.printLabel(waktu, petugas, shift, setoran);
@@ -4247,41 +4401,88 @@
         // Kasir Events
         const kTgl = document.getElementById('kasir-tgl');
         const kShift = document.getElementById('kasir-shift');
+        const kPetugas = document.getElementById('kasir-petugas');
         const kModalAwal = document.getElementById('kasir-modal-awal');
         const kLaci = document.getElementById('kasir-cash-laci');
         const kLanjut = document.getElementById('kasir-modal-lanjut');
         const kCatatan = document.getElementById('kasir-catatan');
+        const kDenomTotal = document.getElementById('kasir-denom-total');
+        const kSheetCount = document.getElementById('kasir-sheet-count');
         const kPrev = document.getElementById('kasir-setoran-preview');
         const kLabelPrev = document.getElementById('kasir-label-preview');
+        const denomInputs = Array.from(document.querySelectorAll('[data-denom-key]'));
+
+        const readDenomMap = () => {
+          const map = {};
+          denomInputs.forEach(inp => {
+            const key = inp.dataset.denomKey;
+            const qty = Math.max(0, Math.floor(Number(inp.value || 0)));
+            if (qty > 0) map[key] = qty;
+          });
+          return map;
+        };
+
         const updateSetoran = () => {
+          const u = getCurrentUserObj();
           const modalAwal = Number(kModalAwal?.value || 0);
           const cashLaci = Number(kLaci?.value || 0);
           const modalLanjut = Number(kLanjut?.value || 0);
-          const setoran = Math.max(0, cashLaci - modalLanjut);
+          const denomMap = readDenomMap();
+          const activeDenoms = getActiveDenoms(denomMap);
+          const denomSum = getDenomTotal(denomMap);
+          const setoran = activeDenoms.length > 0 ? denomSum : Math.max(0, cashLaci - modalLanjut);
+
+          if (kDenomTotal) kDenomTotal.textContent = formatRp(denomSum);
           if (kPrev) kPrev.textContent = formatRp(setoran);
+          const sheetTotal = activeDenoms.length > 0 ? 2 : 1;
+          if (kSheetCount) kSheetCount.textContent = `Total cetakan: ${sheetTotal} lembar stiker`;
+
           if (kLabelPrev) {
-            const u = getCurrentUserObj();
             const tgl = kTgl?.value || todayISO();
             const shift = kShift?.value || 'Shift 1';
-            const petugas = u ? u.nama : 'Admin';
-            const cat = (kCatatan?.value || '').trim();
-            kLabelPrev.innerHTML = `
-              <div>
-                <div class="text-center font-bold text-[9px] tracking-wide">116 BREW · TUTUP KASIR</div>
-                <div class="text-center text-[7.5px] text-stone-700 mt-0.5 truncate">${esc(tgl)} | ${esc(shift)} | ${esc(petugas)}</div>
-                <div class="border-t border-dashed border-stone-500 my-1"></div>
-                <div class="flex justify-between text-[8px]"><span>Modal Awal</span><span>${formatRp(modalAwal)}</span></div>
-                <div class="flex justify-between text-[8px]"><span>Cash Laci</span><span>${formatRp(cashLaci)}</span></div>
-                <div class="flex justify-between text-[8px]"><span>Modal Lanjut</span><span>${formatRp(modalLanjut)}</span></div>
-                <div class="border-t border-dashed border-stone-500 my-1"></div>
-                <div class="flex justify-between font-bold text-[9.5px]"><span>SETORAN</span><span>${formatRp(setoran)}</span></div>
-                ${cat ? `<div class="text-[7px] text-stone-700 truncate mt-0.5">Cat: ${esc(cat)}</div>` : ''}
+            const petugas = kPetugas?.value || (u ? u.nama : 'Admin');
+            const waktu = getKasirDateTimeLabel({ tanggal: tgl, timestamp: new Date().toISOString() });
+
+            const sheet1Html = `
+              <div class="shrink-0 snap-start w-[224px] sm:w-[236px] aspect-[5/3] bg-white text-black rounded-md border border-dashed border-stone-400 shadow-sm px-3 py-2 flex flex-col justify-between font-mono leading-tight overflow-hidden">
+                <div>
+                  <div class="text-[10px] font-bold tracking-tight truncate">116 brew Condongcatur</div>
+                  <div class="border-t border-black my-1"></div>
+                  <div class="text-[8.5px] text-stone-800 truncate">${esc(waktu)}</div>
+                  <div class="text-[9.5px] font-semibold mt-0.5 truncate">${esc(shift)}</div>
+                  <div class="text-[9.5px] font-semibold truncate">Petugas: ${esc(petugas)}</div>
+                </div>
+                <div>
+                  <div class="border-t border-black my-1"></div>
+                  <div class="text-[10.5px] font-bold truncate">Total: ${formatRp(setoran)}</div>
+                </div>
               </div>
-              <div class="text-center text-[6.8px] text-stone-500">Cetak ${esc(formatClockShort(new Date()))} WIB</div>
             `;
+
+            let sheet2Html = '';
+            if (activeDenoms.length > 0) {
+              const isTwoCol = activeDenoms.length >= 5;
+              const listHtml = isTwoCol
+                ? `<div class="grid grid-cols-2 gap-x-2 gap-y-1 mt-1">
+                    ${activeDenoms.map(d => `<div class="text-[9px] font-semibold whitespace-nowrap">${esc(d.label)} x ${d.qty}</div>`).join('')}
+                   </div>`
+                : `<div class="flex flex-col gap-1 mt-1">
+                    ${activeDenoms.map(d => `<div class="text-[9.5px] font-semibold whitespace-nowrap">${esc(d.label)} x ${d.qty}</div>`).join('')}
+                   </div>`;
+              sheet2Html = `
+                <div class="shrink-0 snap-start w-[224px] sm:w-[236px] aspect-[5/3] bg-white text-black rounded-md border border-dashed border-stone-400 shadow-sm px-3 py-2 flex flex-col font-mono leading-tight overflow-hidden">
+                  <div class="text-[10px] font-bold tracking-tight">RINCIAN PECAHAN</div>
+                  <div class="border-t border-black my-1"></div>
+                  ${listHtml}
+                </div>
+              `;
+            }
+
+            kLabelPrev.innerHTML = sheet1Html + sheet2Html;
           }
         };
-        [kTgl, kShift, kModalAwal, kLaci, kLanjut, kCatatan].forEach(el => {
+
+        [kTgl, kShift, kPetugas, kModalAwal, kLaci, kLanjut, kCatatan, ...denomInputs].forEach(el => {
           if (!el) return;
           el.oninput = updateSetoran;
           el.onchange = updateSetoran;
@@ -4293,16 +4494,20 @@
           const modalAwal = Number(document.getElementById('kasir-modal-awal')?.value || 0);
           const cashLaci = Number(document.getElementById('kasir-cash-laci')?.value || 0);
           const modalLanjut = Number(document.getElementById('kasir-modal-lanjut')?.value || 0);
+          const denominations = readDenomMap();
+          const hasDenoms = getActiveDenoms(denominations).length > 0;
+          const setoranBersih = hasDenoms ? getDenomTotal(denominations) : Math.max(0, cashLaci - modalLanjut);
           return {
             id: `KSR-${Date.now()}`,
             timestamp: new Date().toISOString(),
             tanggal: document.getElementById('kasir-tgl')?.value || todayISO(),
             shift: document.getElementById('kasir-shift')?.value || 'Shift 1',
-            petugas: u ? u.nama : 'Admin',
+            petugas: document.getElementById('kasir-petugas')?.value || (u ? u.nama : 'Admin'),
             modalAwal,
             cashLaci,
             modalLanjut,
-            setoranBersih: Math.max(0, cashLaci - modalLanjut),
+            denominations,
+            setoranBersih,
             catatan: (document.getElementById('kasir-catatan')?.value || '').trim()
           };
         };

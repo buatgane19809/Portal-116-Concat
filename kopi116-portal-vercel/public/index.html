@@ -841,16 +841,13 @@
         return `${d1} ${bulan[m1 - 1]}–${d2} ${bulan[m2 - 1]} ${y2}`;
       }
 
-      function buildEmptyWeekTemplate(templateWeek) {
+      function buildEmptyWeekTemplate() {
         const staff = ['Nico', 'Rere', 'Akbar', 'Sadam'];
         const rows = {};
         staff.forEach(nama => {
           rows[nama] = {};
           DAYS.forEach(hari => {
-            const src = templateWeek?.rows?.[nama]?.[hari];
-            rows[nama][hari] = src
-              ? { ...src }
-              : { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
+            rows[nama][hari] = { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
           });
         });
         return { locked: false, rows };
@@ -860,13 +857,18 @@
         if (!st.schedules) st.schedules = JSON.parse(JSON.stringify(INITIAL_SCHEDULES));
         const currentMonday = getMondayISO(new Date());
         const nextMonday = addDaysISO(currentMonday, 7);
-        const latestExistingKey = Object.keys(st.schedules).sort().pop() || '2026-12-14';
-        const templateWeek = st.schedules[latestExistingKey] || INITIAL_SCHEDULES['2026-12-14'];
         if (!st.schedules[currentMonday]) {
-          st.schedules[currentMonday] = buildEmptyWeekTemplate(templateWeek);
+          st.schedules[currentMonday] = buildEmptyWeekTemplate();
         }
         if (!st.schedules[nextMonday]) {
-          st.schedules[nextMonday] = buildEmptyWeekTemplate(templateWeek);
+          st.schedules[nextMonday] = buildEmptyWeekTemplate();
+        } else if (
+          !st.schedules[nextMonday].locked &&
+          st.schedules[currentMonday] &&
+          JSON.stringify(st.schedules[nextMonday].rows) === JSON.stringify(st.schedules[currentMonday].rows)
+        ) {
+          // Bersihkan pekan depan jika sebelumnya otomatis tersalin sama persis dari pekan ini
+          st.schedules[nextMonday] = buildEmptyWeekTemplate();
         }
         if (!st.selectedWeek || !st.schedules[st.selectedWeek]) {
           st.selectedWeek = currentMonday;
@@ -3200,6 +3202,75 @@
       // =========================================================
       // 12. TAB 4: JADWAL PEKANAN
       // =========================================================
+      const MAX_PER_SHIFT = 2;
+
+      function toMinShift(hhmm) {
+        if (!hhmm || !String(hhmm).includes(':')) return null;
+        const [h, m] = String(hhmm).split(':').map(Number);
+        if (isNaN(h) || isNaN(m)) return null;
+        return h * 60 + m;
+      }
+
+      function getShiftBuckets(s1m, s1s, s2m, s2s) {
+        if (!s1m || !s1s) return { morning: false, evening: false };
+        if (s2m && s2s) return { morning: false, evening: true };
+        const startMin = toMinShift(s1m);
+        if (startMin === null) return { morning: false, evening: false };
+        return startMin < 840 ? { morning: true, evening: false } : { morning: false, evening: true };
+      }
+
+      function getDayShiftQuota(weekObj, hari, excludeNama = null) {
+        const staffOrder = ['Nico', 'Rere', 'Akbar', 'Sadam'];
+        const morningNames = [];
+        const eveningNames = [];
+        staffOrder.forEach(nama => {
+          if (excludeNama && nama === excludeNama) return;
+          const c = weekObj?.rows?.[nama]?.[hari];
+          if (!c || c.tipe === 'LIBUR') return;
+          if (!c.s1m || !c.s1s) return;
+          const b = getShiftBuckets(c.s1m, c.s1s, c.s2m, c.s2s);
+          if (b.morning) morningNames.push(nama);
+          if (b.evening) eveningNames.push(nama);
+        });
+        return { morningNames, eveningNames };
+      }
+
+      function isWorkingAtMin(startStr, endStr, minPoint) {
+        const s = toMinShift(startStr);
+        let e = toMinShift(endStr);
+        if (s === null || e === null) return false;
+        if (e <= s) e += 1440;
+        return minPoint >= s && minPoint < e;
+      }
+
+      function getDayCoverageAlerts(weekObj, hari) {
+        const staffOrder = ['Nico', 'Rere', 'Akbar', 'Sadam'];
+        const crowdedHours = [];
+        const emptyHours = [];
+        for (let h = 6; h < 22; h++) {
+          const checkMin = h * 60 + 30;
+          let count = 0;
+          staffOrder.forEach(nama => {
+            const c = weekObj?.rows?.[nama]?.[hari];
+            if (!c || c.tipe === 'LIBUR') return;
+            if (isWorkingAtMin(c.s1m, c.s1s, checkMin) || isWorkingAtMin(c.s2m, c.s2s, checkMin)) {
+              count++;
+            }
+          });
+          const lbl = `${String(h).padStart(2, '0')}:00`;
+          if (count >= 3) crowdedHours.push(lbl);
+          if (count === 0) emptyHours.push(lbl);
+        }
+        const alerts = [];
+        if (crowdedHours.length) {
+          alerts.push(`3+ orang bersamaan pukul ${crowdedHours.join(', ')}`);
+        }
+        if (emptyHours.length && emptyHours.length < 16) {
+          alerts.push(`Jam kosong penjaga: ${emptyHours.join(', ')}`);
+        }
+        return alerts;
+      }
+
       function renderJadwal() {
         const u = getCurrentUserObj();
         const weekKey = state.selectedWeek;
@@ -3309,7 +3380,21 @@
             <div class="ds-card divide-y divide-lineWarm/70 overflow-hidden">
               ${(() => {
                 const selDay = state.jadwalMobileDay || todayName;
-                return staffOrder.map(nama => {
+                const mq = getDayShiftQuota(weekObj, selDay, null);
+                const mmFull = mq.morningNames.length >= MAX_PER_SHIFT;
+                const meFull = mq.eveningNames.length >= MAX_PER_SHIFT;
+                const mAlerts = getDayCoverageAlerts(weekObj, selDay);
+                const mQuotaBar = `
+                  <div class="px-4 py-2.5 bg-cream/60 border-b border-lineWarm/70 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-md font-bold ${mmFull ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700'}">Pagi ${mq.morningNames.length}/${MAX_PER_SHIFT}${mmFull ? ' PENUH' : ''}</span>
+                      <span class="px-2 py-0.5 rounded-md font-bold ${meFull ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700'}">Sore ${mq.eveningNames.length}/${MAX_PER_SHIFT}${meFull ? ' PENUH' : ''}</span>
+                    </div>
+                    <span class="text-[10px] text-mocha">Maks. ${MAX_PER_SHIFT}/shift · Split = Sore</span>
+                  </div>
+                  ${mAlerts.length ? `<div class="px-4 py-2 bg-amber-50 text-amber-800 border-b border-amber-200 text-[10.5px] font-medium">⚠ ${esc(mAlerts.join(' · '))}</div>` : ''}
+                `;
+                return mQuotaBar + staffOrder.map(nama => {
                   const c = (weekObj.rows[nama] || {})[selDay] || { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
                   const hrs = calcShiftHours(c);
                   const canEdit = isAdmin() || (!isLocked && nama === u.nama);
@@ -3354,11 +3439,18 @@
                     <th class="px-4 py-3.5 font-display font-semibold w-32 sticky left-0 bg-sage z-10">Petugas</th>
                     ${DAYS.map(d => {
                       const isToday = d === todayName;
+                      const q = getDayShiftQuota(weekObj, d, null);
+                      const mFull = q.morningNames.length >= MAX_PER_SHIFT;
+                      const eFull = q.eveningNames.length >= MAX_PER_SHIFT;
                       return `
-                        <th class="px-2.5 py-3.5 font-display font-semibold text-center ${isToday ? 'bg-peach/80 text-espresso' : ''}">
+                        <th class="px-2 py-3 font-display font-semibold text-center ${isToday ? 'bg-peach/80 text-espresso' : ''}">
                           <div class="inline-flex items-center gap-1">
                             <span>${d}</span>
                             ${isToday ? `<span class="w-1.5 h-1.5 rounded-full bg-sesi2"></span>` : ''}
+                          </div>
+                          <div class="flex flex-col gap-0.5 mt-1.5 items-center">
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${mFull ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700'}">Pagi ${q.morningNames.length}/${MAX_PER_SHIFT}${mFull ? ' PENUH' : ''}</span>
+                            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${eFull ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700'}">Sore ${q.eveningNames.length}/${MAX_PER_SHIFT}${eFull ? ' PENUH' : ''}</span>
                           </div>
                         </th>
                       `;
@@ -4351,10 +4443,54 @@
           btn.onclick = () => {
             const [nama, hari] = btn.dataset.editCell.split('|');
             const wk = state.schedules[state.selectedWeek];
-            const c = wk.rows[nama][hari] || { tipe: 'MASUK', s1m: '09:00', s1s: '15:00', s2m: '', s2s: '' };
+            const c = wk.rows[nama][hari] || { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
+            const usr = USERS.find(x => x.nama === nama);
+            const isFT = usr ? usr.status.toLowerCase().includes('full') : false;
+            const quota = getDayShiftQuota(wk, hari, nama);
+            const mFull = quota.morningNames.length >= MAX_PER_SHIFT;
+            const eFull = quota.eveningNames.length >= MAX_PER_SHIFT;
+
+            const peers = [];
+            ['Nico', 'Rere', 'Akbar', 'Sadam'].forEach(p => {
+              if (p === nama) return;
+              const pe = wk.rows[p]?.[hari];
+              if (!pe) return;
+              if (pe.tipe === 'LIBUR') peers.push(`${p}: LIBUR`);
+              else if (pe.tipe === 'FLEKSIBEL') {
+                const jam = (pe.s1m && pe.s1s) ? ` (${pe.s1m}–${pe.s1s})` : '';
+                peers.push(`${p}: FLEKSIBEL${jam}`);
+              } else if (pe.s1m && pe.s1s) {
+                const s2 = (pe.s2m && pe.s2s) ? ` & ${pe.s2m}–${pe.s2s} [Sore]` : '';
+                peers.push(`${p}: ${pe.s1m}–${pe.s1s}${s2}`);
+              }
+            });
+
+            const presets = isFT ? [
+              { label: '06:00–14:00 (8j)', s1: ['06:00', '14:00'], s2: null },
+              { label: '14:00–22:00 (8j)', s1: ['14:00', '22:00'], s2: null },
+              { label: '09:00–15:00 (6j)', s1: ['09:00', '15:00'], s2: null },
+              { label: '12:00–18:00 (6j)', s1: ['12:00', '18:00'], s2: null },
+              { label: '15:00–21:00 (6j)', s1: ['15:00', '21:00'], s2: null }
+            ] : [
+              { label: '09:00–15:00 (6j)', s1: ['09:00', '15:00'], s2: null },
+              { label: '12:00–18:00 (6j)', s1: ['12:00', '18:00'], s2: null },
+              { label: '15:00–21:00 (6j)', s1: ['15:00', '21:00'], s2: null },
+              { label: '17:00–20:00 (3j)', s1: ['17:00', '20:00'], s2: null },
+              { label: 'Split (12–15 & 17–20)', s1: ['12:00', '15:00'], s2: ['17:00', '20:00'] },
+              { label: 'Split (12–15 & 17–21)', s1: ['12:00', '15:00'], s2: ['17:00', '21:00'] },
+              { label: '06:00–14:00 (8j)', s1: ['06:00', '14:00'], s2: null },
+              { label: '14:00–22:00 (8j)', s1: ['14:00', '22:00'], s2: null }
+            ];
+
+            const presetBtnsHtml = presets.map((pr, idx) => {
+              const b = getShiftBuckets(pr.s1[0], pr.s1[1], pr.s2 ? pr.s2[0] : '', pr.s2 ? pr.s2[1] : '');
+              const blocked = (b.morning && mFull) || (b.evening && eFull);
+              return `<button type="button" data-preset-idx="${idx}" ${blocked ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${blocked ? 'bg-cream/60 text-mocha/45 border-lineWarm line-through cursor-not-allowed' : 'bg-peach/45 text-espresso border-peachDeep/50 hover:bg-peach'}">${esc(pr.label)}${blocked ? ' [Penuh]' : ''}</button>`;
+            }).join('');
+
             openModal(`
-              <div class="bg-paper rounded-3xl p-5 sm:p-6 w-full max-w-sm shadow-darkCard border border-lineWarm fade-up">
-                <div class="flex items-center justify-between mb-4">
+              <div class="bg-paper rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-darkCard border border-lineWarm fade-up max-h-[90vh] overflow-y-auto">
+                <div class="flex items-center justify-between mb-3">
                   <div>
                     <div class="text-xs text-mocha">Edit Jadwal • ${esc(state.selectedWeek)}</div>
                     <h3 class="text-lg font-bold text-espresso">${esc(nama)} — ${esc(hari)}</h3>
@@ -4363,6 +4499,31 @@
                     <i data-lucide="x" class="w-4 h-4"></i>
                   </button>
                 </div>
+
+                <!-- Quota Banner -->
+                <div class="grid grid-cols-2 gap-2 mb-3 text-[11px]">
+                  <div class="rounded-xl p-2.5 border ${mFull ? 'bg-red-50 border-red-200 text-red-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+                    <div class="font-bold">Shift Pagi: ${quota.morningNames.length}/${MAX_PER_SHIFT}</div>
+                    <div>${mFull ? `Penuh (${esc(quota.morningNames.join(', '))})` : `Sisa ${MAX_PER_SHIFT - quota.morningNames.length} slot`}</div>
+                  </div>
+                  <div class="rounded-xl p-2.5 border ${eFull ? 'bg-red-50 border-red-200 text-red-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+                    <div class="font-bold">Shift Sore (+Split): ${quota.eveningNames.length}/${MAX_PER_SHIFT}</div>
+                    <div>${eFull ? `Penuh (${esc(quota.eveningNames.join(', '))})` : `Sisa ${MAX_PER_SHIFT - quota.eveningNames.length} slot`}</div>
+                  </div>
+                </div>
+
+                <!-- Peers Info -->
+                <div class="rounded-xl bg-cream/70 border border-lineWarm px-3 py-2 text-[11px] text-mocha mb-3">
+                  <strong class="text-espresso">Jadwal rekan hari ${esc(hari)}:</strong><br>
+                  ${peers.length ? esc(peers.join(' · ')) : 'Belum ada rekan yang mengisi hari ini.'}
+                </div>
+
+                <!-- Presets -->
+                <div class="mb-3">
+                  <div class="text-[11px] font-semibold text-mocha mb-1.5">Preset cepat (otomatis nonaktif jika penuh):</div>
+                  <div class="flex flex-wrap gap-1.5">${presetBtnsHtml}</div>
+                </div>
+
                 <form id="form-edit-shift" class="space-y-3">
                   <div>
                     <label class="block text-xs font-semibold text-mocha mb-1">Tipe Shift</label>
@@ -4384,7 +4545,7 @@
                   </div>
                   <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label class="block text-xs font-semibold text-sesi2 mb-1">Sesi 2 Mulai (Split)</label>
+                      <label class="block text-xs font-semibold text-sesi2 mb-1">Sesi 2 Mulai (Split = Sore)</label>
                       <input id="es-s2m" type="time" value="${esc(c.s2m)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
                     </div>
                     <div>
@@ -4392,24 +4553,66 @@
                       <input id="es-s2s" type="time" value="${esc(c.s2s)}" class="w-full px-3 py-2 rounded-xl bg-cream border border-lineWarm text-sm" />
                     </div>
                   </div>
-                  <div class="flex gap-2 pt-2">
-                    <button type="button" id="modal-cancel" class="tactile-btn flex-1 py-2.5 rounded-2xl bg-cream border border-lineWarm text-sm font-semibold text-espresso">Batal</button>
-                    <button type="submit" class="tactile-btn flex-1 py-2.5 rounded-2xl bg-espresso text-white text-sm font-bold">Simpan</button>
+                  <div class="grid grid-cols-2 gap-2 pt-2">
+                    <button type="submit" class="tactile-btn col-span-2 py-2.5 rounded-2xl bg-espresso text-white text-sm font-bold">Simpan Jadwal</button>
+                    <button type="button" id="modal-clear-shift" class="tactile-btn py-2 rounded-2xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700">Kosongkan</button>
+                    <button type="button" id="modal-cancel" class="tactile-btn py-2 rounded-2xl bg-cream border border-lineWarm text-xs font-semibold text-espresso">Batal</button>
                   </div>
                 </form>
               </div>
             `);
             document.getElementById('modal-close-x').onclick = closeModal;
             document.getElementById('modal-cancel').onclick = closeModal;
+
+            document.querySelectorAll('[data-preset-idx]').forEach(pBtn => {
+              pBtn.onclick = () => {
+                const pr = presets[Number(pBtn.dataset.presetIdx)];
+                if (!pr) return;
+                document.getElementById('es-tipe').value = 'MASUK';
+                document.getElementById('es-s1m').value = pr.s1[0];
+                document.getElementById('es-s1s').value = pr.s1[1];
+                document.getElementById('es-s2m').value = pr.s2 ? pr.s2[0] : '';
+                document.getElementById('es-s2s').value = pr.s2 ? pr.s2[1] : '';
+              };
+            });
+
+            document.getElementById('modal-clear-shift').onclick = () => {
+              wk.rows[nama][hari] = { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
+              saveState();
+              closeModal();
+              showToast(`Jadwal ${nama} (${hari}) dikosongkan`);
+              syncToSheets({
+                action: 'jadwal',
+                weekKey: state.selectedWeek,
+                nama,
+                hari,
+                ...wk.rows[nama][hari],
+                locked: !!wk.locked
+              }, 'Perubahan jadwal tersimpan');
+              render();
+            };
+
             document.getElementById('form-edit-shift').onsubmit = (e) => {
               e.preventDefault();
-              wk.rows[nama][hari] = {
-                tipe: document.getElementById('es-tipe').value,
-                s1m: document.getElementById('es-s1m').value,
-                s1s: document.getElementById('es-s1s').value,
-                s2m: document.getElementById('es-s2m').value,
-                s2s: document.getElementById('es-s2s').value
-              };
+              const tipe = document.getElementById('es-tipe').value;
+              const s1m = tipe === 'LIBUR' ? '' : document.getElementById('es-s1m').value;
+              const s1s = tipe === 'LIBUR' ? '' : document.getElementById('es-s1s').value;
+              const s2m = tipe === 'LIBUR' ? '' : document.getElementById('es-s2m').value;
+              const s2s = tipe === 'LIBUR' ? '' : document.getElementById('es-s2s').value;
+
+              if (tipe === 'MASUK' || (tipe === 'FLEKSIBEL' && s1m && s1s)) {
+                const buckets = getShiftBuckets(s1m, s1s, s2m, s2s);
+                if (buckets.morning && quota.morningNames.length >= MAX_PER_SHIFT) {
+                  showToast(`Shift Pagi ${hari} sudah PENUH (${quota.morningNames.join(', ')})!`, 'err');
+                  return;
+                }
+                if (buckets.evening && quota.eveningNames.length >= MAX_PER_SHIFT) {
+                  showToast(`Shift Sore ${hari} sudah PENUH (${quota.eveningNames.join(', ')})!`, 'err');
+                  return;
+                }
+              }
+
+              wk.rows[nama][hari] = { tipe, s1m, s1s, s2m, s2s };
               saveState();
               closeModal();
               showToast(`Jadwal ${nama} (${hari}) diperbarui`);

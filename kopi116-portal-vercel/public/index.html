@@ -1459,6 +1459,32 @@
         }
       }
 
+      async function pullIzinFromSheets(manual = false) {
+        try {
+          const resp = await apiFetch('/api/sheets?action=izin', { cache: 'no-store' });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok || !Array.isArray(data.rows)) return false;
+          const mapped = data.rows
+            .filter(r => r && (r[0] || r[2]))
+            .map(r => ({
+              id: String(r[0] || '').trim(),
+              timestamp: String(r[1] || '').trim(),
+              petugas: String(r[2] || '').trim(),
+              tipe: String(r[3] || 'LIBUR').trim().toUpperCase(),
+              tanggal: String(r[4] || '').trim(),
+              alasan: String(r[5] || '').trim(),
+              status: String(r[6] || 'Menunggu').trim() || 'Menunggu'
+            }))
+            .reverse();
+          state.izinLog = mapped;
+          saveState();
+          if (manual) showToast(`Pengajuan izin/libur diperbarui (${mapped.length} data)`);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      }
+
       let isSyncingAll = false;
       async function pullAllFromSheets(manual = false) {
         if (isSyncingAll) return false;
@@ -1471,14 +1497,15 @@
             pullMutasiFromSheets(false),
             pullOrdersFromSheets(false),
             pullKasirFromSheets(false),
-            pullJadwalFromSheets(false)
+            pullJadwalFromSheets(false),
+            pullIzinFromSheets(false)
           ]);
           const okCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
           state.lastSyncAt = formatClockShort(new Date());
           saveState();
           render();
           if (manual) {
-            if (okCount > 0) showToast(`Sinkron selesai (${okCount}/6 sumber diperbarui)`);
+            if (okCount > 0) showToast(`Sinkron selesai (${okCount}/7 sumber diperbarui)`);
             else showToast('Gagal terhubung ke Google Sheets (pakai data lokal)', 'warn');
           }
           return okCount > 0;
@@ -3926,10 +3953,32 @@
             const tipe = formIzin.dataset.izinTipe;
             const tgl = document.getElementById('izin-tgl').value;
             const alasan = document.getElementById('izin-alasan').value.trim();
-            state.izinLog.unshift({ id: `IZ-${Date.now()}`, petugas: target, tipe, tanggal: tgl, alasan, status: 'Menunggu' });
+            const newItem = {
+              id: `IZ-${Date.now()}`,
+              timestamp: new Date().toISOString(),
+              petugas: target,
+              tipe,
+              tanggal: tgl,
+              alasan,
+              status: 'Menunggu'
+            };
+            state.izinLog.unshift(newItem);
             saveState();
-            showToast(`Pengajuan ${tipe} ${target} untuk ${tgl} tersimpan (Menunggu)`);
+            showToast(`Mengirim pengajuan ${tipe} ${target} (${tgl}) ke server...`, 'info');
             render();
+            syncToSheets(
+              {
+                action: 'izin',
+                id: newItem.id,
+                timestamp: newItem.timestamp,
+                petugas: newItem.petugas,
+                tipe: newItem.tipe,
+                tanggal: newItem.tanggal,
+                alasan: newItem.alasan,
+                status: newItem.status
+              },
+              `Pengajuan ${tipe} ${target} (${tgl}) terkirim ke Admin!`
+            );
           };
         }
 
@@ -3976,10 +4025,18 @@
                 },
                 `${z.tipe === 'LIBUR' ? 'Libur' : 'Izin'} ${z.petugas} (${z.tanggal}) masuk Google Sheet`
               );
+              syncToSheets(
+                { action: 'izin_status', id: z.id, status: 'Disetujui' },
+                `Status pengajuan ${z.petugas} diperbarui: Disetujui`
+              );
             } else {
               saveState();
               showToast(`Pengajuan ${z.tipe} ${z.petugas} ditolak.`, 'warn');
               render();
+              syncToSheets(
+                { action: 'izin_status', id: z.id, status: 'Ditolak' },
+                `Status pengajuan ${z.petugas} diperbarui: Ditolak`
+              );
             }
           };
         });

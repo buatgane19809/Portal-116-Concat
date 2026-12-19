@@ -7,6 +7,36 @@ const JADWAL_ID = process.env.SHEET_JADWAL_ID || '1QO5SvKgEL6bPlU9Z1hipdtyzy0U1Q
 const KASIR_ID = process.env.SHEET_KASIR_ID || '11ZWkOAV7gERqCOUB0CuR0GABo6hXumQ3RCcVMwx7Ab4';
 const ABSEN_TABS = ['Nico', 'Rere', 'Akbar'];
 
+const IZIN_TAB = 'Pengajuan_Izin';
+
+async function ensureIzinSheet(sheets) {
+  try {
+    const meta = await sheets.spreadsheets.get({
+      spreadsheetId: ABSEN_ID,
+      fields: 'sheets.properties.title'
+    });
+    const exists = (meta.data.sheets || []).some(
+      s => s?.properties?.title === IZIN_TAB
+    );
+    if (!exists) {
+      await sheets.spreadsheets.batchUpdate({
+        spreadsheetId: ABSEN_ID,
+        requestBody: {
+          requests: [{ addSheet: { properties: { title: IZIN_TAB } } }]
+        }
+      });
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: ABSEN_ID,
+        range: `${IZIN_TAB}!A1:G1`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: {
+          values: [['id', 'timestamp', 'petugas', 'tipe', 'tanggal', 'alasan', 'status']]
+        }
+      });
+    }
+  } catch (_) {}
+}
+
 function normalizePrivateKey(raw) {
   let key = String(raw || '').trim();
   if ((key.startsWith('"') && key.endsWith('"')) || (key.startsWith("'") && key.endsWith("'"))) {
@@ -488,6 +518,90 @@ export default async function handler(req, res) {
         });
       }
       return res.status(200).json({ ok: true, locked: !!locked });
+    }
+
+    // ---------------------------------------------------------
+    // GET: PENGAJUAN IZIN / LIBUR (Lintas HP)
+    // ---------------------------------------------------------
+    if (req.method === 'GET' && action === 'izin') {
+      try {
+        const resp = await sheets.spreadsheets.values.get({
+          spreadsheetId: ABSEN_ID,
+          range: `${IZIN_TAB}!A2:G500`
+        });
+        return res.status(200).json({ ok: true, rows: resp.data.values || [] });
+      } catch (_) {
+        return res.status(200).json({ ok: true, rows: [] });
+      }
+    }
+
+    // ---------------------------------------------------------
+    // POST: AJUKAN IZIN / LIBUR
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'izin') {
+      const { id, timestamp, petugas, tipe, tanggal, alasan, status } = req.body || {};
+      if (!petugas || !tanggal || !tipe) {
+        return res.status(400).json({ ok: false, error: 'Parameter pengajuan izin/libur tidak lengkap' });
+      }
+      if (session.role !== 'admin' && session.nama.toLowerCase() !== String(petugas).toLowerCase()) {
+        return res.status(403).json({ ok: false, error: 'Kamu hanya dapat mengajukan izin/libur untuk dirimu sendiri.' });
+      }
+      await ensureIzinSheet(sheets);
+      const recId = String(id || `IZ-${Date.now()}`).trim();
+      const recTs = String(timestamp || new Date().toISOString()).trim();
+      const recStatus = session.role === 'admin' ? String(status || 'Menunggu').trim() : 'Menunggu';
+      await sheets.spreadsheets.values.append({
+        spreadsheetId: ABSEN_ID,
+        range: `${IZIN_TAB}!A:G`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: {
+          values: [[
+            recId,
+            recTs,
+            String(petugas).trim(),
+            String(tipe).trim().toUpperCase(),
+            String(tanggal).trim(),
+            String(alasan || '').trim(),
+            recStatus
+          ]]
+        }
+      });
+      return res.status(200).json({ ok: true, id: recId });
+    }
+
+    // ---------------------------------------------------------
+    // POST: UPDATE STATUS IZIN / LIBUR (KHUSUS ADMIN)
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'izin_status') {
+      if (session.role !== 'admin') {
+        return res.status(403).json({ ok: false, error: 'Hanya Admin yang dapat menyetujui/menolak pengajuan.' });
+      }
+      const { id, status } = req.body || {};
+      if (!id || !status) {
+        return res.status(400).json({ ok: false, error: 'Parameter status izin tidak lengkap' });
+      }
+      const resp = await sheets.spreadsheets.values.get({
+        spreadsheetId: ABSEN_ID,
+        range: `${IZIN_TAB}!A2:G500`
+      });
+      const rows = resp.data.values || [];
+      let rowNum = -1;
+      for (let i = 0; i < rows.length; i++) {
+        if (String(rows[i]?.[0] || '').trim() === String(id).trim()) {
+          rowNum = i + 2;
+          break;
+        }
+      }
+      if (rowNum < 0) {
+        return res.status(404).json({ ok: false, error: 'Data pengajuan tidak ditemukan di Google Sheets.' });
+      }
+      await sheets.spreadsheets.values.update({
+        spreadsheetId: ABSEN_ID,
+        range: `${IZIN_TAB}!G${rowNum}`,
+        valueInputOption: 'USER_ENTERED',
+        requestBody: { values: [[String(status).trim()]] }
+      });
+      return res.status(200).json({ ok: true, rowNum });
     }
 
     return res.status(400).json({ ok: false, error: 'Action tidak dikenali' });

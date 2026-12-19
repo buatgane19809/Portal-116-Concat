@@ -954,15 +954,39 @@
       let gpsWatchId = null;
       let liveInterval = null;
       let absenPollInterval = null;
+      function updateLiveTimerDomOnly() {
+        const u = getCurrentUserObj();
+        if (u) {
+          const tEl = document.getElementById('hero-timer-display');
+          if (tEl) tEl.textContent = formatDurationMs(getTimerElapsedMs(u.nama));
+        }
+        if (isAdmin()) {
+          ['Nico', 'Rere', 'Akbar'].forEach(n => {
+            const el = document.getElementById(`admin-timer-${n}`);
+            if (el) el.textContent = formatDurationMs(getTimerElapsedMs(n));
+            const tm = state.timers[n] || {};
+            const stEl = document.getElementById(`admin-status-${n}`);
+            if (stEl) {
+              const labelMap = { s1: 'Sesi 1 Aktif', break: 'Istirahat', s2: 'Sesi 2 Aktif', done: 'Selesai', idle: 'Belum Masuk' };
+              stEl.textContent = labelMap[tm.phase] || 'Belum Masuk';
+            }
+          });
+        }
+      }
       function startAbsenLivePolling() {
         if (absenPollInterval) clearInterval(absenPollInterval);
         absenPollInterval = setInterval(() => {
           if (document.hidden || !state.currentUser || !state.authToken) return;
+          // Jangan ganggu saat user sedang mengetik di form/modal
+          const ae = document.activeElement;
+          const isTyping = ae && ['INPUT', 'TEXTAREA', 'SELECT'].includes(ae.tagName);
+          const modalOpen = Boolean(document.getElementById('modal-root')?.children?.length);
+          if (isTyping || modalOpen) return;
           if (state.activeTab === 'dashboard' || state.activeTab === 'absen') {
             pullAbsenFromSheets(false).then(ok => {
               if (ok) {
                 saveState();
-                render();
+                updateLiveTimerDomOnly();
               }
             });
           }

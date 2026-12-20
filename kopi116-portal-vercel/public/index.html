@@ -1492,46 +1492,70 @@
         }
       }
 
+      function normalizeWeekKeyClient(raw) {
+        const s = String(raw || '').trim();
+        if (!s) return '';
+        let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+        if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        return '';
+      }
+
       async function pullJadwalFromSheets(manual = false) {
         try {
           const resp = await apiFetch('/api/sheets?action=jadwal', { cache: 'no-store' });
           const data = await resp.json().catch(() => ({}));
-          if (!resp.ok || !data.ok || !Array.isArray(data.rows) || !data.rows.length) return false;
-          // Parse flexible rows: [pekan/tanggal, nama, hari, tipe, s1m, s1s, s2m, s2s, locked]
+          if (!resp.ok || !data.ok || !Array.isArray(data.rows)) return false;
+
+          // Bangun ulang penuh per pekan dari Google Sheets agar cache lokal lama tidak menimpa data asli
+          const freshWeeks = {};
           let applied = 0;
           data.rows.forEach(r => {
-            const weekKey = String(r[0] || '').trim();
+            const weekKey = normalizeWeekKeyClient(r[0]);
             const nama = String(r[1] || '').trim();
             const hari = String(r[2] || '').trim();
-            if (!weekKey || !/^\d{4}-\d{2}-\d{2}$/.test(weekKey)) return;
-            if (!state.schedules[weekKey]) {
-              state.schedules[weekKey] = buildEmptyWeekTemplate(null);
+            if (!weekKey) return;
+            if (!freshWeeks[weekKey]) {
+              freshWeeks[weekKey] = buildEmptyWeekTemplate();
             }
             if (nama === '__LOCK__') {
-              state.schedules[weekKey].locked = String(r[8] || '').toLowerCase() === 'true' || String(r[8] || '').toLowerCase() === 'terkunci';
+              const lv = String(r[8] || '').toLowerCase();
+              freshWeeks[weekKey].locked = lv === 'true' || lv === 'terkunci';
               applied++;
               return;
             }
             if (!nama || !DAYS.includes(hari)) return;
-            if (!state.schedules[weekKey]) {
-              state.schedules[weekKey] = buildEmptyWeekTemplate(null);
+            if (!freshWeeks[weekKey].rows[nama]) {
+              freshWeeks[weekKey].rows[nama] = {};
             }
-            if (!state.schedules[weekKey].rows[nama]) {
-              state.schedules[weekKey].rows[nama] = {};
-            }
-            state.schedules[weekKey].rows[nama][hari] = {
+            freshWeeks[weekKey].rows[nama][hari] = {
               tipe: String(r[3] || 'MASUK').trim().toUpperCase(),
               s1m: formatHHMM(r[4]),
               s1s: formatHHMM(r[5]),
               s2m: formatHHMM(r[6]),
               s2s: formatHHMM(r[7])
             };
-            if (String(r[8] || '').toLowerCase() === 'true' || String(r[8] || '').toLowerCase() === 'terkunci') {
-              state.schedules[weekKey].locked = true;
-            }
+            const lv = String(r[8] || '').toLowerCase();
+            if (lv === 'true' || lv === 'terkunci') freshWeeks[weekKey].locked = true;
             applied++;
           });
-          return applied > 0;
+
+          // Timpa pekan yang ada di Sheet dengan data bersih dari Sheet (sumber kebenaran tunggal)
+          Object.keys(freshWeeks).forEach(wk => {
+            state.schedules[wk] = freshWeeks[wk];
+          });
+          // Untuk pekan aktif/pekan depan yang TIDAK punya baris di Sheet, kosongkan agar tidak menyalin jadwal lama
+          const curMon = getMondayISO(new Date());
+          const nxtMon = addDaysISO(curMon, 7);
+          [curMon, nxtMon].forEach(wk => {
+            if (!freshWeeks[wk]) {
+              state.schedules[wk] = buildEmptyWeekTemplate();
+            }
+          });
+          saveState();
+          if (manual) showToast(applied > 0 ? `Jadwal tersinkron dari Sheet (${applied} sel)` : 'Jadwal di Sheet masih kosong (semua pekan direset)');
+          return true;
         } catch (_) {
           if (manual) showToast('Gagal menarik jadwal dari Sheet', 'warn');
           return false;
@@ -3551,6 +3575,12 @@
               <select id="jadwal-week-select" class="ds-input w-auto py-2 px-3.5 text-xs font-bold shadow-tactile">
                 ${weekKeys.map(k => `<option value="${k}" ${k === weekKey ? 'selected' : ''}>${esc(formatWeekRangeLabel(k))}</option>`).join('')}
               </select>
+              <button type="button" id="btn-refresh-jadwal" class="ds-btn ds-btn-soft text-xs px-3 py-2.5" title="Sinkronkan Jadwal dari Sheet">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-espresso"></i> Refresh
+              </button>
+              <button type="button" id="btn-wa-jadwal" class="ds-btn bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-3.5 py-2.5 shadow-tactile">
+                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Kirim WA Admin
+              </button>
               ${isAdmin() ? `
                 <button type="button" id="btn-toggle-lock" class="ds-btn text-xs px-4 py-2.5 ${
                   isLocked ? 'bg-sesi2 hover:opacity-95 text-white' : 'ds-btn-dark'
@@ -4831,6 +4861,305 @@
         if (btnSyncAll) btnSyncAll.onclick = () => pullAllFromSheets(true);
 
         const lockBtn = document.getElementById('btn-toggle-lock');
+        const refreshJadwalBtn = document.getElementById('btn-refresh-jadwal');
+        if (refreshJadwalBtn) {
+          refreshJadwalBtn.onclick = async () => {
+            showToast('Menyinkronkan jadwal terbaru...', 'info');
+            const ok = await pullJadwalFromSheets(true);
+            if (ok) render();
+          };
+        }
+
+        const waJadwalBtn = document.getElementById('btn-wa-jadwal');
+        if (waJadwalBtn) {
+          waJadwalBtn.onclick = () => {
+            const wkKey = state.selectedWeek;
+            const wk = state.schedules[wkKey] || buildEmptyWeekTemplate();
+            const monthShort = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const fmtShort = (iso) => {
+              const p = String(iso || '').split('-');
+              if (p.length !== 3) return iso;
+              return `${parseInt(p[2], 10)} ${monthShort[parseInt(p[1], 10) - 1] || p[1]}`;
+            };
+            const endIso = addDaysISO(wkKey, 6);
+            const endYear = String(endIso).slice(0, 4);
+
+            const lines = [
+              '☕ *JADWAL SHIFT KOPI 116*',
+              `📅 Periode: ${fmtShort(wkKey)} – ${fmtShort(endIso)} ${endYear}`,
+              ''
+            ];
+
+            DAYS.forEach((hari, idx) => {
+              const dayIso = addDaysISO(wkKey, idx);
+              const pagi = [];
+              const sore = [];
+              const flex = [];
+              const libur = [];
+              const belum = [];
+
+              USERS.forEach(emp => {
+                const e = wk.rows?.[emp.nama]?.[hari];
+                if (!e) {
+                  belum.push(emp.nama);
+                  return;
+                }
+                const tipe = String(e.tipe || 'MASUK').toUpperCase();
+                if (tipe === 'LIBUR') {
+                  libur.push(emp.nama);
+                } else if (tipe === 'FLEKSIBEL') {
+                  const jamFlex = (e.s1m && e.s1s) ? ` (${e.s1m}–${e.s1s})` : '';
+                  flex.push(emp.nama + jamFlex);
+                } else if (!e.s1m || !e.s1s) {
+                  belum.push(emp.nama);
+                } else {
+                  const buckets = getShiftBuckets(e);
+                  const s2 = (e.s2m && e.s2s) ? ` & ${e.s2m}–${e.s2s}` : '';
+                  const label = `${emp.nama} (${e.s1m}–${e.s1s}${s2})`;
+                  if (buckets.morning) pagi.push(label);
+                  else sore.push(label);
+                }
+              });
+
+              lines.push(`📌 *${hari.toUpperCase()} (${fmtShort(dayIso)})*`);
+              lines.push(`☀️ Pagi: ${pagi.length ? pagi.join(', ') : '-'}`);
+              lines.push(`🌙 Sore: ${sore.length ? sore.join(', ') : '-'}`);
+              if (flex.length) lines.push(`🟢 Fleksibel: ${flex.join(', ')}`);
+              lines.push(`🔴 Libur: ${libur.length ? libur.join(', ') : '-'}`);
+              if (belum.length) lines.push(`⏳ Belum isi: ${belum.join(', ')}`);
+              lines.push('');
+            });
+
+            lines.push('📊 *REKAP TOTAL JAM MINGGUAN:*');
+            USERS.forEach(emp => {
+              let totalHours = 0;
+              let offCount = 0;
+              DAYS.forEach(hari => {
+                const e = wk.rows?.[emp.nama]?.[hari];
+                if (!e) return;
+                if (String(e.tipe || '').toUpperCase() === 'LIBUR') offCount++;
+                else totalHours += calcCellHours(e);
+              });
+              lines.push(`• ${emp.nama}: ${(Math.round(totalHours * 10) / 10)} jam (${offCount}x libur)`);
+            });
+
+            const msg = lines.join('\n');
+
+            const buildJadwalJpgBlob = () => new Promise((resolve) => {
+              const pad = 28;
+              const nameColW = 136;
+              const dayColW = 128;
+              const totalColW = 92;
+              const headerH = 82;
+              const thH = 44;
+              const rowH = 74;
+              const footerH = 40;
+              const width = pad * 2 + nameColW + (dayColW * 7) + totalColW;
+              const height = pad * 2 + headerH + thH + (rowH * USERS.length) + footerH;
+              const scale = 2;
+
+              const canvas = document.createElement('canvas');
+              canvas.width = width * scale;
+              canvas.height = height * scale;
+              const ctx = canvas.getContext('2d');
+              ctx.scale(scale, scale);
+
+              // Background cream hangat Kopi 116
+              ctx.fillStyle = '#F7F3EE';
+              ctx.fillRect(0, 0, width, height);
+
+              // Card utama putih
+              const roundRect = (x, y, w, h, r, fill, stroke) => {
+                ctx.beginPath();
+                ctx.roundRect(x, y, w, h, r);
+                if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+                if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+              };
+              roundRect(pad, pad, width - pad * 2, height - pad * 2, 16, '#FFFFFF', '#E6DED4');
+
+              // Header judul gelap
+              ctx.fillStyle = '#1E1B18';
+              ctx.beginPath();
+              ctx.roundRect(pad, pad, width - pad * 2, headerH, [16, 16, 0, 0]);
+              ctx.fill();
+
+              ctx.fillStyle = '#FFFFFF';
+              ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
+              ctx.fillText('JADWAL SHIFT KOPI 116 CONDONGCATUR', pad + 24, pad + 36);
+              ctx.fillStyle = '#FDBA74';
+              ctx.font = '600 14px system-ui, -apple-system, sans-serif';
+              ctx.fillText(`Periode: ${fmtShort(wkKey)} – ${fmtShort(endIso)} ${endYear}`, pad + 24, pad + 62);
+
+              // Header kolom tabel
+              const tableX = pad;
+              const tableY = pad + headerH;
+              ctx.fillStyle = '#EFE9E1';
+              ctx.fillRect(tableX, tableY, width - pad * 2, thH);
+
+              ctx.fillStyle = '#3B302A';
+              ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+              ctx.fillText('PETUGAS', tableX + 16, tableY + 27);
+              DAYS.forEach((hari, idx) => {
+                const cx = tableX + nameColW + idx * dayColW;
+                const dShort = fmtShort(addDaysISO(wkKey, idx));
+                ctx.fillStyle = '#3B302A';
+                ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(hari.toUpperCase(), cx + dayColW / 2, tableY + 19);
+                ctx.fillStyle = '#7C6D63';
+                ctx.font = '500 11px system-ui, -apple-system, sans-serif';
+                ctx.fillText(dShort, cx + dayColW / 2, tableY + 35);
+              });
+              ctx.fillStyle = '#3B302A';
+              ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
+              ctx.fillText('TOTAL', tableX + nameColW + dayColW * 7 + totalColW / 2, tableY + 27);
+              ctx.textAlign = 'left';
+
+              // Baris petugas
+              USERS.forEach((emp, rIdx) => {
+                const ry = tableY + thH + rIdx * rowH;
+                if (rIdx % 2 === 1) {
+                  ctx.fillStyle = '#FCFAF7';
+                  ctx.fillRect(tableX + 1, ry, width - pad * 2 - 2, rowH);
+                }
+                // Garis horizontal
+                ctx.strokeStyle = '#EAE2D8';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(tableX, ry);
+                ctx.lineTo(tableX + width - pad * 2, ry);
+                ctx.stroke();
+
+                // Nama petugas
+                ctx.fillStyle = emp.bg || '#EAE5DF';
+                ctx.beginPath();
+                ctx.arc(tableX + 26, ry + rowH / 2, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = emp.warna || '#1E1B18';
+                ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(emp.nama.charAt(0).toUpperCase(), tableX + 26, ry + rowH / 2 + 5);
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#1E1B18';
+                ctx.font = 'bold 14px system-ui, -apple-system, sans-serif';
+                ctx.fillText(emp.nama, tableX + 48, ry + rowH / 2 + 1);
+                ctx.fillStyle = '#7C6D63';
+                ctx.font = '500 10px system-ui, -apple-system, sans-serif';
+                ctx.fillText(emp.status || '', tableX + 48, ry + rowH / 2 + 15);
+
+                let totalHours = 0;
+                let offCount = 0;
+                DAYS.forEach((hari, cIdx) => {
+                  const cx = tableX + nameColW + cIdx * dayColW;
+                  ctx.strokeStyle = '#EFE9E1';
+                  ctx.beginPath();
+                  ctx.moveTo(cx, ry);
+                  ctx.lineTo(cx, ry + rowH);
+                  ctx.stroke();
+
+                  const e = wk.rows?.[emp.nama]?.[hari];
+                  const tipe = String(e?.tipe || 'MASUK').toUpperCase();
+                  if (e && tipe === 'LIBUR') {
+                    offCount++;
+                    roundRect(cx + 8, ry + 14, dayColW - 16, rowH - 28, 8, '#FEE2E2', '#FECACA');
+                    ctx.fillStyle = '#B91C1C';
+                    ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('LIBUR', cx + dayColW / 2, ry + rowH / 2 + 4);
+                    ctx.textAlign = 'left';
+                  } else if (e && tipe === 'FLEKSIBEL') {
+                    const jamTxt = (e.s1m && e.s1s) ? `${e.s1m}–${e.s1s}` : 'Fleksibel';
+                    totalHours += calcCellHours(e);
+                    roundRect(cx + 8, ry + 14, dayColW - 16, rowH - 28, 8, '#FFF7ED', '#FED7AA');
+                    ctx.fillStyle = '#C2410C';
+                    ctx.font = 'bold 11px system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('FLEKSIBEL', cx + dayColW / 2, ry + rowH / 2 - 3);
+                    ctx.fillStyle = '#7C2D12';
+                    ctx.font = '600 10px system-ui, -apple-system, sans-serif';
+                    ctx.fillText(jamTxt, cx + dayColW / 2, ry + rowH / 2 + 12);
+                    ctx.textAlign = 'left';
+                  } else if (e && e.s1m && e.s1s) {
+                    const hrs = calcCellHours(e);
+                    totalHours += hrs;
+                    const hasS2 = Boolean(e.s2m && e.s2s);
+                    roundRect(cx + 8, ry + 10, dayColW - 16, rowH - 20, 8, '#E6F4F1', '#B7E1D9');
+                    ctx.fillStyle = '#0F766E';
+                    ctx.textAlign = 'center';
+                    ctx.font = 'bold 10px system-ui, -apple-system, sans-serif';
+                    ctx.fillText(hasS2 ? 'SPLIT SHIFT' : 'MASUK', cx + dayColW / 2, ry + 25);
+                    ctx.fillStyle = '#134E4A';
+                    ctx.font = 'bold 11px system-ui, -apple-system, sans-serif';
+                    ctx.fillText(`${e.s1m}–${e.s1s}`, cx + dayColW / 2, ry + (hasS2 ? 41 : 45));
+                    if (hasS2) {
+                      ctx.fillStyle = '#C2410C';
+                      ctx.font = 'bold 10px system-ui, -apple-system, sans-serif';
+                      ctx.fillText(`S2: ${e.s2m}–${e.s2s}`, cx + dayColW / 2, ry + 56);
+                    }
+                    ctx.textAlign = 'left';
+                  } else {
+                    ctx.fillStyle = '#B8AEA2';
+                    ctx.font = '500 11px system-ui, -apple-system, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('—', cx + dayColW / 2, ry + rowH / 2 + 4);
+                    ctx.textAlign = 'left';
+                  }
+                });
+
+                // Total kolom
+                const tx = tableX + nameColW + dayColW * 7;
+                ctx.strokeStyle = '#EFE9E1';
+                ctx.beginPath();
+                ctx.moveTo(tx, ry);
+                ctx.lineTo(tx, ry + rowH);
+                ctx.stroke();
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#1E1B18';
+                ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+                ctx.fillText(`${Math.round(totalHours * 10) / 10}j`, tx + totalColW / 2, ry + rowH / 2 - 2);
+                ctx.fillStyle = '#B91C1C';
+                ctx.font = '600 10px system-ui, -apple-system, sans-serif';
+                ctx.fillText(`${offCount}x libur`, tx + totalColW / 2, ry + rowH / 2 + 13);
+                ctx.textAlign = 'left';
+              });
+
+              // Footer
+              ctx.fillStyle = '#7C6D63';
+              ctx.font = '500 11px system-ui, -apple-system, sans-serif';
+              ctx.fillText(`Dicetak dari Portal 116 BREW · ${formatClockShort(new Date())} WIB`, tableX + 18, height - pad - 14);
+
+              canvas.toBlob(blob => resolve(blob), 'image/jpeg', 0.92);
+            });
+
+            (async () => {
+              showToast('Membuat gambar JPG tabel jadwal...', 'info');
+              copyText(msg, 'Teks rekap jadwal disalin!');
+              const blob = await buildJadwalJpgBlob();
+              const fileName = `jadwal-116-${wkKey}.jpg`;
+              if (blob) {
+                const file = new File([blob], fileName, { type: 'image/jpeg' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                  try {
+                    await navigator.share({ files: [file], text: msg });
+                    return;
+                  } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                  }
+                }
+                // Fallback desktop / browser tanpa share file: unduh JPG otomatis + buka WA Admin dengan teks
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+                showToast('JPG jadwal diunduh & membuka WA Admin (tinggal lampirkan gambarnya).');
+              }
+              window.open(`https://wa.me/${CONFIG.adminWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+            })();
+          };
+        }
+
         if (lockBtn) lockBtn.onclick = () => {
           const wk = state.schedules[state.selectedWeek];
           wk.locked = !wk.locked;

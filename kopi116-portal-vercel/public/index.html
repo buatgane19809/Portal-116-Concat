@@ -2568,6 +2568,31 @@
                   <span class="ds-pill ds-pill-ok">PIC: ${esc(u.nama)}</span>
                 </div>
                 <p class="text-xs text-mocha">PIC otomatis tercatat sesuai akun login kamu (${esc(u.nama)}).</p>
+                ${!isMasuk ? `
+                  <div class="space-y-2">
+                    <div class="flex items-center gap-2">
+                      <button type="button" id="btn-magic-milk" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-semibold transition-colors cursor-pointer">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-600"></i> Magic Milk
+                      </button>
+                      ${Array.isArray(state.mutasiDraft) && state.mutasiDraft.length ? `
+                        <button type="button" id="btn-clear-mutasi-draft" class="text-[11px] font-medium text-mocha hover:text-espresso underline ml-auto">Kosongkan draft</button>
+                      ` : ''}
+                    </div>
+                    ${Array.isArray(state.mutasiDraft) && state.mutasiDraft.length ? `
+                      <div class="rounded-xl bg-cream/70 border border-lineWarm px-2.5 py-2 space-y-1.5">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-mocha">Draft Barang Keluar (${state.mutasiDraft.length} item)</div>
+                        <div class="flex flex-wrap gap-1.5">
+                          ${state.mutasiDraft.map((d, i) => `
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-lineWarm text-[11px] font-semibold text-espresso">
+                              ${esc(d.nama)} ×${d.qty}
+                              <button type="button" data-rm-draft="${i}" class="text-mocha hover:text-red-600 font-bold ml-0.5" title="Hapus">×</button>
+                            </span>
+                          `).join('')}
+                        </div>
+                      </div>
+                    ` : ''}
+                  </div>
+                ` : ''}
                 <div>
                   <label class="ds-label">Nama Bahan Baku</label>
                   <select id="mutasi-nama" class="ds-input bg-cream/55">
@@ -4083,17 +4108,101 @@
           };
         }
 
+        const btnMagicMilk = document.getElementById('btn-magic-milk');
+        if (btnMagicMilk) {
+          btnMagicMilk.onclick = () => {
+            if (!Array.isArray(state.mutasiDraft)) state.mutasiDraft = [];
+            const recipe = [
+              { nama: 'Kremer', qty: 1 },
+              { nama: 'UHT Diamond', qty: 3 },
+              { nama: 'SKM', qty: 2 }
+            ];
+            recipe.forEach(r => {
+              const existing = state.mutasiDraft.find(d => d.nama.toLowerCase() === r.nama.toLowerCase());
+              if (existing) {
+                existing.qty += r.qty;
+              } else {
+                const it = state.inventory.find(x => x.nama.toLowerCase() === r.nama.toLowerCase());
+                state.mutasiDraft.push({
+                  nama: it ? it.nama : r.nama,
+                  satuan: it ? it.satuan : '',
+                  qty: r.qty,
+                  keterangan: 'Magic Milk'
+                });
+              }
+            });
+            saveState();
+            showToast('Magic Milk ditambahkan ke draft. Klik Simpan untuk mencatat.');
+            render();
+          };
+        }
+
+        const btnClearDraft = document.getElementById('btn-clear-mutasi-draft');
+        if (btnClearDraft) {
+          btnClearDraft.onclick = () => {
+            state.mutasiDraft = [];
+            saveState();
+            render();
+          };
+        }
+
+        document.querySelectorAll('[data-rm-draft]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.rmDraft);
+            if (Array.isArray(state.mutasiDraft) && idx >= 0 && idx < state.mutasiDraft.length) {
+              state.mutasiDraft.splice(idx, 1);
+              saveState();
+              render();
+            }
+          };
+        });
+
         const formMutasi = document.getElementById('form-mutasi');
         if (formMutasi) {
           formMutasi.onsubmit = (e) => {
             e.preventDefault();
             const tipe = formMutasi.dataset.mutasiTipe;
-            const nama = document.getElementById('mutasi-nama').value;
-            const qty = Math.max(1, Number(document.getElementById('mutasi-qty').value || 1));
             const tgl = document.getElementById('mutasi-tgl').value || todayISO();
             const ket = document.getElementById('mutasi-ket').value.trim();
-            const item = state.inventory.find(i => i.nama === nama);
             const u = getCurrentUserObj();
+
+            if (tipe === 'keluar' && Array.isArray(state.mutasiDraft) && state.mutasiDraft.length > 0) {
+              const draftItems = state.mutasiDraft.slice();
+              state.mutasiDraft = [];
+              const pic = u ? u.nama : 'Staff';
+              const ts = Date.now();
+              draftItems.forEach((d, idx) => {
+                const it = state.inventory.find(x => x.nama.toLowerCase() === d.nama.toLowerCase());
+                if (it) it.stok = Math.max(0, Number(it.stok || 0) - d.qty);
+                state.mutasi.unshift({
+                  id: `DR-${ts}-${idx}`,
+                  tipe: 'keluar',
+                  tanggal: tgl,
+                  nama: it ? it.nama : d.nama,
+                  satuan: it ? it.satuan : (d.satuan || ''),
+                  qty: d.qty,
+                  pic,
+                  keterangan: ket || d.keterangan || 'Magic Milk'
+                });
+              });
+              saveState();
+              showToast(`Menyimpan ${draftItems.length} item draft barang keluar ke Sheet...`);
+              render();
+              (async () => {
+                for (const d of draftItems) {
+                  await syncToSheets(
+                    { action: 'mutasi', tipe: 'keluar', tanggal: tgl, nama: d.nama, satuan: d.satuan || '', qty: d.qty, pic, keterangan: ket || d.keterangan || 'Magic Milk' },
+                    null
+                  );
+                }
+                showToast(`${draftItems.length} item barang keluar tersimpan di Google Sheet!`);
+              })();
+              return;
+            }
+
+            const nama = document.getElementById('mutasi-nama').value;
+            const qty = Math.max(1, Number(document.getElementById('mutasi-qty').value || 1));
+            const item = state.inventory.find(i => i.nama === nama);
             if (!item) return;
 
             if (tipe === 'masuk') item.stok += qty;

@@ -1067,7 +1067,10 @@
 
       function calcShiftHours(cell) {
         if (!cell || cell.tipe === 'LIBUR') return 0;
-        return timeToHours(cell.s1m, cell.s1s) + timeToHours(cell.s2m, cell.s2s);
+        const explicit = timeToHours(cell.s1m, cell.s1s) + timeToHours(cell.s2m, cell.s2s);
+        if (explicit > 0) return explicit;
+        if (String(cell.tipe || '').toUpperCase() === 'FLEKSIBEL') return 8;
+        return 0;
       }
 
       function haversineMeters(lat1, lon1, lat2, lon2) {
@@ -3504,6 +3507,43 @@
         return minPoint >= s && minPoint < e;
       }
 
+      function resolveFlexibleWindow(weekObj, hari, excludeNama = null) {
+        const staffOrder = ['Nico', 'Rere', 'Akbar', 'Sadam'];
+        const pad2 = n => String(n).padStart(2, '0');
+        // Hitung jumlah penjaga non-fleksibel di tiap jam 06:00..21:00
+        const hourCount = {};
+        for (let h = 6; h < 22; h++) {
+          let cnt = 0;
+          const midMin = h * 60 + 30;
+          staffOrder.forEach(nama => {
+            if (excludeNama && nama === excludeNama) return;
+            const c = weekObj?.rows?.[nama]?.[hari];
+            if (!c || c.tipe === 'LIBUR') return;
+            if (c.s1m && c.s1s && isWorkingAtMin(c.s1m, c.s1s, midMin)) cnt++;
+            else if (c.s2m && c.s2s && isWorkingAtMin(c.s2m, c.s2s, midMin)) cnt++;
+          });
+          hourCount[h] = cnt;
+        }
+        // Cari jendela 8 jam terbaik dalam 06:00–22:00 yang paling banyak mengisi jam kosong
+        let bestStart = 6;
+        let bestEmpty = -1;
+        let bestOverlap = 999;
+        for (let s = 6; s <= 14; s++) {
+          let emptyCovered = 0;
+          let overlapSum = 0;
+          for (let h = s; h < s + 8; h++) {
+            if ((hourCount[h] || 0) === 0) emptyCovered++;
+            overlapSum += (hourCount[h] || 0);
+          }
+          if (emptyCovered > bestEmpty || (emptyCovered === bestEmpty && overlapSum < bestOverlap)) {
+            bestEmpty = emptyCovered;
+            bestOverlap = overlapSum;
+            bestStart = s;
+          }
+        }
+        return { s1m: `${pad2(bestStart)}:00`, s1s: `${pad2(bestStart + 8)}:00` };
+      }
+
       function getDayCoverageAlerts(weekObj, hari) {
         const staffOrder = ['Nico', 'Rere', 'Akbar', 'Sadam'];
         const crowdedHours = [];
@@ -3664,6 +3704,9 @@
                 return mQuotaBar + staffOrder.map(nama => {
                   const c = (weekObj.rows[nama] || {})[selDay] || { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
                   const hrs = calcShiftHours(c);
+                  const fxMob = (c.tipe === 'FLEKSIBEL' && !(c.s1m && c.s1s)) ? resolveFlexibleWindow(weekObj, selDay, nama) : null;
+                  const dispS1m = (c.s1m && c.s1s) ? c.s1m : (fxMob ? fxMob.s1m : '--');
+                  const dispS1s = (c.s1m && c.s1s) ? c.s1s : (fxMob ? fxMob.s1s : '--');
                   const canEdit = isAdmin() || (!isLocked && nama === u.nama);
                   const usr = USERS.find(x => x.nama === nama);
                   const pillCls = c.tipe === 'LIBUR' ? 'ds-pill-neutral' : c.tipe === 'FLEKSIBEL' ? 'ds-pill-warn' : 'ds-pill-s1';
@@ -3680,7 +3723,7 @@
                           </div>
                           ${c.tipe !== 'LIBUR' ? `
                             <div class="text-xs text-mocha font-num mt-0.5">
-                              ${c.s1m || '--'}–${c.s1s || '--'}${c.s2m ? ` · <span class="text-sesi2 font-semibold">S2 ${c.s2m}–${c.s2s}</span>` : ''} · ${hrs.toFixed(1)}j
+                              ${dispS1m}–${dispS1s}${c.s2m ? ` · <span class="text-sesi2 font-semibold">S2 ${c.s2m}–${c.s2s}</span>` : ''} · ${hrs.toFixed(1)}j
                             </div>
                           ` : `<div class="text-xs text-mocha mt-0.5">Libur terjadwal</div>`}
                         </div>
@@ -3748,6 +3791,9 @@
                         ${DAYS.map(hari => {
                           const c = row[hari] || { tipe: 'MASUK', s1m: '', s1s: '', s2m: '', s2s: '' };
                           const hrs = calcShiftHours(c);
+                          const fxDesk = (c.tipe === 'FLEKSIBEL' && !(c.s1m && c.s1s)) ? resolveFlexibleWindow(weekObj, hari, nama) : null;
+                          const deskS1m = (c.s1m && c.s1s) ? c.s1m : (fxDesk ? fxDesk.s1m : '--');
+                          const deskS1s = (c.s1m && c.s1s) ? c.s1s : (fxDesk ? fxDesk.s1s : '--');
                           const isToday = hari === todayName;
                           const pillCls = c.tipe === 'LIBUR'
                             ? 'bg-cream text-mocha border-lineWarm'
@@ -3760,7 +3806,7 @@
                                 class="w-full text-left p-2.5 rounded-xl border ${pillCls} ${canEdit ? 'hover:ring-2 hover:ring-sageDark/35 tactile-btn cursor-pointer' : 'opacity-80 cursor-not-allowed'}">
                                 <div class="font-display font-semibold text-[10px] tracking-wide">${esc(c.tipe)}</div>
                                 ${c.tipe !== 'LIBUR' ? `
-                                  <div class="text-[11px] font-bold text-espresso font-num mt-0.5">${c.s1m || '--'}–${c.s1s || '--'}</div>
+                                  <div class="text-[11px] font-bold text-espresso font-num mt-0.5">${deskS1m}–${deskS1s}</div>
                                   ${c.s2m ? `<div class="mt-0.5 px-1.5 py-0.5 rounded-md bg-sesi2Light text-sesi2 text-[10px] font-bold font-num inline-block">S2: ${c.s2m}–${c.s2s}</div>` : ''}
                                   <div class="text-[10px] text-mocha font-num mt-1">${hrs.toFixed(1)} jam</div>
                                 ` : `<div class="text-[10px] text-mocha font-num mt-1">0.0 jam</div>`}
@@ -4908,12 +4954,12 @@
                 if (tipe === 'LIBUR') {
                   libur.push(emp.nama);
                 } else if (tipe === 'FLEKSIBEL') {
-                  const jamFlex = (e.s1m && e.s1s) ? ` (${e.s1m}–${e.s1s})` : '';
-                  flex.push(emp.nama + jamFlex);
+                  const fx = (e.s1m && e.s1s) ? { s1m: e.s1m, s1s: e.s1s } : resolveFlexibleWindow(wk, hari, emp.nama);
+                  flex.push(`${emp.nama} (${fx.s1m}–${fx.s1s})`);
                 } else if (!e.s1m || !e.s1s) {
                   belum.push(emp.nama);
                 } else {
-                  const buckets = getShiftBuckets(e);
+                  const buckets = getShiftBuckets(e.s1m, e.s1s, e.s2m, e.s2s);
                   const s2 = (e.s2m && e.s2s) ? ` & ${e.s2m}–${e.s2s}` : '';
                   const label = `${emp.nama} (${e.s1m}–${e.s1s}${s2})`;
                   if (buckets.morning) pagi.push(label);
@@ -5081,7 +5127,8 @@
                     ctx.fillText('LIBUR', cx + dayColW / 2, ry + rowH / 2 + 4);
                     ctx.textAlign = 'left';
                   } else if (e && tipe === 'FLEKSIBEL') {
-                    const jamTxt = (e.s1m && e.s1s) ? `${e.s1m}–${e.s1s}` : 'Fleksibel';
+                    const fx = (e.s1m && e.s1s) ? { s1m: e.s1m, s1s: e.s1s } : resolveFlexibleWindow(wk, hari, emp.nama);
+                    const jamTxt = `${fx.s1m}–${fx.s1s}`;
                     totalHours += calcShiftHours(e);
                     roundRect(cx + 8, ry + 14, dayColW - 16, rowH - 28, 8, '#FFF7ED', '#FED7AA');
                     ctx.fillStyle = '#C2410C';

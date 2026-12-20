@@ -210,9 +210,15 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && action === 'jadwal') {
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: JADWAL_ID,
-        range: 'Jadwal_Mingguan!A2:L200'
+        range: 'Jadwal_Mingguan!A2:I2000'
       });
-      return res.status(200).json({ ok: true, rows: resp.data.values || [] });
+      const rows = (resp.data.values || []).map(r => {
+        const copy = Array.isArray(r) ? r.slice() : [];
+        const normWk = normalizeDateCell(copy[0], 2026, 12);
+        if (normWk) copy[0] = normWk;
+        return copy;
+      });
+      return res.status(200).json({ ok: true, rows });
     }
 
     // ---------------------------------------------------------
@@ -460,13 +466,15 @@ export default async function handler(req, res) {
 
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: JADWAL_ID,
-        range: 'Jadwal_Mingguan!A2:I500'
+        range: 'Jadwal_Mingguan!A2:I2000'
       });
+      const targetWk = normalizeDateCell(weekKey, 2026, 12) || String(weekKey).trim();
       const rows = resp.data.values || [];
       let matchIdx = -1;
       for (let i = 0; i < rows.length; i++) {
+        const rowWk = normalizeDateCell(rows[i]?.[0], 2026, 12) || String(rows[i]?.[0] || '').trim();
         if (
-          String(rows[i]?.[0] || '').trim() === String(weekKey).trim() &&
+          rowWk === targetWk &&
           String(rows[i]?.[1] || '').trim().toLowerCase() === String(nama).trim().toLowerCase() &&
           String(rows[i]?.[2] || '').trim().toLowerCase() === String(hari).trim().toLowerCase()
         ) {
@@ -476,7 +484,7 @@ export default async function handler(req, res) {
       }
 
       const rowValues = [[
-        String(weekKey).trim(),
+        targetWk,
         String(nama).trim(),
         String(hari).trim(),
         String(tipe || 'MASUK').trim().toUpperCase(),
@@ -491,14 +499,14 @@ export default async function handler(req, res) {
         await sheets.spreadsheets.values.update({
           spreadsheetId: JADWAL_ID,
           range: `Jadwal_Mingguan!A${matchIdx}:I${matchIdx}`,
-          valueInputOption: 'USER_ENTERED',
+          valueInputOption: 'RAW',
           requestBody: { values: rowValues }
         });
       } else {
         await sheets.spreadsheets.values.append({
           spreadsheetId: JADWAL_ID,
           range: 'Jadwal_Mingguan!A:I',
-          valueInputOption: 'USER_ENTERED',
+          valueInputOption: 'RAW',
           requestBody: { values: rowValues }
         });
       }
@@ -516,16 +524,18 @@ export default async function handler(req, res) {
       if (!weekKey) {
         return res.status(400).json({ ok: false, error: 'weekKey wajib diisi' });
       }
+      const targetWk = normalizeDateCell(weekKey, 2026, 12) || String(weekKey).trim();
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: JADWAL_ID,
-        range: 'Jadwal_Mingguan!A2:I500'
+        range: 'Jadwal_Mingguan!A2:I2000'
       });
       const rows = resp.data.values || [];
       const lockVal = locked ? 'true' : 'false';
       const dataUpdates = [];
       let foundMeta = false;
       for (let i = 0; i < rows.length; i++) {
-        if (String(rows[i]?.[0] || '').trim() === String(weekKey).trim()) {
+        const rowWk = normalizeDateCell(rows[i]?.[0], 2026, 12) || String(rows[i]?.[0] || '').trim();
+        if (rowWk === targetWk) {
           if (String(rows[i]?.[1] || '').trim() === '__LOCK__') foundMeta = true;
           dataUpdates.push({
             range: `Jadwal_Mingguan!I${i + 2}`,
@@ -536,15 +546,15 @@ export default async function handler(req, res) {
       if (dataUpdates.length) {
         await sheets.spreadsheets.values.batchUpdate({
           spreadsheetId: JADWAL_ID,
-          requestBody: { valueInputOption: 'USER_ENTERED', data: dataUpdates }
+          requestBody: { valueInputOption: 'RAW', data: dataUpdates }
         });
       }
       if (!foundMeta) {
         await sheets.spreadsheets.values.append({
           spreadsheetId: JADWAL_ID,
           range: 'Jadwal_Mingguan!A:I',
-          valueInputOption: 'USER_ENTERED',
-          requestBody: { values: [[String(weekKey).trim(), '__LOCK__', '', '', '', '', '', '', lockVal]] }
+          valueInputOption: 'RAW',
+          requestBody: { values: [[targetWk, '__LOCK__', '', '', '', '', '', '', lockVal]] }
         });
       }
       return res.status(200).json({ ok: true, locked: !!locked });

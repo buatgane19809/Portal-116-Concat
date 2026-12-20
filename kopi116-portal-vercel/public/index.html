@@ -4938,7 +4938,7 @@
                 const e = wk.rows?.[emp.nama]?.[hari];
                 if (!e) return;
                 if (String(e.tipe || '').toUpperCase() === 'LIBUR') offCount++;
-                else totalHours += calcCellHours(e);
+                else totalHours += calcShiftHours(e);
               });
               lines.push(`• ${emp.nama}: ${(Math.round(totalHours * 10) / 10)} jam (${offCount}x libur)`);
             });
@@ -4969,9 +4969,22 @@
               ctx.fillRect(0, 0, width, height);
 
               // Card utama putih
-              const roundRect = (x, y, w, h, r, fill, stroke) => {
+              const traceRoundRect = (x, y, w, h, r) => {
+                const rad = Math.min(r, w / 2, h / 2);
                 ctx.beginPath();
-                ctx.roundRect(x, y, w, h, r);
+                ctx.moveTo(x + rad, y);
+                ctx.lineTo(x + w - rad, y);
+                ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+                ctx.lineTo(x + w, y + h - rad);
+                ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+                ctx.lineTo(x + rad, y + h);
+                ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+                ctx.lineTo(x, y + rad);
+                ctx.quadraticCurveTo(x, y, x + rad, y);
+                ctx.closePath();
+              };
+              const roundRect = (x, y, w, h, r, fill, stroke) => {
+                traceRoundRect(x, y, w, h, r);
                 if (fill) { ctx.fillStyle = fill; ctx.fill(); }
                 if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
               };
@@ -4979,9 +4992,9 @@
 
               // Header judul gelap
               ctx.fillStyle = '#1E1B18';
-              ctx.beginPath();
-              ctx.roundRect(pad, pad, width - pad * 2, headerH, [16, 16, 0, 0]);
+              traceRoundRect(pad, pad, width - pad * 2, headerH, 16);
               ctx.fill();
+              ctx.fillRect(pad, pad + headerH - 16, width - pad * 2, 16);
 
               ctx.fillStyle = '#FFFFFF';
               ctx.font = 'bold 22px system-ui, -apple-system, sans-serif';
@@ -5069,7 +5082,7 @@
                     ctx.textAlign = 'left';
                   } else if (e && tipe === 'FLEKSIBEL') {
                     const jamTxt = (e.s1m && e.s1s) ? `${e.s1m}–${e.s1s}` : 'Fleksibel';
-                    totalHours += calcCellHours(e);
+                    totalHours += calcShiftHours(e);
                     roundRect(cx + 8, ry + 14, dayColW - 16, rowH - 28, 8, '#FFF7ED', '#FED7AA');
                     ctx.fillStyle = '#C2410C';
                     ctx.font = 'bold 11px system-ui, -apple-system, sans-serif';
@@ -5080,7 +5093,7 @@
                     ctx.fillText(jamTxt, cx + dayColW / 2, ry + rowH / 2 + 12);
                     ctx.textAlign = 'left';
                   } else if (e && e.s1m && e.s1s) {
-                    const hrs = calcCellHours(e);
+                    const hrs = calcShiftHours(e);
                     totalHours += hrs;
                     const hasS2 = Boolean(e.s2m && e.s2s);
                     roundRect(cx + 8, ry + 10, dayColW - 16, rowH - 20, 8, '#E6F4F1', '#B7E1D9');
@@ -5132,28 +5145,31 @@
             });
 
             (async () => {
-              showToast('Membuat gambar JPG tabel jadwal...', 'info');
-              copyText(msg, 'Teks rekap jadwal disalin!');
-              const blob = await buildJadwalJpgBlob();
-              const fileName = `jadwal-116-${wkKey}.jpg`;
-              if (blob) {
-                const file = new File([blob], fileName, { type: 'image/jpeg' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                  try {
-                    await navigator.share({ files: [file], text: msg });
-                    return;
-                  } catch (err) {
-                    if (err && err.name === 'AbortError') return;
+              try {
+                showToast('Membuat gambar JPG tabel jadwal...', 'info');
+                copyText(msg, 'Teks rekap jadwal disalin!');
+                const blob = await buildJadwalJpgBlob();
+                const fileName = `jadwal-116-${wkKey}.jpg`;
+                if (blob && typeof File === 'function') {
+                  const file = new File([blob], fileName, { type: 'image/jpeg' });
+                  if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                      await navigator.share({ files: [file], text: msg });
+                      return;
+                    } catch (err) {
+                      if (err && err.name === 'AbortError') return;
+                    }
                   }
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(blob);
+                  a.download = fileName;
+                  document.body.appendChild(a);
+                  a.click();
+                  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+                  showToast('JPG jadwal diunduh & membuka WA Admin (tinggal lampirkan gambarnya).');
                 }
-                // Fallback desktop / browser tanpa share file: unduh JPG otomatis + buka WA Admin dengan teks
-                const a = document.createElement('a');
-                a.href = URL.createObjectURL(blob);
-                a.download = fileName;
-                document.body.appendChild(a);
-                a.click();
-                setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-                showToast('JPG jadwal diunduh & membuka WA Admin (tinggal lampirkan gambarnya).');
+              } catch (err) {
+                showToast('Membuka WA Admin dengan teks rekap...', 'warn');
               }
               window.open(`https://wa.me/${CONFIG.adminWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
             })();

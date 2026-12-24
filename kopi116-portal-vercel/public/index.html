@@ -611,7 +611,7 @@
         address: 'Jl. Candi Gebang No.234, Dero, Condongcatur, Depok, Sleman, DIY',
         phone: '089618822992',
         supplierName: 'gudang pusat 116',
-        supplierWA: '6281234567890',
+        supplierWA: '6289605987710',
         adminWA: '6289605987710',
         outletCoords: { lat: -7.7524, lng: 110.4092 },
         maxRadiusM: 120,
@@ -929,6 +929,7 @@
           soDraft: {},
           soPic: 'Rere',
           orderPic: 'Sadam',
+          orderDraft: [],
           absenSummary: INITIAL_ABSEN_SUMMARY,
           absenLog: INITIAL_ABSEN_LOG,
           izinLog: [],
@@ -1565,11 +1566,14 @@
         }
       }
 
-      async function pullIzinFromSheets(manual = false) {
+      async function pullIzinFromSheets(manual = false, autoRender = false) {
         try {
           const resp = await apiFetch('/api/sheets?action=izin', { cache: 'no-store' });
           const data = await resp.json().catch(() => ({}));
-          if (!resp.ok || !data.ok || !Array.isArray(data.rows)) return false;
+          if (!resp.ok || !data.ok || !Array.isArray(data.rows)) {
+            if (manual) showToast(data.error || 'Gagal memuat pengajuan izin/libur', 'warn');
+            return false;
+          }
           const mapped = data.rows
             .filter(r => r && (r[0] || r[2]))
             .map(r => ({
@@ -1584,9 +1588,11 @@
             .reverse();
           state.izinLog = mapped;
           saveState();
+          if (autoRender) render();
           if (manual) showToast(`Pengajuan izin/libur diperbarui (${mapped.length} data)`);
           return true;
         } catch (_) {
+          if (manual) showToast('Gagal terhubung ke server pengajuan izin/libur', 'warn');
           return false;
         }
       }
@@ -2670,8 +2676,8 @@
                   <p class="text-[11px] text-espresso/75 mt-0.5">Saran pesan dihitung dari Batas Aman (2× Min) − Stok Saat Ini.</p>
                 </div>
                 ${autoRecs.length ? `
-                  <button type="button" id="btn-order-all-rec" class="ds-btn bg-emerald-600 hover:bg-emerald-700 text-white text-xs shadow-tactile">
-                    <i data-lucide="zap" class="w-3.5 h-3.5"></i> Masukkan Semua & WA Gudang
+                  <button type="button" id="btn-order-all-rec" class="ds-btn ds-btn-dark text-xs shadow-tactile">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Masukkan Semua ke Draft
                   </button>
                 ` : ''}
               </div>
@@ -2684,7 +2690,7 @@
                         <div class="text-[11px] text-mocha font-num mt-0.5">Sisa ${r.stok} · Aman ${r.batasAman} · <strong class="text-sesi2">+${r.saran}</strong></div>
                       </div>
                       <button type="button" data-add-rec="${esc(r.nama)}|${r.saran}" class="ds-btn ds-btn-dark px-2.5 py-1.5 text-[11px] rounded-xl shrink-0">
-                        + Order
+                        + Draft
                       </button>
                     </div>
                   `).join('')}
@@ -2719,9 +2725,39 @@
                     <input id="order-ket" type="text" placeholder="Urgent / reguler" class="ds-input bg-cream/55" />
                   </div>
                 </div>
-                <button type="submit" class="ds-btn ds-btn-dark w-full py-3">
-                  + Tambah ke Order Gudang
+                <button type="submit" class="ds-btn ds-btn-ghost w-full py-2.5 border border-lineWarm font-semibold">
+                  + Tambah ke Draft Order
                 </button>
+                ${Array.isArray(state.orderDraft) && state.orderDraft.length ? `
+                  <div class="rounded-2xl border border-amber-200 bg-amber-50/70 p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <div class="text-[10px] font-bold uppercase tracking-wider text-amber-800">Draft Order (${state.orderDraft.length} item)</div>
+                      <button type="button" id="btn-clear-order-draft" class="text-[10px] font-semibold text-sesi2 hover:underline">Kosongkan</button>
+                    </div>
+                    <div class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
+                      ${state.orderDraft.map((d, i) => `
+                        <div class="flex items-center justify-between gap-2 bg-paper rounded-xl px-2.5 py-1.5 border border-lineWarm text-xs">
+                          <div class="min-w-0 flex-1">
+                            <div class="font-semibold text-espresso truncate">${esc(d.nama)}</div>
+                            ${d.ket ? `<div class="text-[10px] text-mocha truncate">${esc(d.ket)}</div>` : ''}
+                          </div>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <input type="number" min="1" value="${d.qty}" data-order-draft-qty="${i}" class="w-14 px-2 py-1 rounded-lg bg-cream/70 border border-lineWarm text-center font-num font-bold text-xs text-espresso" />
+                            <span class="text-[10px] text-mocha max-w-[44px] truncate">${esc(d.satuan || '')}</span>
+                            <button type="button" data-order-draft-rm="${i}" class="w-6 h-6 rounded-lg hover:bg-red-50 text-mocha hover:text-red-600 font-bold leading-none" title="Hapus dari draft">×</button>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                    <button type="button" id="btn-save-order-draft" class="ds-btn ds-btn-dark w-full py-2.5 text-xs shadow-tactile">
+                      Simpan Order ke Google Sheet (${state.orderDraft.length})
+                    </button>
+                  </div>
+                ` : `
+                  <div class="rounded-xl border border-dashed border-lineWarm bg-cream/40 px-3 py-2 text-[11px] text-mocha">
+                    Belum ada draft. Tambahkan bahan di atas atau klik <strong>+ Draft</strong> dari rekomendasi — data baru disimpan ke Google Sheet saat klik <strong>Simpan Order</strong>.
+                  </div>
+                `}
                 <button type="button" id="btn-wa-order" class="ds-btn w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white shadow-tactile">
                   <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA ke ${esc(CONFIG.supplierName)}
                 </button>
@@ -2981,11 +3017,16 @@
           const isIzin = state.absenSubTab === 'izin';
           body = `
             <div class="max-w-xl ds-card p-5 sm:p-6">
-              <div class="flex items-center gap-2.5 mb-1.5">
-                <span class="w-9 h-9 rounded-2xl ${isIzin ? 'bg-sesi1Light text-sesi1' : 'bg-peach text-sesi2'} flex items-center justify-center">
-                  <i data-lucide="${isIzin ? 'file-text' : 'sun'}" class="w-4 h-4"></i>
-                </span>
-                <h2 class="font-display text-base font-semibold text-espresso">${isIzin ? 'Form Pengajuan Izin' : 'Form Pengajuan Libur'}</h2>
+              <div class="flex items-center justify-between gap-2.5 mb-1.5">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-9 h-9 rounded-2xl ${isIzin ? 'bg-sesi1Light text-sesi1' : 'bg-peach text-sesi2'} flex items-center justify-center">
+                    <i data-lucide="${isIzin ? 'file-text' : 'sun'}" class="w-4 h-4"></i>
+                  </span>
+                  <h2 class="font-display text-base font-semibold text-espresso">${isIzin ? 'Form Pengajuan Izin' : 'Form Pengajuan Libur'}</h2>
+                </div>
+                <button type="button" id="btn-refresh-izin" class="tactile-btn px-3 py-1.5 rounded-xl bg-cream border border-lineWarm text-xs font-semibold text-espresso shrink-0 flex items-center gap-1.5">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+                </button>
               </div>
               <p class="text-xs text-mocha mb-4">Pengajuan dikirim atas nama <strong class="text-espresso">${esc(targetPic)}</strong> & dapat diteruskan ke WhatsApp Admin.</p>
               <form id="form-izin" data-izin-tipe="${isIzin ? 'IZIN' : 'LIBUR'}" class="space-y-3.5">
@@ -3039,7 +3080,13 @@
                     `;
                   }).join('')}
                 </div>
-              ` : ''}
+              ` : `
+                <div class="mt-5 pt-4 border-t border-lineWarm">
+                  <div class="rounded-xl border border-dashed border-lineWarm bg-cream/40 px-3.5 py-3 text-xs text-mocha">
+                    Belum ada pengajuan izin/libur tersimpan. Klik <strong>Refresh</strong> untuk menarik data terbaru dari Google Sheet.
+                  </div>
+                </div>
+              `}
             </div>
           `;
         } else {
@@ -4228,6 +4275,27 @@
           };
         }
 
+        const orderPicEl = document.getElementById('order-pic');
+        if (orderPicEl) {
+          orderPicEl.onchange = (e) => {
+            state.orderPic = e.target.value;
+            saveState();
+          };
+        }
+
+        const addToOrderDraft = (nama, qty, ket = '') => {
+          if (!Array.isArray(state.orderDraft)) state.orderDraft = [];
+          const item = state.inventory.find(i => i.nama === nama);
+          const satuan = item ? item.satuan : '';
+          const existing = state.orderDraft.find(d => d.nama.toLowerCase() === nama.toLowerCase());
+          if (existing) {
+            existing.qty = Math.max(1, Number(existing.qty || 0) + Number(qty || 1));
+            if (ket && !existing.ket) existing.ket = ket;
+          } else {
+            state.orderDraft.push({ nama, satuan, qty: Math.max(1, Number(qty || 1)), ket });
+          }
+        };
+
         const formOrder = document.getElementById('form-order');
         if (formOrder) {
           formOrder.onsubmit = (e) => {
@@ -4236,25 +4304,82 @@
             const nama = document.getElementById('order-nama').value;
             const qty = Math.max(1, Number(document.getElementById('order-qty').value || 1));
             const ket = document.getElementById('order-ket').value.trim();
-            const item = state.inventory.find(i => i.nama === nama);
             state.orderPic = pic;
-            state.orders.push({
-              id: `ORD-${Date.now()}`,
-              tanggal: todayISO(),
-              nama,
-              satuan: item ? item.satuan : '',
-              qty,
-              pic,
-              diterima: 0,
-              status: 'Menunggu Kiriman',
-              ket
-            });
+            addToOrderDraft(nama, qty, ket);
             saveState();
-            showToast(`Mengirim order ${nama} ke Google Sheet...`);
+            showToast(`${nama} (+${qty}) ditambahkan ke draft order`);
+            render();
+          };
+        }
+
+        document.querySelectorAll('[data-order-draft-qty]').forEach(inp => {
+          inp.onchange = (e) => {
+            const idx = Number(inp.dataset.orderDraftQty);
+            if (Array.isArray(state.orderDraft) && state.orderDraft[idx]) {
+              state.orderDraft[idx].qty = Math.max(1, Number(e.target.value || 1));
+              saveState();
+            }
+          };
+        });
+
+        document.querySelectorAll('[data-order-draft-rm]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = Number(btn.dataset.orderDraftRm);
+            if (Array.isArray(state.orderDraft) && idx >= 0 && idx < state.orderDraft.length) {
+              state.orderDraft.splice(idx, 1);
+              saveState();
+              render();
+            }
+          };
+        });
+
+        const clearOrderDraftBtn = document.getElementById('btn-clear-order-draft');
+        if (clearOrderDraftBtn) {
+          clearOrderDraftBtn.onclick = () => {
+            state.orderDraft = [];
+            saveState();
+            showToast('Draft order dikosongkan');
+            render();
+          };
+        }
+
+        const saveOrderDraftBtn = document.getElementById('btn-save-order-draft');
+        if (saveOrderDraftBtn) {
+          saveOrderDraftBtn.onclick = () => {
+            if (!Array.isArray(state.orderDraft) || !state.orderDraft.length) {
+              showToast('Draft order masih kosong', 'warn');
+              return;
+            }
+            const pic = (document.getElementById('order-pic')?.value) || state.orderPic || 'Sadam';
+            state.orderPic = pic;
+            const draftItems = state.orderDraft.map(d => ({
+              tanggal: todayISO(),
+              nama: d.nama,
+              satuan: d.satuan || '',
+              qty: Math.max(1, Number(d.qty || 1)),
+              pic,
+              keterangan: d.ket || ''
+            }));
+            draftItems.forEach((d, idx) => {
+              state.orders.push({
+                id: `ORD-${Date.now()}-${idx}`,
+                tanggal: d.tanggal,
+                nama: d.nama,
+                satuan: d.satuan,
+                qty: d.qty,
+                pic: d.pic,
+                diterima: 0,
+                status: 'Menunggu Kiriman',
+                ket: d.keterangan
+              });
+            });
+            state.orderDraft = [];
+            saveState();
+            showToast(`Menyimpan ${draftItems.length} order ke Google Sheet...`);
             render();
             syncToSheets(
-              { action: 'order', tanggal: todayISO(), nama, satuan: item ? item.satuan : '', qty, pic, keterangan: ket },
-              `Order ${nama} (${qty}) masuk Google Sheet`
+              { action: 'order_batch', items: draftItems },
+              `${draftItems.length} order gudang tersimpan di Google Sheet`
             );
           };
         }
@@ -4262,14 +4387,19 @@
         const waOrderBtn = document.getElementById('btn-wa-order');
         if (waOrderBtn) {
           waOrderBtn.onclick = () => {
+            const hasDraft = Array.isArray(state.orderDraft) && state.orderDraft.length > 0;
             const pending = state.orders.filter(o => o.status !== 'Selesai');
-            const list = pending.length ? pending : state.orders.slice(-5);
+            const list = hasDraft ? state.orderDraft : (pending.length ? pending : state.orders.slice(-5));
+            if (!list.length) {
+              showToast('Belum ada item order untuk dikirim ke WA', 'warn');
+              return;
+            }
             const msg = [
               `*ORDER GUDANG — ${CONFIG.storeName.toUpperCase()}*`,
               `Tanggal: ${todayISO()}`,
-              `PIC Order: ${state.orderPic}`,
+              `PIC Order: ${state.orderPic || 'Sadam'}`,
               '',
-              ...list.map((o, i) => `${i + 1}. ${o.nama} — *${o.qty} ${o.satuan}*${o.ket ? ` (${o.ket})` : ''}`),
+              ...list.map((o, i) => `${i + 1}. ${o.nama} — *${o.qty} ${o.satuan || ''}*${o.ket ? ` (${o.ket})` : ''}`),
               '',
               'Mohon konfirmasi ketersediaan & jadwal kirim. Terima kasih!'
             ].join('\n');
@@ -4317,8 +4447,18 @@
 
         // Absen events
         document.querySelectorAll('[data-absen-tab]').forEach(btn => {
-          btn.onclick = () => { state.absenSubTab = btn.dataset.absenTab; saveState(); render(); };
+          btn.onclick = () => {
+            state.absenSubTab = btn.dataset.absenTab;
+            saveState();
+            render();
+            if (state.absenSubTab === 'izin' || state.absenSubTab === 'libur') {
+              pullIzinFromSheets(false, true);
+            }
+          };
         });
+
+        const btnRefreshIzin = document.getElementById('btn-refresh-izin');
+        if (btnRefreshIzin) btnRefreshIzin.onclick = () => pullIzinFromSheets(true, true);
 
         const btnGps = document.getElementById('btn-refresh-gps');
         if (btnGps) btnGps.onclick = () => startGpsTracking(true);
@@ -4341,13 +4481,18 @@
 
         const formIzin = document.getElementById('form-izin');
         if (formIzin) {
-          formIzin.onsubmit = (e) => {
+          formIzin.onsubmit = async (e) => {
             e.preventDefault();
             const u = getCurrentUserObj();
             const target = isAdmin() ? state.absenTargetPic : u.nama;
             const tipe = formIzin.dataset.izinTipe;
-            const tgl = document.getElementById('izin-tgl').value;
-            const alasan = document.getElementById('izin-alasan').value.trim();
+            const tgl = String(document.getElementById('izin-tgl').value || '').trim();
+            const alasanEl = document.getElementById('izin-alasan');
+            const alasan = String(alasanEl?.value || '').trim();
+            if (!tgl || !alasan) {
+              showToast('Lengkapi tanggal dan alasan terlebih dahulu', 'warn');
+              return;
+            }
             const newItem = {
               id: `IZ-${Date.now()}`,
               timestamp: new Date().toISOString(),
@@ -4359,9 +4504,10 @@
             };
             state.izinLog.unshift(newItem);
             saveState();
+            if (alasanEl) alasanEl.value = '';
             showToast(`Mengirim pengajuan ${tipe} ${target} (${tgl}) ke server...`, 'info');
             render();
-            syncToSheets(
+            const ok = await syncToSheets(
               {
                 action: 'izin',
                 id: newItem.id,
@@ -4374,6 +4520,9 @@
               },
               `Pengajuan ${tipe} ${target} (${tgl}) terkirim ke Admin!`
             );
+            if (ok) {
+              await pullIzinFromSheets(false, true);
+            }
           };
         }
 
@@ -4506,27 +4655,15 @@
           };
         });
 
-        // Rekomendasi Order Otomatis
+        // Rekomendasi Order Otomatis (masuk ke draft dulu, belum disimpan ke Sheet)
         document.querySelectorAll('[data-add-rec]').forEach(btn => {
           btn.onclick = () => {
             const [nama, saranStr] = btn.dataset.addRec.split('|');
             const qty = Math.max(1, Number(saranStr || 1));
-            const item = state.inventory.find(i => i.nama === nama);
-            state.orders.push({
-              id: `ORD-${Date.now()}`,
-              tanggal: todayISO(),
-              nama,
-              satuan: item ? item.satuan : '',
-              qty,
-              pic: state.orderPic || 'Sadam',
-              diterima: 0,
-              status: 'Menunggu Kiriman',
-              ket: 'Auto Restock'
-            });
+            addToOrderDraft(nama, qty, 'Auto Restock');
             saveState();
-            showToast(`${nama} (+${qty}) masuk ke Order Gudang`);
+            showToast(`${nama} (+${qty}) ditambahkan ke draft order`);
             render();
-            syncToSheets({ action: 'order', tanggal: todayISO(), nama, satuan: item ? item.satuan : '', qty, pic: state.orderPic || 'Sadam', keterangan: 'Auto Restock' });
           };
         });
 
@@ -4537,46 +4674,10 @@
               .filter(i => i.aktif && Number(i.stok) < Number(i.min))
               .map(i => ({ ...i, saran: Math.max(1, Number(i.min) * 2 - Number(i.stok)) }));
             if (!recs.length) return;
-            recs.forEach((r, idx) => {
-              state.orders.push({
-                id: `ORD-${Date.now()}-${idx}`,
-                tanggal: todayISO(),
-                nama: r.nama,
-                satuan: r.satuan,
-                qty: r.saran,
-                pic: state.orderPic || 'Sadam',
-                diterima: 0,
-                status: 'Menunggu Kiriman',
-                ket: 'Auto Restock'
-              });
-            });
+            recs.forEach(r => addToOrderDraft(r.nama, r.saran, 'Auto Restock'));
             saveState();
-            const msg = [
-              `*ORDER GUDANG OTOMATIS — ${CONFIG.storeName.toUpperCase()}*`,
-              `Tanggal: ${todayISO()}`,
-              `PIC Order: ${state.orderPic || 'Sadam'}`,
-              '',
-              ...recs.map((r, i) => `${i + 1}. ${r.nama} — *${r.saran} ${r.satuan}* (sisa ${r.stok})`),
-              '',
-              'Mohon konfirmasi ketersediaan & jadwal kirim. Terima kasih!'
-            ].join('\n');
-            copyText(msg, `${recs.length} rekomendasi order disalin & menyinkronkan...`);
+            showToast(`${recs.length} bahan kritis masuk ke draft order`);
             render();
-            syncToSheets(
-              {
-                action: 'order_batch',
-                items: recs.map(r => ({
-                  tanggal: todayISO(),
-                  nama: r.nama,
-                  satuan: r.satuan,
-                  qty: r.saran,
-                  pic: state.orderPic || 'Sadam',
-                  keterangan: 'Auto Restock'
-                }))
-              },
-              `${recs.length} order restock tersimpan di Google Sheet`
-            );
-            window.open(`https://wa.me/${CONFIG.supplierWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
           };
         }
 

@@ -10,31 +10,29 @@ const ABSEN_TABS = ['Nico', 'Rere', 'Akbar'];
 const IZIN_TAB = 'Pengajuan_Izin';
 
 async function ensureIzinSheet(sheets) {
-  try {
-    const meta = await sheets.spreadsheets.get({
+  const meta = await sheets.spreadsheets.get({
+    spreadsheetId: ABSEN_ID,
+    fields: 'sheets.properties.title'
+  });
+  const exists = (meta.data.sheets || []).some(
+    s => s?.properties?.title === IZIN_TAB
+  );
+  if (!exists) {
+    await sheets.spreadsheets.batchUpdate({
       spreadsheetId: ABSEN_ID,
-      fields: 'sheets.properties.title'
+      requestBody: {
+        requests: [{ addSheet: { properties: { title: IZIN_TAB } } }]
+      }
     });
-    const exists = (meta.data.sheets || []).some(
-      s => s?.properties?.title === IZIN_TAB
-    );
-    if (!exists) {
-      await sheets.spreadsheets.batchUpdate({
-        spreadsheetId: ABSEN_ID,
-        requestBody: {
-          requests: [{ addSheet: { properties: { title: IZIN_TAB } } }]
-        }
-      });
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: ABSEN_ID,
-        range: `${IZIN_TAB}!A1:G1`,
-        valueInputOption: 'USER_ENTERED',
-        requestBody: {
-          values: [['id', 'timestamp', 'petugas', 'tipe', 'tanggal', 'alasan', 'status']]
-        }
-      });
-    }
-  } catch (_) {}
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: ABSEN_ID,
+      range: `${IZIN_TAB}!A1:G1`,
+      valueInputOption: 'RAW',
+      requestBody: {
+        values: [['id', 'timestamp', 'petugas', 'tipe', 'tanggal', 'alasan', 'status']]
+      }
+    });
+  }
 }
 
 function normalizePrivateKey(raw) {
@@ -567,11 +565,15 @@ export default async function handler(req, res) {
       try {
         const resp = await sheets.spreadsheets.values.get({
           spreadsheetId: ABSEN_ID,
-          range: `${IZIN_TAB}!A2:G500`
+          range: `${IZIN_TAB}!A2:G1000`
         });
         return res.status(200).json({ ok: true, rows: resp.data.values || [] });
-      } catch (_) {
-        return res.status(200).json({ ok: true, rows: [] });
+      } catch (err) {
+        const msg = String(err?.message || '');
+        if (/Unable to parse range|not found/i.test(msg)) {
+          return res.status(200).json({ ok: true, rows: [] });
+        }
+        throw err;
       }
     }
 
@@ -593,7 +595,8 @@ export default async function handler(req, res) {
       await sheets.spreadsheets.values.append({
         spreadsheetId: ABSEN_ID,
         range: `${IZIN_TAB}!A:G`,
-        valueInputOption: 'USER_ENTERED',
+        valueInputOption: 'RAW',
+        insertDataOption: 'INSERT_ROWS',
         requestBody: {
           values: [[
             recId,
@@ -622,7 +625,7 @@ export default async function handler(req, res) {
       }
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: ABSEN_ID,
-        range: `${IZIN_TAB}!A2:G500`
+        range: `${IZIN_TAB}!A2:G1000`
       });
       const rows = resp.data.values || [];
       let rowNum = -1;
@@ -638,7 +641,7 @@ export default async function handler(req, res) {
       await sheets.spreadsheets.values.update({
         spreadsheetId: ABSEN_ID,
         range: `${IZIN_TAB}!G${rowNum}`,
-        valueInputOption: 'USER_ENTERED',
+        valueInputOption: 'RAW',
         requestBody: { values: [[String(status).trim()]] }
       });
       return res.status(200).json({ ok: true, rowNum });

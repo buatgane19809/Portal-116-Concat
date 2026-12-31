@@ -57,6 +57,28 @@ function getSheetsClient() {
   return google.sheets({ version: 'v4', auth });
 }
 
+async function getNextRowNumber(sheets, spreadsheetId, tab) {
+  try {
+    const resp = await sheets.spreadsheets.values.get({
+      spreadsheetId,
+      range: `${tab}!A2:B2000`
+    });
+    const rows = resp.data.values || [];
+    let maxNo = 0;
+    let filledCount = 0;
+    for (const r of rows) {
+      const a = String(r?.[0] ?? '').trim();
+      const b = String(r?.[1] ?? '').trim();
+      if (a || b) filledCount++;
+      const n = Number(a);
+      if (Number.isFinite(n) && n > maxNo) maxNo = n;
+    }
+    return Math.max(maxNo, filledCount) + 1;
+  } catch (_) {
+    return 1;
+  }
+}
+
 function todayWIB() {
   const now = new Date();
   const wib = new Date(now.getTime() + (7 * 60 + now.getTimezoneOffset()) * 60000);
@@ -317,7 +339,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && action === 'order') {
       const resp = await sheets.spreadsheets.values.get({
         spreadsheetId: INVENTORY_ID,
-        range: 'Order_Gudang!A2:I200'
+        range: 'Order_Gudang!A2:I500'
       });
       return res.status(200).json({ ok: true, rows: resp.data.values || [] });
     }
@@ -339,16 +361,75 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'mutasi') {
       const { tipe, tanggal, nama, satuan, qty, pic, keterangan } = req.body || {};
       const tab = tipe === 'masuk' ? 'Barang_Masuk' : 'Barang_Keluar';
+      const numQty = Math.max(0, Number(qty || 0));
+      const nextNo = await getNextRowNumber(sheets, INVENTORY_ID, tab);
       const values = tipe === 'masuk'
-        ? [['', tanggal, nama, satuan, qty, String(pic).toUpperCase(), keterangan || '']]
-        : [['', tanggal, nama, satuan, qty, String(pic).toUpperCase()]];
+        ? [[nextNo, tanggal, nama, satuan, numQty, String(pic).toUpperCase(), keterangan || '']]
+        : [[nextNo, tanggal, nama, satuan, numQty, String(pic).toUpperCase()]];
       await sheets.spreadsheets.values.append({
         spreadsheetId: INVENTORY_ID,
         range: `${tab}!A:G`,
         valueInputOption: 'USER_ENTERED',
         requestBody: { values }
       });
-      return res.status(200).json({ ok: true });
+
+      // Otomatis update Order_Gudang (kolom G = Diterima, kolom H = Status) saat Barang Masuk
+      let ordersUpdated = 0;
+      let orderUpdateError = null;
+      if (tipe === 'masuk' && nama && numQty > 0) {
+        try {
+          const ordResp = await sheets.spreadsheets.values.get({
+            spreadsheetId: INVENTORY_ID,
+            range: 'Order_Gudang!A2:I500'
+          });
+          const ordRows = ordResp.data.values || [];
+          const targetName = String(nama).trim().toLowerCase();
+          let remaining = numQty;
+          const updates = [];
+
+          for (let i = 0; i < ordRows.length && remaining > 0; i++) {
+            const row = ordRows[i] || [];
+            const rowNama = String(row[2] || '').trim().toLowerCase();
+            if (!rowNama || rowNama !== targetName) continue;
+            const rowStatus = String(row[7] || '').trim().toLowerCase();
+            const rowKet = String(row[8] || '').trim().toLowerCase();
+            if (rowStatus === 'selesai' || rowKet.includes('cancel') || rowKet.includes('batal')) continue;
+
+            const orderQty = Number(String(row[4] || 0).replace(/,/g, '.')) || 0;
+            const prevDiterima = Number(String(row[6] || 0).replace(/,/g, '.')) || 0;
+            if (orderQty <= 0) continue;
+
+            const needed = Math.max(0, orderQty - prevDiterima);
+            if (needed <= 0) continue;
+
+            const add = Math.min(needed, remaining);
+            const newDiterima = prevDiterima + add;
+            remaining -= add;
+            const newStatus = newDiterima >= orderQty ? 'Selesai' : 'Sebagian';
+            const rowNum = i + 2;
+
+            updates.push({
+              range: `Order_Gudang!G${rowNum}:H${rowNum}`,
+              values: [[newDiterima, newStatus]]
+            });
+          }
+
+          if (updates.length > 0) {
+            await sheets.spreadsheets.values.batchUpdate({
+              spreadsheetId: INVENTORY_ID,
+              requestBody: {
+                valueInputOption: 'USER_ENTERED',
+                data: updates
+              }
+            });
+            ordersUpdated = updates.length;
+          }
+        } catch (ordErr) {
+          orderUpdateError = ordErr.message;
+        }
+      }
+
+      return res.status(200).json({ ok: true, ordersUpdated, ...(orderUpdateError ? { orderUpdateError } : {}) });
     }
 
     // ---------------------------------------------------------
@@ -357,12 +438,13 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && action === 'order') {
       if (session.role !== 'admin') return res.status(403).json({ ok: false, error: 'Hanya Admin yang dapat membuat order gudang.' });
       const { tanggal, nama, satuan, qty, pic, keterangan } = req.body || {};
+      const nextNo = await getNextRowNumber(sheets, INVENTORY_ID, 'Order_Gudang');
       await sheets.spreadsheets.values.append({
         spreadsheetId: INVENTORY_ID,
         range: 'Order_Gudang!A:I',
         valueInputOption: 'USER_ENTERED',
         requestBody: {
-          values: [['', tanggal, nama, satuan, qty, String(pic).toUpperCase(), 0, 'Menunggu Kiriman', keterangan || '']]
+          values: [[nextNo, tanggal, nama, satuan, qty, String(pic).toUpperCase(), 0, 'Menunggu Kiriman', keterangan || '']]
         }
       });
       return res.status(200).json({ ok: true });
@@ -770,8 +852,9 @@ export default async function handler(req, res) {
       if (!Array.isArray(items) || !items.length) {
         return res.status(400).json({ ok: false, error: 'Daftar item order kosong' });
       }
-      const values = items.map(it => [
-        '',
+      const startNo = await getNextRowNumber(sheets, INVENTORY_ID, 'Order_Gudang');
+      const values = items.map((it, idx) => [
+        startNo + idx,
         it.tanggal || todayWIB(),
         it.nama || '',
         it.satuan || '',

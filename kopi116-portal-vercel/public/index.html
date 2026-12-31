@@ -1426,8 +1426,9 @@
               tanggal: String(r[1] || '').trim(),
               nama: String(r[2] || '').trim(),
               satuan: String(r[3] || '').trim(),
-              qty: Number(r[4] || 0),
+              qty: Number(String(r[4] || 0).replace(/,/g, '.')) || 0,
               pic: String(r[5] || '').trim(),
+              diterima: Number(String(r[6] || 0).replace(/,/g, '.')) || 0,
               status: String(r[7] || 'Menunggu Kiriman').trim(),
               ket: String(r[8] || '').trim()
             }))
@@ -1586,7 +1587,8 @@
               status: String(r[6] || 'Menunggu').trim() || 'Menunggu'
             }))
             .reverse();
-          state.izinLog = mapped;
+          const unsynced = (state.izinLog || []).filter(z => z && z.syncFailed && !mapped.some(m => m.id === z.id));
+          state.izinLog = [...unsynced, ...mapped];
           saveState();
           if (autoRender) render();
           if (manual) showToast(`Pengajuan izin/libur diperbarui (${mapped.length} data)`);
@@ -1598,6 +1600,7 @@
       }
 
       let isSyncingAll = false;
+      let izinStatusNote = null;
       async function pullAllFromSheets(manual = false) {
         if (isSyncingAll) return false;
         isSyncingAll = true;
@@ -2773,7 +2776,7 @@
                     <div class="ds-card-inset flex flex-wrap items-center justify-between gap-2 p-3">
                       <div>
                         <div class="font-display font-bold text-sm text-espresso">${esc(o.nama)} <span class="text-xs font-num font-semibold text-mocha">(${o.qty} ${esc(o.satuan)})</span></div>
-                        <div class="text-xs text-mocha mt-0.5">${esc(o.tanggal)} • PIC: <strong class="text-espresso">${esc(o.pic)}</strong>${o.ket ? ` • ${esc(o.ket)}` : ''}</div>
+                        <div class="text-xs text-mocha mt-0.5">${esc(o.tanggal)} • Diterima: <strong class="font-num text-espresso">${Number(o.diterima || 0)}/${Number(o.qty || 0)}</strong> • PIC: <strong class="text-espresso">${esc(o.pic)}</strong>${o.ket ? ` • ${esc(o.ket)}` : ''}</div>
                       </div>
                       <span class="ds-pill ${o.status === 'Selesai' ? 'ds-pill-s1' : 'ds-pill-warn'}">
                         ${esc(o.status)}
@@ -3042,6 +3045,11 @@
                 <button type="submit" class="ds-btn ds-btn-dark w-full py-3">
                   Kirim Pengajuan ${isIzin ? 'Izin' : 'Libur'}
                 </button>
+                ${izinStatusNote ? `
+                  <div class="rounded-xl px-3.5 py-2.5 text-xs font-medium border ${izinStatusNote.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}">
+                    ${esc(izinStatusNote.msg)}
+                  </div>
+                ` : ''}
               </form>
               ${state.izinLog.length ? `
                 <div class="mt-5 pt-4 border-t border-lineWarm space-y-2.5">
@@ -3061,9 +3069,14 @@
                             <span class="text-mocha font-num ml-1">(${esc(z.tipe)}) • ${esc(z.tanggal)}</span>
                             <div class="text-mocha mt-1">${esc(z.alasan)}</div>
                           </div>
-                          <span class="ds-pill ${badgeCls} shrink-0">${esc(st)}</span>
+                          <span class="ds-pill ${z.syncFailed ? 'ds-pill-danger' : badgeCls} shrink-0">${z.syncFailed ? 'Belum terkirim' : esc(st)}</span>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 pt-1">
+                          ${z.syncFailed ? `
+                            <button type="button" data-izin-retry="${esc(z.id)}" class="ds-btn px-3 py-1.5 rounded-xl bg-sesi2 text-white text-[11px]">
+                              Kirim Ulang
+                            </button>
+                          ` : ''}
                           <button type="button" data-izin-wa="${esc(z.id)}" class="ds-btn px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px]">
                             <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Kirim WA Admin
                           </button>
@@ -4252,8 +4265,29 @@
             const item = state.inventory.find(i => i.nama === nama);
             if (!item) return;
 
-            if (tipe === 'masuk') item.stok += qty;
-            else item.stok = Math.max(0, item.stok - qty);
+            if (tipe === 'masuk') {
+              item.stok += qty;
+              // Update lokal Order Gudang secara FIFO agar langsung terlihat di UI
+              let remainingOrd = qty;
+              const targetNama = nama.trim().toLowerCase();
+              state.orders.forEach(o => {
+                if (remainingOrd <= 0) return;
+                if (String(o.nama || '').trim().toLowerCase() !== targetNama) return;
+                const st = String(o.status || '').trim().toLowerCase();
+                const kt = String(o.ket || '').trim().toLowerCase();
+                if (st === 'selesai' || kt.includes('cancel') || kt.includes('batal')) return;
+                const oQty = Number(o.qty || 0);
+                const oDit = Number(o.diterima || 0);
+                const need = Math.max(0, oQty - oDit);
+                if (need <= 0) return;
+                const add = Math.min(need, remainingOrd);
+                o.diterima = oDit + add;
+                o.status = o.diterima >= oQty ? 'Selesai' : 'Sebagian';
+                remainingOrd -= add;
+              });
+            } else {
+              item.stok = Math.max(0, item.stok - qty);
+            }
 
             state.mutasi.unshift({
               id: `MK-${Date.now()}`,
@@ -4268,10 +4302,17 @@
             saveState();
             showToast(`Menyimpan ${tipe} ${nama} ke Google Sheet...`);
             render();
-            syncToSheets(
-              { action: 'mutasi', tipe, tanggal: tgl, nama, satuan: item.satuan, qty, pic: u.nama, keterangan: ket },
-              `Barang ${tipe} ${nama} (${qty} ${item.satuan}) masuk Google Sheet`
-            );
+            (async () => {
+              const ok = await syncToSheets(
+                { action: 'mutasi', tipe, tanggal: tgl, nama, satuan: item.satuan, qty, pic: u.nama, keterangan: ket },
+                `Barang ${tipe} ${nama} (${qty} ${item.satuan}) masuk Google Sheet`
+              );
+              if (ok && tipe === 'masuk') {
+                await pullOrdersFromSheets(false);
+                saveState();
+                render();
+              }
+            })();
           };
         }
 
@@ -4479,6 +4520,51 @@
           };
         }
 
+        const sendIzinRecord = async (item) => {
+          try {
+            const resp = await apiFetch('/api/sheets', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'izin',
+                id: item.id,
+                timestamp: item.timestamp,
+                petugas: item.petugas,
+                tipe: item.tipe,
+                tanggal: item.tanggal,
+                alasan: item.alasan,
+                status: item.status
+              })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.ok) {
+              throw new Error(data.error || ('HTTP ' + resp.status));
+            }
+            item.syncFailed = false;
+            item.syncError = '';
+            izinStatusNote = {
+              ok: true,
+              msg: `Terkirim ke Google Sheet: ${item.tipe} ${item.petugas} (${item.tanggal}).`
+            };
+            saveState();
+            showToast(`Pengajuan ${item.tipe} ${item.petugas} (${item.tanggal}) terkirim ke Admin!`);
+            await pullIzinFromSheets(false, true);
+            return true;
+          } catch (err) {
+            const errMsg = err?.message || 'offline / gagal terhubung';
+            item.syncFailed = true;
+            item.syncError = errMsg;
+            izinStatusNote = {
+              ok: false,
+              msg: `Gagal mengirim ke server: ${errMsg}`
+            };
+            saveState();
+            showToast(`Gagal kirim pengajuan: ${errMsg}`, 'warn');
+            render();
+            return false;
+          }
+        };
+
         const formIzin = document.getElementById('form-izin');
         if (formIzin) {
           formIzin.onsubmit = async (e) => {
@@ -4500,31 +4586,28 @@
               tipe,
               tanggal: tgl,
               alasan,
-              status: 'Menunggu'
+              status: 'Menunggu',
+              syncFailed: true,
+              syncError: 'Menunggu konfirmasi server...'
             };
             state.izinLog.unshift(newItem);
             saveState();
             if (alasanEl) alasanEl.value = '';
-            showToast(`Mengirim pengajuan ${tipe} ${target} (${tgl}) ke server...`, 'info');
+            izinStatusNote = { ok: true, msg: `Mengirim pengajuan ${tipe} ${target} (${tgl}) ke server...` };
             render();
-            const ok = await syncToSheets(
-              {
-                action: 'izin',
-                id: newItem.id,
-                timestamp: newItem.timestamp,
-                petugas: newItem.petugas,
-                tipe: newItem.tipe,
-                tanggal: newItem.tanggal,
-                alasan: newItem.alasan,
-                status: newItem.status
-              },
-              `Pengajuan ${tipe} ${target} (${tgl}) terkirim ke Admin!`
-            );
-            if (ok) {
-              await pullIzinFromSheets(false, true);
-            }
+            await sendIzinRecord(newItem);
           };
         }
+
+        document.querySelectorAll('[data-izin-retry]').forEach(btn => {
+          btn.onclick = async () => {
+            const item = state.izinLog.find(x => x.id === btn.dataset.izinRetry);
+            if (!item) return;
+            izinStatusNote = { ok: true, msg: `Mengirim ulang pengajuan ${item.petugas} (${item.tanggal})...` };
+            render();
+            await sendIzinRecord(item);
+          };
+        });
 
         document.querySelectorAll('[data-izin-wa]').forEach(btn => {
           btn.onclick = () => {

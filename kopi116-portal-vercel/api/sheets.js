@@ -221,7 +221,11 @@ export default async function handler(req, res) {
         spreadsheetId: INVENTORY_ID,
         range: 'Stock_Opname!A5:K60'
       });
-      return res.status(200).json({ ok: true, rows: resp.data.values || [] });
+      const rows = (resp.data.values || []).filter(r => {
+        const nama = String(r?.[1] || '').trim().toLowerCase();
+        return nama && !/^(total|jumlah|subtotal)$/.test(nama);
+      });
+      return res.status(200).json({ ok: true, rows });
     }
 
     // ---------------------------------------------------------
@@ -871,6 +875,67 @@ export default async function handler(req, res) {
         requestBody: { values }
       });
       return res.status(200).json({ ok: true, count: values.length });
+    }
+
+    // ---------------------------------------------------------
+    // POST: SIMPAN HASIL STOCK OPNAME & TUTUP MINGGUAN (KHUSUS ADMIN)
+    // ---------------------------------------------------------
+    if (req.method === 'POST' && action === 'opname_close') {
+      if (session.role !== 'admin') {
+        return res.status(403).json({ ok: false, error: 'Hanya Admin yang dapat menutup stock opname mingguan.' });
+      }
+      const { items } = req.body || {};
+      if (!Array.isArray(items) || !items.length) {
+        return res.status(400).json({ ok: false, error: 'Daftar hasil fisik aktual masih kosong.' });
+      }
+
+      const soResp = await sheets.spreadsheets.values.get({
+        spreadsheetId: INVENTORY_ID,
+        range: 'Stock_Opname!A5:K60'
+      });
+      const soRows = soResp.data.values || [];
+      const rowMap = new Map();
+      for (let i = 0; i < soRows.length; i++) {
+        const nama = String(soRows[i]?.[1] || '').trim().toLowerCase();
+        if (!nama || /^(total|jumlah|subtotal)$/.test(nama)) continue;
+        rowMap.set(nama, 5 + i);
+      }
+
+      const updates = [];
+      for (const it of items) {
+        const key = String(it?.nama || '').trim().toLowerCase();
+        const rowNum = rowMap.get(key);
+        if (!rowNum) continue;
+        const fisik = Number(it.fisik);
+        if (!Number.isFinite(fisik) || fisik < 0) continue;
+        updates.push({
+          range: `Stock_Opname!D${rowNum}`,
+          values: [[fisik]]
+        });
+      }
+
+      if (!updates.length) {
+        return res.status(400).json({ ok: false, error: 'Tidak ada baris bahan yang cocok di tab Stock_Opname.' });
+      }
+
+      // 1. Update kolom D (Stok Awal) dengan angka fisik aktual baru (rumus E, F, G tetap utuh)
+      await sheets.spreadsheets.values.batchUpdate({
+        spreadsheetId: INVENTORY_ID,
+        requestBody: {
+          valueInputOption: 'USER_ENTERED',
+          data: updates
+        }
+      });
+
+      // 2. Reset riwayat Barang_Masuk & Barang_Keluar (baris header 1 tetap utuh)
+      await sheets.spreadsheets.values.batchClear({
+        spreadsheetId: INVENTORY_ID,
+        requestBody: {
+          ranges: ['Barang_Masuk!A2:G2000', 'Barang_Keluar!A2:G2000']
+        }
+      });
+
+      return res.status(200).json({ ok: true, updated: updates.length, cleared: ['Barang_Masuk', 'Barang_Keluar'] });
     }
 
     return res.status(400).json({ ok: false, error: 'Action tidak dikenali' });

@@ -1198,10 +1198,14 @@
             if (manual) showToast('Gagal menarik stok dari Google Sheet', 'warn');
             return false;
           }
+          // Hapus baris TOTAL/JUMLAH jika sempat tersimpan di cache lokal
+          if (Array.isArray(state.inventory)) {
+            state.inventory = state.inventory.filter(it => !/^(total|jumlah|subtotal)$/i.test(String(it?.nama || '').trim()));
+          }
           let updated = 0;
           data.rows.forEach(row => {
             const nama = String(row[1] || '').trim();
-            if (!nama) return;
+            if (!nama || /^(total|jumlah|subtotal)$/i.test(nama)) return;
             const stokVal = Number(row[6]); // kolom G = Stok Seharusnya
             const statusRestock = String(row[10] || '').trim();
             const found = state.inventory.find(it => it.nama.toLowerCase() === nama.toLowerCase());
@@ -2451,7 +2455,7 @@
         }
 
         const activeSub = state.invSubTab;
-        const activeItems = state.inventory.filter(i => i.aktif);
+        const activeItems = state.inventory.filter(i => i.aktif && !/^(total|jumlah|subtotal)$/i.test(String(i.nama || '').trim()));
         const restockCount = activeItems.filter(i => getStockStatus(i) === 'PERLU RESTOCK').length;
         const safeCount = activeItems.length - restockCount;
 
@@ -2806,6 +2810,9 @@
                   </select>
                   <button type="button" id="btn-wa-so" class="ds-btn bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-4 py-2.5 shadow-tactile">
                     <i data-lucide="message-circle" class="w-4 h-4"></i> Kirim WA Hasil SO
+                  </button>
+                  <button type="button" id="btn-close-so" class="ds-btn ds-btn-dark text-xs px-4 py-2.5 shadow-tactile">
+                    <i data-lucide="check-check" class="w-4 h-4"></i> Simpan & Tutup Mingguan
                   </button>
                 </div>
               </div>
@@ -4483,6 +4490,89 @@
             ].join('\n');
             copyText(msg, 'Format WA Hasil SO disalin!');
             window.open(`https://wa.me/${CONFIG.supplierWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+          };
+        }
+
+        const closeSoBtn = document.getElementById('btn-close-so');
+        if (closeSoBtn) {
+          closeSoBtn.onclick = () => {
+            const activeList = state.inventory.filter(i => i.aktif && !/^(total|jumlah|subtotal)$/i.test(String(i.nama || '').trim()));
+            const entries = activeList
+              .filter(i => state.soDraft[i.nama] !== undefined && state.soDraft[i.nama] !== '')
+              .map(i => ({ nama: i.nama, satuan: i.satuan, sistem: Number(i.stok || 0), fisik: Number(state.soDraft[i.nama]) }));
+            if (!entries.length) {
+              showToast('Isi minimal 1 angka fisik aktual terlebih dahulu', 'warn');
+              return;
+            }
+            const diffs = entries.filter(e => e.fisik !== e.sistem);
+            openModal(`
+              <div class="bg-paper rounded-3xl p-5 w-full max-w-md shadow-darkCard border border-lineWarm fade-up space-y-4">
+                <div>
+                  <h3 class="font-display text-base font-bold text-espresso">Simpan Hasil & Tutup Mingguan?</h3>
+                  <p class="text-xs text-mocha mt-1">
+                    <strong>${entries.length}/${activeList.length}</strong> bahan terisi (${diffs.length} ada selisih).
+                  </p>
+                </div>
+                <div class="rounded-2xl border border-amber-200 bg-amber-50/80 p-3 text-xs text-amber-900 space-y-1">
+                  <div class="font-bold">Tindakan ini akan:</div>
+                  <div>1. Mengubah <strong>Stok Awal (kolom D)</strong> di <code>Stock_Opname</code> sesuai angka fisik aktual.</div>
+                  <div>2. Mengosongkan riwayat <code>Barang_Masuk</code> &amp; <code>Barang_Keluar</code> (baris header tetap aman).</div>
+                </div>
+                ${diffs.length ? `
+                  <div class="max-h-40 overflow-y-auto divide-y divide-lineWarm/60 rounded-2xl border border-lineWarm bg-cream/40 px-3 py-1.5 text-xs">
+                    ${diffs.map(d => `
+                      <div class="py-1.5 flex items-center justify-between gap-2">
+                        <span class="font-semibold text-espresso truncate">${esc(d.nama)}</span>
+                        <span class="font-num shrink-0">${d.sistem} → <strong class="text-espresso">${d.fisik}</strong> (${d.fisik - d.sistem > 0 ? '+' : ''}${d.fisik - d.sistem})</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+                <div class="flex gap-2 justify-end pt-1">
+                  <button type="button" id="btn-cancel-close-so" class="ds-btn ds-btn-ghost px-4 py-2 text-xs">Batal</button>
+                  <button type="button" id="btn-confirm-close-so" class="ds-btn ds-btn-dark px-4 py-2 text-xs shadow-tactile">Ya, Simpan & Tutup</button>
+                </div>
+              </div>
+            `);
+            const cancelBtn = document.getElementById('btn-cancel-close-so');
+            if (cancelBtn) cancelBtn.onclick = closeModal;
+            const confirmBtn = document.getElementById('btn-confirm-close-so');
+            if (confirmBtn) {
+              confirmBtn.onclick = async () => {
+                confirmBtn.disabled = true;
+                confirmBtn.textContent = 'Memproses...';
+                try {
+                  const resp = await apiFetch('/api/sheets', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      action: 'opname_close',
+                      pic: state.soPic || 'Sadam',
+                      items: entries.map(e => ({ nama: e.nama, fisik: e.fisik }))
+                    })
+                  });
+                  const data = await resp.json().catch(() => ({}));
+                  if (!resp.ok || !data.ok) {
+                    throw new Error(data.error || ('HTTP ' + resp.status));
+                  }
+                  entries.forEach(e => {
+                    const it = state.inventory.find(x => x.nama.toLowerCase() === e.nama.toLowerCase());
+                    if (it) it.stok = e.fisik;
+                  });
+                  state.soDraft = {};
+                  state.mutasi = [];
+                  saveState();
+                  closeModal();
+                  showToast(`Stock Opname ditutup (${data.updated || entries.length} bahan diperbarui, riwayat direset)!`);
+                  await Promise.allSettled([pullInventoryFromSheets(false), pullMutasiFromSheets(false)]);
+                  render();
+                } catch (err) {
+                  confirmBtn.disabled = false;
+                  confirmBtn.textContent = 'Ya, Simpan & Tutup';
+                  showToast('Gagal tutup mingguan: ' + (err.message || 'error server'), 'warn');
+                }
+              };
+            }
           };
         }
 

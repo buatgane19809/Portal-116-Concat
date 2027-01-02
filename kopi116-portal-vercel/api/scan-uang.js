@@ -65,23 +65,38 @@ export default async function handler(req, res) {
       : 'image/jpeg';
 
     const model = String(process.env.GEMINI_MODEL || 'gemini-helium').trim();
-    const isNewGen = /helium|neon|argon|carbon|gemini-3|gemini-4/i.test(model);
+    const isNewGen = /helium|neon|argon|carbon|hydrogen|gemini-3|gemini-4/i.test(model);
+    const thinkingLevel = String(process.env.GEMINI_THINKING_LEVEL || 'LOW').trim().toUpperCase();
+    const allowedLevels = new Set(['MINIMAL', 'LOW', 'MEDIUM', 'HIGH', 'XHIGH']);
+    const finalLevel = allowedLevels.has(thinkingLevel) ? thinkingLevel : 'LOW';
 
     const prompt = [
-      'Hitung setiap pecahan uang tunai Rupiah Indonesia yang terlihat di foto ini.',
-      'Kunci valid: "100rb" (Rp100.000 merah), "50rb" (Rp50.000 biru), "20rb" (Rp20.000 hijau), "10rb" (Rp10.000 ungu), "5rb" (Rp5.000 cokelat), "2rb" (Rp2.000 abu-abu), "1rb" (Rp1.000 kuning-hijau/koin), "500rp" (koin Rp500).',
-      'Jangan hitung objek non-uang (kemasan, gelas, meja, tangan). Jangan hitung ganda lembar yang sama.',
-      'Sertakan daftar "detections" dengan koordinat box ternormalisasi [ymin, xmin, ymax, xmax] skala 0-1000.',
-      'Balas HANYA JSON valid dengan format:',
-      '{"counts":{"100rb":0,"50rb":0,"20rb":0,"10rb":0,"5rb":0,"2rb":0,"1rb":0,"500rp":0},"detections":[{"denom":"50rb","box":[100,200,400,600],"uncertain":false}],"catatan":""}'
+      'Kamu adalah penghitung uang tunai Rupiah Indonesia yang sangat teliti.',
+      'Langkah kerja:',
+      '1. Identifikasi SATU PER SATU setiap lembar uang kertas atau koin Rupiah ASLI yang benar-benar terlihat di foto.',
+      '2. Ciri pecahan valid (kunci JSON):',
+      '   - "100rb": Rp100.000 (merah/pink tua, angka 100000)',
+      '   - "50rb": Rp50.000 (biru, angka 50000)',
+      '   - "20rb": Rp20.000 (hijau, angka 20000)',
+      '   - "10rb": Rp10.000 (ungu, angka 10000)',
+      '   - "5rb": Rp5.000 (cokelat-oranye, angka 5000)',
+      '   - "2rb": Rp2.000 (abu-abu, angka 2000)',
+      '   - "1rb": Rp1.000 (kuning-hijau kehijauan / koin Rp1.000)',
+      '   - "500rp": koin logam Rp500',
+      '3. Abaikan sepenuhnya objek NON-UANG: bungkus minuman/makanan, gelas, tutup plastik, struk/kertas putih, meja, tangan, bayangan.',
+      '4. Jangan menghitung lembar yang sama dua kali. Jika lembar tertutup sebagian atau ragu nominalnya, tetap beri "uncertain": true.',
+      '5. Tulis "detections" terlebih dahulu dengan koordinat box ternormalisasi [ymin, xmin, ymax, xmax] skala 0-1000.',
+      '6. Hitung "counts" agar SAMA PERSIS dengan jumlah tiap denom di dalam "detections".',
+      'Balas HANYA JSON valid dengan format persis:',
+      '{"detections":[{"denom":"50rb","box":[100,200,400,600],"uncertain":false}],"counts":{"100rb":0,"50rb":1,"20rb":0,"10rb":0,"5rb":0,"2rb":0,"1rb":0,"500rp":0},"catatan":""}'
     ].join('\n');
 
     const generationConfig = {
       responseMimeType: 'application/json'
     };
     if (isNewGen) {
-      // Gunakan thinking MINIMAL agar respon sangat cepat & tidak terkena HTTP 504 timeout
-      generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+      // Default LOW: jauh lebih akurat dari MINIMAL, tetap aman di bawah timeout Vercel 60s
+      generationConfig.thinkingConfig = { thinkingLevel: finalLevel };
     } else if (/2\.5-flash/i.test(model)) {
       generationConfig.temperature = 0;
       generationConfig.thinkingConfig = { thinkingBudget: 0 };
@@ -90,7 +105,7 @@ export default async function handler(req, res) {
     }
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const timer = setTimeout(() => controller.abort(), 45000);
 
     let geminiResp;
     try {
@@ -138,17 +153,6 @@ export default async function handler(req, res) {
       parsed = JSON.parse(jsonMatch[0]);
     }
 
-    const srcCounts = parsed.counts && typeof parsed.counts === 'object' ? parsed.counts : parsed;
-    const counts = {};
-    let total = 0;
-    let totalPieces = 0;
-    for (const [key, value] of Object.entries(DENOM_VALUES)) {
-      const qty = sanitizeCount(srcCounts[key]);
-      counts[key] = qty;
-      total += qty * value;
-      totalPieces += qty;
-    }
-
     const detections = Array.isArray(parsed.detections)
       ? parsed.detections
           .filter(d => d && DENOM_VALUES[d.denom] && Array.isArray(d.box) && d.box.length === 4)
@@ -161,6 +165,28 @@ export default async function handler(req, res) {
           }))
       : [];
 
+    const srcCounts = parsed.counts && typeof parsed.counts === 'object' ? parsed.counts : {};
+    const counts = {};
+    let total = 0;
+    let totalPieces = 0;
+    for (const [key, value] of Object.entries(DENOM_VALUES)) {
+      const qty = sanitizeCount(srcCounts[key]);
+      counts[key] = qty;
+      total += qty * value;
+      totalPieces += qty;
+    }
+
+    // Fallback sinkronisasi jika AI mengisi detections tetapi lupa menjumlahkan counts
+    if (totalPieces === 0 && detections.length > 0) {
+      detections.forEach(d => {
+        if (DENOM_VALUES[d.denom]) {
+          counts[d.denom] = (counts[d.denom] || 0) + 1;
+          total += DENOM_VALUES[d.denom];
+          totalPieces += 1;
+        }
+      });
+    }
+
     return res.status(200).json({
       ok: true,
       counts,
@@ -168,7 +194,8 @@ export default async function handler(req, res) {
       total,
       totalPieces,
       catatan: String(parsed.catatan || '').trim(),
-      model
+      model,
+      thinkingLevel: isNewGen ? finalLevel : 'OFF'
     });
   } catch (err) {
     if (err?.name === 'AbortError') {

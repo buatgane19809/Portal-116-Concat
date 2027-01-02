@@ -3307,19 +3307,11 @@
                 </select>
               </div>
               <div>
-                <label class="ds-label">Modal Awal (Rp)</label>
-                <input id="kasir-modal-awal" type="number" min="0" value="200000" required class="ds-input bg-cream/55 font-bold font-num" />
-              </div>
-              <div>
-                <label class="ds-label">Total Cash Laci (Rp)</label>
-                <input id="kasir-cash-laci" type="number" min="0" placeholder="0" class="ds-input bg-cream/55 font-bold font-num" />
-              </div>
-              <div>
-                <label class="ds-label">Modal Lanjut Shift Berikutnya (Rp)</label>
-                <input id="kasir-modal-lanjut" type="number" min="0" value="200000" required class="ds-input bg-cream/55 font-bold font-num" />
+                <label class="ds-label">Total Setoran Manual (Rp, opsional)</label>
+                <input id="kasir-cash-laci" type="number" min="0" placeholder="Otomatis dari pecahan jika diisi" class="ds-input bg-cream/55 font-bold font-num" />
               </div>
               <div class="ds-card-dark p-4 flex items-center justify-between">
-                <span class="text-xs text-paper/75 font-semibold">Setoran Bersih</span>
+                <span class="text-xs text-paper/75 font-semibold">Total Setoran</span>
                 <span id="kasir-setoran-preview" class="text-xl font-bold font-num text-orange-300">Rp 0</span>
               </div>
               <div>
@@ -3328,10 +3320,17 @@
               </div>
               <!-- Rincian Pecahan (Opsional — untuk Stiker Lembar 2) -->
               <div class="rounded-2xl bg-cream/50 border border-lineWarm p-3 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-espresso">Rincian Pecahan (Opsional)</span>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-espresso">Rincian Pecahan</span>
                   <span id="kasir-denom-total" class="text-[11px] font-bold font-num text-sesi2">Rp 0</span>
                 </div>
+                <div class="flex items-center gap-2">
+                  <input id="input-scan-uang" type="file" accept="image/*" capture="environment" class="hidden" />
+                  <button type="button" id="btn-scan-uang" class="ds-btn ds-btn-soft w-full py-2 text-xs border border-peachDeep/60">
+                    <i data-lucide="camera" class="w-4 h-4 text-sesi2"></i> Scan Foto Uang (AI)
+                  </button>
+                </div>
+                <div id="kasir-scan-status" class="hidden text-[11px] rounded-xl px-3 py-2 border font-medium"></div>
                 <div class="grid grid-cols-4 gap-2">
                   ${[
                     { key: '100rb', label: '100rb' },
@@ -3349,7 +3348,7 @@
                     </div>
                   `).join('')}
                 </div>
-                <div class="text-[10px] text-mocha/80">Isi jumlah lembar/keping. Jika ada pecahan &gt; 0, Total Setoran &amp; Lembar 2 otomatis muncul.</div>
+                <div class="text-[10px] text-mocha/80">Foto uang disebar agar tidak saling menumpuk. Angka hasil scan tetap bisa diedit manual sebelum simpan.</div>
               </div>
 
               <button type="submit" class="ds-btn ds-btn-dark w-full py-3">
@@ -3388,7 +3387,7 @@
                     <div class="ds-card-inset p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div>
                         <div class="font-display font-bold text-sm text-espresso">${esc(k.shift)} — <span class="font-num">${esc(k.tanggal)}</span></div>
-                        <div class="text-mocha mt-0.5">PIC: <strong class="text-espresso">${esc(k.petugas)}</strong> · Cash Laci: <span class="font-num">${formatRp(k.cashLaci)}</span> · Modal Lanjut: <span class="font-num">${formatRp(k.modalLanjut)}</span></div>
+                        <div class="text-mocha mt-0.5">PIC: <strong class="text-espresso">${esc(k.petugas)}</strong></div>
                         ${k.catatan ? `<div class="text-mocha italic mt-0.5">${esc(k.catatan)}</div>` : ''}
                       </div>
                       <div class="flex items-center gap-2">
@@ -4917,9 +4916,10 @@
         const kTgl = document.getElementById('kasir-tgl');
         const kShift = document.getElementById('kasir-shift');
         const kPetugas = document.getElementById('kasir-petugas');
-        const kModalAwal = document.getElementById('kasir-modal-awal');
         const kLaci = document.getElementById('kasir-cash-laci');
-        const kLanjut = document.getElementById('kasir-modal-lanjut');
+        const kScanInput = document.getElementById('input-scan-uang');
+        const kScanBtn = document.getElementById('btn-scan-uang');
+        const kScanStatus = document.getElementById('kasir-scan-status');
         const kCatatan = document.getElementById('kasir-catatan');
         const kDenomTotal = document.getElementById('kasir-denom-total');
         const kSheetCount = document.getElementById('kasir-sheet-count');
@@ -4939,13 +4939,11 @@
 
         const updateSetoran = () => {
           const u = getCurrentUserObj();
-          const modalAwal = Number(kModalAwal?.value || 0);
-          const cashLaci = Number(kLaci?.value || 0);
-          const modalLanjut = Number(kLanjut?.value || 0);
+          const cashManual = Number(kLaci?.value || 0);
           const denomMap = readDenomMap();
           const activeDenoms = getActiveDenoms(denomMap);
           const denomSum = getDenomTotal(denomMap);
-          const setoran = activeDenoms.length > 0 ? denomSum : Math.max(0, cashLaci - modalLanjut);
+          const setoran = activeDenoms.length > 0 ? denomSum : Math.max(0, cashManual);
 
           if (kDenomTotal) kDenomTotal.textContent = formatRp(denomSum);
           if (kPrev) kPrev.textContent = formatRp(setoran);
@@ -4997,30 +4995,103 @@
           }
         };
 
-        [kTgl, kShift, kPetugas, kModalAwal, kLaci, kLanjut, kCatatan, ...denomInputs].forEach(el => {
+        [kTgl, kShift, kPetugas, kLaci, kCatatan, ...denomInputs].forEach(el => {
           if (!el) return;
           el.oninput = updateSetoran;
           el.onchange = updateSetoran;
         });
         updateSetoran();
 
+        const setScanStatus = (msg, ok = true) => {
+          if (!kScanStatus) return;
+          kScanStatus.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'bg-red-50', 'border-red-200', 'text-red-700', 'bg-amber-50', 'border-amber-200', 'text-amber-800');
+          if (ok === true) kScanStatus.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800');
+          else if (ok === 'loading') kScanStatus.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800');
+          else kScanStatus.classList.add('bg-red-50', 'border-red-200', 'text-red-700');
+          kScanStatus.textContent = msg;
+        };
+
+        const compressImageToBase64 = (file, maxDim = 1280, quality = 0.82) => new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Format foto tidak didukung.'));
+            img.onload = () => {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, w, h);
+              const dataUrl = canvas.toDataURL('image/jpeg', quality);
+              resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+            };
+            img.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        });
+
+        if (kScanBtn && kScanInput) {
+          kScanBtn.onclick = () => kScanInput.click();
+          kScanInput.onchange = async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            kScanBtn.disabled = true;
+            setScanStatus('Memindai pecahan uang dengan AI...', 'loading');
+            try {
+              const { base64, mimeType } = await compressImageToBase64(file);
+              const resp = await apiFetch('/api/scan-uang', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ imageBase64: base64, mimeType })
+              });
+              const data = await resp.json().catch(() => ({}));
+              if (!resp.ok || !data.ok) {
+                throw new Error(data.error || ('HTTP ' + resp.status));
+              }
+              const counts = data.counts || {};
+              denomInputs.forEach(inp => {
+                const key = inp.dataset.denomKey;
+                const val = Number(counts[key] || 0);
+                inp.value = val > 0 ? String(val) : '';
+              });
+              if (kLaci) kLaci.value = data.total > 0 ? String(data.total) : '';
+              updateSetoran();
+              const noteTxt = data.catatan ? ` · Catatan: ${data.catatan}` : '';
+              setScanStatus(`Terdeteksi ${data.totalPieces || 0} lembar/keping (${formatRp(data.total || 0)})${noteTxt}`, true);
+              showToast(`Scan selesai: ${formatRp(data.total || 0)}`);
+            } catch (err) {
+              setScanStatus(`Gagal scan foto: ${err.message || 'error server'}`, false);
+              showToast('Gagal scan foto: ' + (err.message || 'error'), 'warn');
+            } finally {
+              kScanBtn.disabled = false;
+              kScanInput.value = '';
+            }
+          };
+        }
+
         const getDraftKasir = () => {
           const u = getCurrentUserObj();
-          const modalAwal = Number(document.getElementById('kasir-modal-awal')?.value || 0);
-          const cashLaci = Number(document.getElementById('kasir-cash-laci')?.value || 0);
-          const modalLanjut = Number(document.getElementById('kasir-modal-lanjut')?.value || 0);
+          const cashManual = Number(document.getElementById('kasir-cash-laci')?.value || 0);
           const denominations = readDenomMap();
           const hasDenoms = getActiveDenoms(denominations).length > 0;
-          const setoranBersih = hasDenoms ? getDenomTotal(denominations) : Math.max(0, cashLaci - modalLanjut);
+          const setoranBersih = hasDenoms ? getDenomTotal(denominations) : Math.max(0, cashManual);
           return {
             id: `KSR-${Date.now()}`,
             timestamp: new Date().toISOString(),
             tanggal: document.getElementById('kasir-tgl')?.value || todayISO(),
             shift: document.getElementById('kasir-shift')?.value || 'Shift 1',
             petugas: document.getElementById('kasir-petugas')?.value || (u ? u.nama : 'Admin'),
-            modalAwal,
-            cashLaci,
-            modalLanjut,
+            modalAwal: 0,
+            cashLaci: setoranBersih,
+            modalLanjut: 0,
             denominations,
             setoranBersih,
             catatan: (document.getElementById('kasir-catatan')?.value || '').trim()
@@ -5039,10 +5110,7 @@
             `Shift: ${k.shift}`,
             `Petugas: ${k.petugas}`,
             '',
-            `Modal Awal: ${formatRp(k.modalAwal)}`,
-            `Total Cash Laci: ${formatRp(k.cashLaci)}`,
-            `Modal Lanjut: ${formatRp(k.modalLanjut)}`,
-            `*Setoran Bersih: ${formatRp(k.setoranBersih)}*`,
+            `*Total Setoran: ${formatRp(k.setoranBersih)}*`,
             ...denomLines,
             k.catatan ? `Catatan: ${k.catatan}` : ''
           ].filter(Boolean).join('\n');
@@ -5063,7 +5131,7 @@
                 </button>
               </div>
               <div class="ds-card-dark p-4 flex items-center justify-between">
-                <span class="text-xs text-paper/75 font-semibold">Setoran Bersih</span>
+                <span class="text-xs text-paper/75 font-semibold">Total Setoran</span>
                 <span class="text-xl font-bold font-num text-orange-300">${formatRp(k.setoranBersih)}</span>
               </div>
               <div class="text-[11px] text-mocha">Label 50×30mm sedang dikirim ke printer Bluetooth. Lanjutkan kirim laporan ke WhatsApp Admin:</div>

@@ -3331,6 +3331,21 @@
                   </button>
                 </div>
                 <div id="kasir-scan-status" class="hidden text-[11px] rounded-xl px-3 py-2 border font-medium"></div>
+                <div id="kasir-scan-proof-box" class="hidden rounded-xl bg-white border border-lineWarm p-2.5 flex items-center gap-2.5">
+                  <img id="kasir-scan-proof-thumb" src="" alt="Bukti scan uang" class="w-14 h-14 rounded-lg object-cover border border-lineWarm shrink-0 cursor-pointer bg-cream" />
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[11px] font-bold text-espresso">Bukti Foto Tersimpan</span>
+                      <span id="kasir-scan-edited-badge" class="hidden text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Diedit</span>
+                    </div>
+                    <div id="kasir-scan-proof-meta" class="text-[10px] text-mocha truncate">Siap dikirim ke WA saat laporan</div>
+                    <div class="flex items-center gap-1.5 pt-0.5">
+                      <button type="button" id="btn-edit-scan-proof" class="px-2 py-1 rounded-lg bg-cream border border-lineWarm text-[10px] font-bold text-espresso hover:bg-peach/40">Edit Hasil</button>
+                      <button type="button" id="btn-dl-scan-proof" class="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700 hover:bg-emerald-100">Unduh</button>
+                      <button type="button" id="btn-del-scan-proof" class="px-2 py-1 rounded-lg bg-red-50 border border-red-200 text-[10px] font-bold text-red-600 hover:bg-red-100">Hapus</button>
+                    </div>
+                  </div>
+                </div>
                 <div class="grid grid-cols-4 gap-2">
                   ${[
                     { key: '100rb', label: '100rb' },
@@ -3392,6 +3407,7 @@
                       </div>
                       <div class="flex items-center gap-2">
                         <span class="ds-pill ds-pill-s1 font-num">${formatRp(k.setoranBersih)}</span>
+                        ${k.hasScanProof ? `<button type="button" data-proof-kasir="${esc(k.id)}" class="tactile-btn p-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800" title="Lihat / Unduh Foto Bukti"><i data-lucide="image" class="w-3.5 h-3.5"></i></button>` : ''}
                         <button type="button" data-reprint-kasir="${esc(k.id)}" class="tactile-btn p-2 rounded-xl bg-paper border border-lineWarm text-espresso" title="Cetak Ulang">
                           <i data-lucide="printer" class="w-3.5 h-3.5"></i>
                         </button>
@@ -5117,13 +5133,23 @@
             </div>
 
             <!-- Result controls footer -->
-            <div id="scm-result-footer" class="hidden px-4 pt-1 pb-1 space-y-2.5 shrink-0">
-              <div class="rounded-2xl bg-[#1e1d1a] border border-white/10 px-4 py-3 space-y-2">
-                <div class="flex items-baseline justify-between gap-2">
-                  <span id="scm-res-pieces" class="text-xs font-semibold text-stone-300">0 lembar</span>
+            <div id="scm-result-footer" class="hidden px-4 pt-1 pb-1 space-y-2 shrink-0">
+              <div class="rounded-2xl bg-[#1e1d1a] border border-white/10 px-3.5 py-2.5 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <span id="scm-res-pieces" class="text-xs font-semibold text-stone-300">0 lembar/keping</span>
+                    <span id="scm-res-edited" class="hidden ml-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Diedit</span>
+                  </div>
                   <span id="scm-res-total" class="text-lg font-bold font-num text-white">Rp 0</span>
                 </div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] text-stone-400">Salah hitung? Koreksi pecahan di bawah:</span>
+                  <button type="button" id="scm-btn-toggle-edit" class="text-[10px] font-bold text-amber-300 hover:text-amber-200 underline underline-offset-2 shrink-0">
+                    Edit Pecahan
+                  </button>
+                </div>
                 <div id="scm-res-breakdown" class="flex flex-wrap gap-1.5"></div>
+                <div id="scm-res-editor" class="hidden grid grid-cols-2 gap-1.5 max-h-[155px] overflow-y-auto pr-0.5"></div>
                 <div id="scm-res-note" class="hidden text-[11px] text-amber-300 leading-snug"></div>
               </div>
               <div class="grid grid-cols-[1fr_1.4fr] gap-2.5">
@@ -5131,7 +5157,7 @@
                   + Foto lagi
                 </button>
                 <button type="button" id="scm-btn-apply" class="h-12 rounded-full bg-[#f5f2ed] text-[#171614] font-bold text-sm active:scale-[0.98] transition disabled:opacity-40">
-                  Pakai Hasil
+                  Pakai &amp; Simpan Bukti
                 </button>
               </div>
             </div>
@@ -5140,7 +5166,123 @@
           return el;
         };
 
-        const scmState = { stream: null, track: null, torchOn: false, lastResult: null };
+        const SCAN_DENOM_LIST = [
+          { key: '100rb', label: '100rb', value: 100000 },
+          { key: '50rb', label: '50rb', value: 50000 },
+          { key: '20rb', label: '20rb', value: 20000 },
+          { key: '10rb', label: '10rb', value: 10000 },
+          { key: '5rb', label: '5rb', value: 5000 },
+          { key: '2rb', label: '2rb', value: 2000 },
+          { key: '1rb', label: '1rb', value: 1000 },
+          { key: '500rp', label: '500rp', value: 500 }
+        ];
+
+        const openProofDB = () => new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = indexedDB.open('kopi116_scan_proofs', 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains('proofs')) {
+                db.createObjectStore('proofs', { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) { resolve(null); }
+        });
+
+        const saveScanProofToDB = async (record) => {
+          if (!record || !record.id) return;
+          window.__scanProofs = window.__scanProofs || {};
+          window.__scanProofs[record.id] = record;
+          const db = await openProofDB();
+          if (!db) return;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction('proofs', 'readwrite');
+              tx.objectStore('proofs').put(record);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch (_) { resolve(false); }
+          });
+        };
+
+        const getScanProofFromDB = async (id) => {
+          if (!id) return null;
+          window.__scanProofs = window.__scanProofs || {};
+          if (window.__scanProofs[id]) return window.__scanProofs[id];
+          const db = await openProofDB();
+          if (!db) return null;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction('proofs', 'readonly');
+              const req = tx.objectStore('proofs').get(id);
+              req.onsuccess = () => {
+                const res = req.result || null;
+                if (res) window.__scanProofs[id] = res;
+                resolve(res);
+              };
+              req.onerror = () => resolve(null);
+            } catch (_) { resolve(null); }
+          });
+        };
+
+        const deleteScanProofFromDB = async (id) => {
+          if (!id) return;
+          if (window.__scanProofs) delete window.__scanProofs[id];
+          const db = await openProofDB();
+          if (!db) return;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction('proofs', 'readwrite');
+              tx.objectStore('proofs').delete(id);
+              tx.oncomplete = () => resolve(true);
+              tx.onerror = () => resolve(false);
+            } catch (_) { resolve(false); }
+          });
+        };
+
+        const dataUrlToFile = (dataUrl, filename = 'bukti-setoran.jpg') => {
+          try {
+            const parts = String(dataUrl || '').split(',');
+            if (parts.length < 2) return null;
+            const mimeMatch = parts[0].match(/:(.*?);/);
+            const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+            const bstr = atob(parts[1]);
+            let n = bstr.length;
+            const u8 = new Uint8Array(n);
+            while (n--) u8[n] = bstr.charCodeAt(n);
+            return new File([u8], filename, { type: mime });
+          } catch (_) {
+            return null;
+          }
+        };
+
+        const triggerDownloadDataUrl = (dataUrl, filename = 'bukti-setoran.jpg') => {
+          if (!dataUrl) return;
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => a.remove(), 120);
+        };
+
+        const computeCountsSummary = (counts = {}) => {
+          const clean = {};
+          let total = 0;
+          let totalPieces = 0;
+          SCAN_DENOM_LIST.forEach(d => {
+            const qty = Math.max(0, Math.floor(Number(counts[d.key] || 0)));
+            clean[d.key] = qty;
+            total += qty * d.value;
+            totalPieces += qty;
+          });
+          return { counts: clean, total, totalPieces };
+        };
+
+        const scmState = { stream: null, track: null, torchOn: false, lastResult: null, rawDataUrl: '', editMode: false, edited: false, imgEl: null };
 
         const stopScanStream = () => {
           if (scmState.stream) {
@@ -5169,67 +5311,232 @@
           document.body.style.overflow = '';
         };
 
-        const drawDetectionsOnCanvas = (canvas, imgEl, detections = []) => {
+        const drawDetectionsOnCanvas = (canvas, imgEl, detections = [], footerInfo = null) => {
           const w = imgEl.naturalWidth || imgEl.width || 1024;
           const h = imgEl.naturalHeight || imgEl.height || 768;
+          const extraH = footerInfo ? Math.max(88, Math.round(h * 0.14)) : 0;
           canvas.width = w;
-          canvas.height = h;
+          canvas.height = h + extraH;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(imgEl, 0, 0, w, h);
 
-          if (!Array.isArray(detections) || detections.length === 0) return;
+          if (Array.isArray(detections) && detections.length > 0) {
+            const baseScale = Math.max(1, Math.min(w, h) / 480);
+            const lineW = Math.max(2.5, Math.round(2.8 * baseScale));
+            const fontSize = Math.max(13, Math.round(14 * baseScale));
+            const padX = Math.round(8 * baseScale);
+            const padY = Math.round(4 * baseScale);
 
-          const baseScale = Math.max(1, Math.min(w, h) / 480);
-          const lineW = Math.max(2.5, Math.round(2.8 * baseScale));
-          const fontSize = Math.max(13, Math.round(14 * baseScale));
-          const padX = Math.round(8 * baseScale);
-          const padY = Math.round(4 * baseScale);
+            ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
+            ctx.textBaseline = 'top';
 
-          ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
-          ctx.textBaseline = 'top';
+            detections.forEach(d => {
+              if (!d || !Array.isArray(d.box) || d.box.length !== 4) return;
+              const [ymin, xmin, ymax, xmax] = d.box;
+              const x = (xmin / 1000) * w;
+              const y = (ymin / 1000) * h;
+              const bw = Math.max(16, ((xmax - xmin) / 1000) * w);
+              const bh = Math.max(16, ((ymax - ymin) / 1000) * h);
+              const isUncertain = Boolean(d.uncertain);
+              const strokeColor = isUncertain ? '#ef4444' : '#22c55e';
+              const fillColor = isUncertain ? 'rgba(239,68,68,0.18)' : 'rgba(34,197,94,0.16)';
+              const pillColor = isUncertain ? '#dc2626' : '#16a34a';
 
-          detections.forEach(d => {
-            if (!d || !Array.isArray(d.box) || d.box.length !== 4) return;
-            const [ymin, xmin, ymax, xmax] = d.box;
-            const x = (xmin / 1000) * w;
-            const y = (ymin / 1000) * h;
-            const bw = Math.max(16, ((xmax - xmin) / 1000) * w);
-            const bh = Math.max(16, ((ymax - ymin) / 1000) * h);
-            const isUncertain = Boolean(d.uncertain);
-            const strokeColor = isUncertain ? '#ef4444' : '#22c55e';
-            const fillColor = isUncertain ? 'rgba(239,68,68,0.18)' : 'rgba(34,197,94,0.16)';
-            const pillColor = isUncertain ? '#dc2626' : '#16a34a';
+              ctx.fillStyle = fillColor;
+              ctx.strokeStyle = strokeColor;
+              ctx.lineWidth = lineW;
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, 8 * baseScale);
+              else ctx.rect(x, y, bw, bh);
+              ctx.fill();
+              ctx.stroke();
 
-            ctx.fillStyle = fillColor;
-            ctx.strokeStyle = strokeColor;
-            ctx.lineWidth = lineW;
-            ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, 8 * baseScale);
-            else ctx.rect(x, y, bw, bh);
-            ctx.fill();
-            ctx.stroke();
+              const label = String(d.label || d.denom || '').trim();
+              if (!label) return;
+              const tw = ctx.measureText(label).width;
+              const pillW = tw + padX * 2;
+              const pillH = fontSize + padY * 2;
+              const px = Math.max(4, Math.min(w - pillW - 4, x));
+              const py = y >= pillH + 4 ? y - pillH - 2 : Math.min(h - pillH - 4, y + 4);
 
-            const label = String(d.label || d.denom || '').trim();
-            if (!label) return;
-            const tw = ctx.measureText(label).width;
-            const pillW = tw + padX * 2;
-            const pillH = fontSize + padY * 2;
-            const px = Math.max(4, Math.min(w - pillW - 4, x));
-            const py = y >= pillH + 4 ? y - pillH - 2 : Math.min(h - pillH - 4, y + 4);
+              ctx.fillStyle = pillColor;
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(px, py, pillW, pillH, 999);
+              else ctx.rect(px, py, pillW, pillH);
+              ctx.fill();
 
-            ctx.fillStyle = pillColor;
-            ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(px, py, pillW, pillH, 999);
-            else ctx.rect(px, py, pillW, pillH);
-            ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(label, px + padX, py + padY);
+            });
+          }
 
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(label, px + padX, py + padY);
-          });
+          if (footerInfo) {
+            ctx.fillStyle = '#141311';
+            ctx.fillRect(0, h, w, extraH);
+            const fScale = Math.max(1, w / 640);
+            const pad = Math.round(16 * fScale);
+            ctx.textBaseline = 'top';
+
+            ctx.fillStyle = '#f5f2ed';
+            ctx.font = `700 ${Math.round(20 * fScale)}px system-ui, -apple-system, sans-serif`;
+            ctx.fillText(`Bukti Setoran: ${formatRp(footerInfo.total || 0)}`, pad, h + Math.round(12 * fScale));
+
+            const metaRight = `${footerInfo.totalPieces || 0} lbr/kpg${footerInfo.edited ? ' (diedit)' : ''}`;
+            ctx.font = `600 ${Math.round(14 * fScale)}px system-ui, -apple-system, sans-serif`;
+            ctx.fillStyle = footerInfo.edited ? '#fcd34d' : '#86efac';
+            const mw = ctx.measureText(metaRight).width;
+            ctx.fillText(metaRight, w - pad - mw, h + Math.round(16 * fScale));
+
+            const breakdownTxt = SCAN_DENOM_LIST
+              .filter(d => Number(footerInfo.counts?.[d.key] || 0) > 0)
+              .map(d => `${d.label}×${Number(footerInfo.counts[d.key])}`)
+              .join('  ·  ') || 'Belum ada pecahan';
+            ctx.fillStyle = '#d6d3d1';
+            ctx.font = `500 ${Math.round(13 * fScale)}px system-ui, -apple-system, sans-serif`;
+            ctx.fillText(breakdownTxt, pad, h + Math.round(44 * fScale));
+
+            ctx.fillStyle = '#a8a29e';
+            ctx.font = `400 ${Math.round(11 * fScale)}px system-ui, -apple-system, sans-serif`;
+            ctx.fillText(`116 Brew Condongcatur · ${footerInfo.waktu || ''}`, pad, h + Math.round(66 * fScale));
+          }
+        };
+
+        const buildAnnotatedProofDataUrl = async (rawDataUrl, detections, counts, total, totalPieces, edited) => {
+          const img = new Image();
+          await new Promise((res) => { img.onload = res; img.onerror = res; img.src = rawDataUrl; });
+          const c = document.createElement('canvas');
+          const waktu = getKasirDateTimeLabel({ tanggal: kTgl?.value || todayISO(), timestamp: new Date().toISOString() });
+          drawDetectionsOnCanvas(c, img, detections || [], { counts, total, totalPieces, edited, waktu });
+          return c.toDataURL('image/jpeg', 0.82);
+        };
+
+        const renderDraftProofCard = () => {
+          const box = document.getElementById('kasir-scan-proof-box');
+          const thumb = document.getElementById('kasir-scan-proof-thumb');
+          const meta = document.getElementById('kasir-scan-proof-meta');
+          const badge = document.getElementById('kasir-scan-edited-badge');
+          if (!box || !thumb || !meta) return;
+          const proof = window.__draftScanProof;
+          if (!proof || !proof.proofDataUrl) {
+            box.classList.add('hidden');
+            return;
+          }
+          thumb.src = proof.proofDataUrl;
+          meta.textContent = `${proof.totalPieces || 0} lembar/keping · ${formatRp(proof.total || 0)}`;
+          if (badge) badge.classList.toggle('hidden', !proof.edited);
+          box.classList.remove('hidden');
+        };
+
+        const renderScmCountsUI = (modal) => {
+          const data = scmState.lastResult || { counts: {}, total: 0, totalPieces: 0 };
+          const sum = computeCountsSummary(data.counts || {});
+          data.counts = sum.counts;
+          data.total = sum.total;
+          data.totalPieces = sum.totalPieces;
+          scmState.lastResult = data;
+
+          const resPieces = modal.querySelector('#scm-res-pieces');
+          const resTotal = modal.querySelector('#scm-res-total');
+          const resEdited = modal.querySelector('#scm-res-edited');
+          const resBreakdown = modal.querySelector('#scm-res-breakdown');
+          const resEditor = modal.querySelector('#scm-res-editor');
+          const toggleEditBtn = modal.querySelector('#scm-btn-toggle-edit');
+
+          resPieces.textContent = `${sum.totalPieces} lembar/keping`;
+          resTotal.textContent = formatRp(sum.total);
+          if (resEdited) resEdited.classList.toggle('hidden', !scmState.edited);
+          if (toggleEditBtn) toggleEditBtn.textContent = scmState.editMode ? 'Selesai Edit' : 'Edit Pecahan';
+
+          const pills = SCAN_DENOM_LIST
+            .filter(d => sum.counts[d.key] > 0)
+            .map(d => `<span class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-stone-100">${d.label} × ${sum.counts[d.key]}</span>`);
+          resBreakdown.innerHTML = pills.join('') || '<span class="text-[11px] text-stone-400">Belum ada pecahan</span>';
+
+          if (resEditor) {
+            resEditor.classList.toggle('hidden', !scmState.editMode);
+            resBreakdown.classList.toggle('hidden', scmState.editMode);
+            if (scmState.editMode) {
+              resEditor.innerHTML = SCAN_DENOM_LIST.map(d => `
+                <div class="flex items-center justify-between gap-1 rounded-xl bg-white/5 border border-white/10 px-2 py-1.5">
+                  <span class="text-[11px] font-semibold text-stone-200">${d.label}</span>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-scm-step="-1" data-scm-key="${d.key}" class="w-7 h-7 rounded-lg bg-[#2e2c28] text-white font-bold text-sm leading-none active:scale-95">−</button>
+                    <span class="w-6 text-center text-xs font-bold font-num text-white">${sum.counts[d.key]}</span>
+                    <button type="button" data-scm-step="1" data-scm-key="${d.key}" class="w-7 h-7 rounded-lg bg-[#f5f2ed] text-[#171614] font-bold text-sm leading-none active:scale-95">+</button>
+                  </div>
+                </div>
+              `).join('');
+              resEditor.querySelectorAll('[data-scm-step]').forEach(btn => {
+                btn.onclick = () => {
+                  const key = btn.dataset.scmKey;
+                  const delta = Number(btn.dataset.scmStep || 0);
+                  const cur = Number(scmState.lastResult.counts[key] || 0);
+                  scmState.lastResult.counts[key] = Math.max(0, cur + delta);
+                  scmState.edited = true;
+                  renderScmCountsUI(modal);
+                };
+              });
+            }
+          }
+        };
+
+        const openProofEditModal = async (proofObj) => {
+          if (!proofObj || !proofObj.rawDataUrl) {
+            showToast('Foto bukti asli tidak tersedia', 'warn');
+            return;
+          }
+          const modal = ensureScanCameraModal();
+          bindScanModalEvents(modal);
+
+          const video = modal.querySelector('#scm-video');
+          const canvas = modal.querySelector('#scm-preview-canvas');
+          const guides = modal.querySelector('#scm-guides');
+          const loading = modal.querySelector('#scm-loading');
+          const liveFooter = modal.querySelector('#scm-live-footer');
+          const resultFooter = modal.querySelector('#scm-result-footer');
+          const topBanner = modal.querySelector('#scm-top-banner');
+          const topPill = modal.querySelector('#scm-top-pill');
+          const topCaption = modal.querySelector('#scm-top-caption');
+          const applyBtn = modal.querySelector('#scm-btn-apply');
+
+          modal.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+          stopScanStream();
+          video.classList.add('hidden');
+          guides.classList.add('hidden');
+          loading.classList.add('hidden');
+          canvas.classList.remove('hidden');
+          liveFooter.classList.add('hidden');
+          resultFooter.classList.remove('hidden');
+          topBanner.classList.remove('hidden');
+          applyBtn.disabled = false;
+
+          scmState.rawDataUrl = proofObj.rawDataUrl;
+          scmState.edited = Boolean(proofObj.edited);
+          scmState.editMode = true;
+          scmState.lastResult = {
+            counts: { ...(proofObj.counts || {}) },
+            detections: Array.isArray(proofObj.detections) ? proofObj.detections : [],
+            total: proofObj.total || 0,
+            totalPieces: proofObj.totalPieces || 0,
+            catatan: proofObj.catatan || ''
+          };
+
+          topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-amber-950/90 text-amber-300 border border-amber-500/35';
+          topPill.textContent = 'Edit Hasil Scan';
+          topCaption.textContent = 'Sesuaikan jumlah pecahan dengan tombol − / +, lalu tekan Pakai & Simpan Bukti.';
+
+          const imgEl = new Image();
+          await new Promise((res) => { imgEl.onload = res; imgEl.onerror = res; imgEl.src = proofObj.rawDataUrl; });
+          scmState.imgEl = imgEl;
+          drawDetectionsOnCanvas(canvas, imgEl, scmState.lastResult.detections);
+          renderScmCountsUI(modal);
         };
 
         const runScanAndShowPreview = async (base64, mimeType, dataUrl) => {
           const modal = ensureScanCameraModal();
+          bindScanModalEvents(modal);
+
           const video = modal.querySelector('#scm-video');
           const canvas = modal.querySelector('#scm-preview-canvas');
           const guides = modal.querySelector('#scm-guides');
@@ -5242,6 +5549,7 @@
           const resPieces = modal.querySelector('#scm-res-pieces');
           const resTotal = modal.querySelector('#scm-res-total');
           const resBreakdown = modal.querySelector('#scm-res-breakdown');
+          const resEditor = modal.querySelector('#scm-res-editor');
           const resNote = modal.querySelector('#scm-res-note');
           const applyBtn = modal.querySelector('#scm-btn-apply');
 
@@ -5258,6 +5566,9 @@
           loading.classList.remove('hidden');
           applyBtn.disabled = true;
           scmState.lastResult = null;
+          scmState.rawDataUrl = dataUrl;
+          scmState.editMode = false;
+          scmState.edited = false;
 
           topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-stone-800 text-stone-200 border border-white/10';
           topPill.textContent = 'Menganalisis foto...';
@@ -5265,6 +5576,8 @@
           resPieces.textContent = 'Menghitung...';
           resTotal.textContent = '...';
           resBreakdown.innerHTML = '';
+          resBreakdown.classList.remove('hidden');
+          if (resEditor) resEditor.classList.add('hidden');
           resNote.classList.add('hidden');
 
           const imgEl = new Image();
@@ -5273,6 +5586,7 @@
             imgEl.onerror = res;
             imgEl.src = dataUrl;
           });
+          scmState.imgEl = imgEl;
           drawDetectionsOnCanvas(canvas, imgEl, []);
 
           kScanBtn.disabled = true;
@@ -5298,26 +5612,18 @@
             if (hasUncertain) {
               topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-amber-950/90 text-amber-300 border border-amber-500/35';
               topPill.textContent = 'Cek yang bertanda merah';
-              topCaption.textContent = 'Kotak merah tanda AI kurang yakin. Kamu tetap bisa edit angka setelah Pakai Hasil.';
+              topCaption.textContent = 'Kotak merah tanda AI kurang yakin. Gunakan Edit Pecahan jika perlu koreksi.';
             } else if ((data.totalPieces || 0) > 0) {
               topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/35';
               topPill.textContent = 'Scan selesai & siap dipakai';
-              topCaption.textContent = 'Cek ringkasan di bawah, lalu tekan Pakai Hasil untuk mengisi setoran.';
+              topCaption.textContent = 'Foto akan disimpan sebagai bukti WA. Tekan Edit Pecahan bila ada salah hitung.';
             } else {
               topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-stone-800 text-stone-200 border border-white/10';
               topPill.textContent = 'Tidak ada uang terdeteksi';
-              topCaption.textContent = 'Coba foto lebih dekat, terang, dan sebar uang di permukaan kontras.';
+              topCaption.textContent = 'Coba foto lebih dekat & terang, atau isi manual lewat Edit Pecahan.';
             }
 
-            resPieces.textContent = `${data.totalPieces || 0} lembar/keping`;
-            resTotal.textContent = formatRp(data.total || 0);
-
-            const labelMap = { '100rb': '100rb', '50rb': '50rb', '20rb': '20rb', '10rb': '10rb', '5rb': '5rb', '2rb': '2rb', '1rb': '1rb', '500rp': '500rp' };
-            const counts = data.counts || {};
-            const pills = Object.keys(labelMap)
-              .filter(k => Number(counts[k] || 0) > 0)
-              .map(k => `<span class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-stone-100">${labelMap[k]} × ${Number(counts[k])}</span>`);
-            resBreakdown.innerHTML = pills.join('') || '<span class="text-[11px] text-stone-400">Belum ada pecahan terdeteksi</span>';
+            renderScmCountsUI(modal);
 
             if (data.catatan) {
               resNote.textContent = `Catatan AI: ${data.catatan}`;
@@ -5343,6 +5649,105 @@
           }
         };
 
+        const bindScanModalEvents = (modal) => {
+          if (modal.dataset.bound) return;
+          modal.dataset.bound = '1';
+          const video = modal.querySelector('#scm-video');
+          const torchBtn = modal.querySelector('#scm-btn-torch');
+          const captureBtn = modal.querySelector('#scm-btn-capture');
+          const closeBtn = modal.querySelector('#scm-btn-close');
+          const galleryBtn = modal.querySelector('#scm-btn-gallery');
+          const retakeBtn = modal.querySelector('#scm-btn-retake');
+          const applyBtn = modal.querySelector('#scm-btn-apply');
+          const toggleEditBtn = modal.querySelector('#scm-btn-toggle-edit');
+
+          closeBtn.onclick = closeScanModal;
+          galleryBtn.onclick = () => {
+            stopScanStream();
+            if (kScanInput) kScanInput.click();
+          };
+          retakeBtn.onclick = () => openLiveScanCamera();
+          if (toggleEditBtn) {
+            toggleEditBtn.onclick = () => {
+              scmState.editMode = !scmState.editMode;
+              renderScmCountsUI(modal);
+            };
+          }
+          torchBtn.onclick = async () => {
+            if (!scmState.track) return;
+            try {
+              scmState.torchOn = !scmState.torchOn;
+              await scmState.track.applyConstraints({ advanced: [{ torch: scmState.torchOn }] });
+              if (scmState.torchOn) {
+                torchBtn.textContent = 'Senter ON';
+                torchBtn.classList.remove('bg-[#2e2c28]', 'text-white');
+                torchBtn.classList.add('bg-amber-400', 'text-black');
+              } else {
+                torchBtn.textContent = 'Senter';
+                torchBtn.classList.remove('bg-amber-400', 'text-black');
+                torchBtn.classList.add('bg-[#2e2c28]', 'text-white');
+              }
+            } catch (_) {
+              showToast('Senter tidak didukung di perangkat ini', 'warn');
+            }
+          };
+          captureBtn.onclick = async () => {
+            if (!video.videoWidth || !video.videoHeight) {
+              showToast('Kamera belum siap, tunggu sebentar', 'warn');
+              return;
+            }
+            const maxDim = 1024;
+            let w = video.videoWidth;
+            let h = video.videoHeight;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const snap = document.createElement('canvas');
+            snap.width = w;
+            snap.height = h;
+            snap.getContext('2d').drawImage(video, 0, 0, w, h);
+            const dataUrl = snap.toDataURL('image/jpeg', 0.75);
+            await runScanAndShowPreview(dataUrl.split(',')[1], 'image/jpeg', dataUrl);
+          };
+          applyBtn.onclick = async () => {
+            const data = scmState.lastResult;
+            if (!data) return;
+            const sum = computeCountsSummary(data.counts || {});
+            denomInputs.forEach(inp => {
+              const key = inp.dataset.denomKey;
+              const val = Number(sum.counts[key] || 0);
+              inp.value = val > 0 ? String(val) : '';
+            });
+            if (kLaci) kLaci.value = sum.total > 0 ? String(sum.total) : '';
+            updateSetoran();
+
+            const proofDataUrl = scmState.rawDataUrl
+              ? await buildAnnotatedProofDataUrl(scmState.rawDataUrl, data.detections || [], sum.counts, sum.total, sum.totalPieces, scmState.edited)
+              : '';
+            window.__draftScanProof = {
+              id: 'draft',
+              rawDataUrl: scmState.rawDataUrl,
+              proofDataUrl,
+              detections: data.detections || [],
+              counts: sum.counts,
+              total: sum.total,
+              totalPieces: sum.totalPieces,
+              edited: scmState.edited,
+              catatan: data.catatan || '',
+              timestamp: new Date().toISOString()
+            };
+            renderDraftProofCard();
+
+            const noteTxt = data.catatan ? ` · Catatan: ${data.catatan}` : '';
+            const editedTxt = scmState.edited ? ' (diedit manual)' : '';
+            setScanStatus(`Disimpan: ${sum.totalPieces} lembar/keping (${formatRp(sum.total)})${editedTxt}${noteTxt}`, true);
+            showToast(`Hasil diterapkan & bukti disimpan: ${formatRp(sum.total)}`);
+            closeScanModal();
+          };
+        };
+
         const openLiveScanCamera = async () => {
           const modal = ensureScanCameraModal();
           const video = modal.querySelector('#scm-video');
@@ -5360,70 +5765,7 @@
           const retakeBtn = modal.querySelector('#scm-btn-retake');
           const applyBtn = modal.querySelector('#scm-btn-apply');
 
-          // Bind modal button handlers once
-          if (!modal.dataset.bound) {
-            modal.dataset.bound = '1';
-            closeBtn.onclick = closeScanModal;
-            galleryBtn.onclick = () => {
-              stopScanStream();
-              if (kScanInput) kScanInput.click();
-            };
-            retakeBtn.onclick = () => openLiveScanCamera();
-            torchBtn.onclick = async () => {
-              if (!scmState.track) return;
-              try {
-                scmState.torchOn = !scmState.torchOn;
-                await scmState.track.applyConstraints({ advanced: [{ torch: scmState.torchOn }] });
-                if (scmState.torchOn) {
-                  torchBtn.textContent = 'Senter ON';
-                  torchBtn.classList.remove('bg-[#2e2c28]', 'text-white');
-                  torchBtn.classList.add('bg-amber-400', 'text-black');
-                } else {
-                  torchBtn.textContent = 'Senter';
-                  torchBtn.classList.remove('bg-amber-400', 'text-black');
-                  torchBtn.classList.add('bg-[#2e2c28]', 'text-white');
-                }
-              } catch (_) {
-                showToast('Senter tidak didukung di perangkat ini', 'warn');
-              }
-            };
-            captureBtn.onclick = async () => {
-              if (!video.videoWidth || !video.videoHeight) {
-                showToast('Kamera belum siap, tunggu sebentar', 'warn');
-                return;
-              }
-              const maxDim = 1024;
-              let w = video.videoWidth;
-              let h = video.videoHeight;
-              if (w > maxDim || h > maxDim) {
-                const ratio = Math.min(maxDim / w, maxDim / h);
-                w = Math.round(w * ratio);
-                h = Math.round(h * ratio);
-              }
-              const snap = document.createElement('canvas');
-              snap.width = w;
-              snap.height = h;
-              snap.getContext('2d').drawImage(video, 0, 0, w, h);
-              const dataUrl = snap.toDataURL('image/jpeg', 0.75);
-              await runScanAndShowPreview(dataUrl.split(',')[1], 'image/jpeg', dataUrl);
-            };
-            applyBtn.onclick = () => {
-              const data = scmState.lastResult;
-              if (!data) return;
-              const counts = data.counts || {};
-              denomInputs.forEach(inp => {
-                const key = inp.dataset.denomKey;
-                const val = Number(counts[key] || 0);
-                inp.value = val > 0 ? String(val) : '';
-              });
-              if (kLaci) kLaci.value = data.total > 0 ? String(data.total) : '';
-              updateSetoran();
-              const noteTxt = data.catatan ? ` · Catatan: ${data.catatan}` : '';
-              setScanStatus(`Terdeteksi ${data.totalPieces || 0} lembar/keping (${formatRp(data.total || 0)})${noteTxt}`, true);
-              showToast(`Scan diterapkan: ${formatRp(data.total || 0)}`);
-              closeScanModal();
-            };
-          }
+          bindScanModalEvents(modal);
 
           if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
             if (kScanInput) kScanInput.click();
@@ -5470,6 +5812,29 @@
           }
         };
 
+        const proofThumbEl = document.getElementById('kasir-scan-proof-thumb');
+        const proofEditBtn = document.getElementById('btn-edit-scan-proof');
+        const proofDlBtn = document.getElementById('btn-dl-scan-proof');
+        const proofDelBtn = document.getElementById('btn-del-scan-proof');
+        if (proofThumbEl) proofThumbEl.onclick = () => {
+          const p = window.__draftScanProof;
+          if (!p?.proofDataUrl) return;
+          openModal(`<div class="ds-card w-full max-w-md p-3 bg-[#171614] space-y-2.5"><img src="${p.proofDataUrl}" class="w-full rounded-xl object-contain max-h-[70vh]" /><div class="grid grid-cols-2 gap-2"><button type="button" id="pv-dl" class="ds-btn bg-emerald-600 text-white py-2 text-xs">Unduh Foto</button><button type="button" id="pv-close" class="ds-btn bg-white/15 text-white py-2 text-xs">Tutup</button></div></div>`);
+          document.getElementById('pv-close').onclick = closeModal;
+          document.getElementById('pv-dl').onclick = () => triggerDownloadDataUrl(p.proofDataUrl, `Bukti-Setoran-${kTgl?.value || todayISO()}.jpg`);
+        };
+        if (proofEditBtn) proofEditBtn.onclick = () => openProofEditModal(window.__draftScanProof);
+        if (proofDlBtn) proofDlBtn.onclick = () => {
+          const p = window.__draftScanProof;
+          if (p?.proofDataUrl) triggerDownloadDataUrl(p.proofDataUrl, `Bukti-Setoran-${kTgl?.value || todayISO()}-${(kShift?.value || 'Shift').replace(/\s+/g,'-')}.jpg`);
+        };
+        if (proofDelBtn) proofDelBtn.onclick = () => {
+          window.__draftScanProof = null;
+          renderDraftProofCard();
+          showToast('Foto bukti dihapus');
+        };
+        renderDraftProofCard();
+
         if (kScanBtn && kScanInput) {
           kScanBtn.onclick = () => openLiveScanCamera();
           kScanInput.onchange = async (e) => {
@@ -5507,7 +5872,7 @@
           };
         };
 
-        const sendKasirToWA = (k) => {
+        const sendKasirToWA = async (k) => {
           if (!k) return;
           const activeDenoms = getActiveDenoms(k.denominations);
           const denomLines = activeDenoms.length
@@ -5520,10 +5885,27 @@
             `Petugas: ${k.petugas}`,
             '',
             `*Total Setoran: ${formatRp(k.setoranBersih)}*`,
+            k.scanEdited ? '(Rincian pecahan dikoreksi manual)' : '',
             ...denomLines,
             k.catatan ? `Catatan: ${k.catatan}` : ''
           ].filter(Boolean).join('\n');
           copyText(msg, 'Format WA Rekap Kasir disalin!');
+
+          const proofRecord = (k.id && await getScanProofFromDB(k.id)) || window.__draftScanProof || null;
+          if (proofRecord && proofRecord.proofDataUrl) {
+            const filename = `Bukti-Setoran-${k.tanggal}-${String(k.shift || 'Shift').replace(/\s+/g, '-')}.jpg`;
+            const file = dataUrlToFile(proofRecord.proofDataUrl, filename);
+            if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+              try {
+                await navigator.share({ files: [file], title: 'Bukti Setoran 116 Brew', text: msg });
+                return;
+              } catch (err) {
+                if (err && err.name === 'AbortError') return;
+              }
+            }
+            triggerDownloadDataUrl(proofRecord.proofDataUrl, filename);
+            showToast('Foto bukti diunduh — lampirkan di WhatsApp!', 'warn');
+          }
           window.open(`https://wa.me/${CONFIG.adminWA}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
         };
 
@@ -5572,6 +5954,11 @@
           formKasir.onsubmit = (e) => {
             e.preventDefault();
             const k = getDraftKasir();
+            if (window.__draftScanProof && window.__draftScanProof.proofDataUrl) {
+              k.hasScanProof = true;
+              k.scanEdited = Boolean(window.__draftScanProof.edited);
+              saveScanProofToDB({ ...window.__draftScanProof, id: k.id });
+            }
             state.kasirShift = k.shift;
             state.kasirLog.unshift(k);
             saveState();
@@ -5588,6 +5975,23 @@
 
         const btnPrintKasirBrowser = document.getElementById('btn-print-kasir-browser');
         if (btnPrintKasirBrowser) btnPrintKasirBrowser.onclick = () => printThermalReceipt(getDraftKasir());
+
+        document.querySelectorAll('[data-proof-kasir]').forEach(btn => {
+          btn.onclick = async () => {
+            const k = state.kasirLog.find(x => x.id === btn.dataset.proofKasir);
+            if (!k) return;
+            const p = await getScanProofFromDB(k.id);
+            if (!p || !p.proofDataUrl) {
+              showToast('Foto bukti tersimpan di perangkat sebelumnya atau sudah dihapus', 'warn');
+              return;
+            }
+            const fname = `Bukti-Setoran-${k.tanggal}-${String(k.shift || 'Shift').replace(/\s+/g, '-')}.jpg`;
+            openModal(`<div class="ds-card w-full max-w-md p-3 bg-[#171614] space-y-2.5"><img src="${p.proofDataUrl}" class="w-full rounded-xl object-contain max-h-[68vh]" /><div class="grid grid-cols-2 gap-2"><button type="button" id="hpv-wa" class="ds-btn bg-emerald-600 text-white py-2 text-xs">Kirim WA</button><button type="button" id="hpv-dl" class="ds-btn bg-white/15 text-white py-2 text-xs">Unduh</button></div><button type="button" id="hpv-close" class="w-full text-xs text-stone-300 py-1">Tutup</button></div>`);
+            document.getElementById('hpv-close').onclick = closeModal;
+            document.getElementById('hpv-dl').onclick = () => triggerDownloadDataUrl(p.proofDataUrl, fname);
+            document.getElementById('hpv-wa').onclick = () => { closeModal(); sendKasirToWA(k); };
+          };
+        });
 
         document.querySelectorAll('[data-reprint-kasir]').forEach(btn => {
           btn.onclick = () => {

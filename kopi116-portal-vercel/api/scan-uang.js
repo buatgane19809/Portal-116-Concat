@@ -1,5 +1,9 @@
 import { verifySessionToken } from './auth.js';
 
+export const config = {
+  maxDuration: 60
+};
+
 const DENOM_VALUES = {
   '100rb': 100000,
   '50rb': 50000,
@@ -9,6 +13,17 @@ const DENOM_VALUES = {
   '2rb': 2000,
   '1rb': 1000,
   '500rp': 500
+};
+
+const DENOM_LABELS = {
+  '100rb': '100 rb',
+  '50rb': '50 rb',
+  '20rb': '20 rb',
+  '10rb': '10 rb',
+  '5rb': '5 rb',
+  '2rb': '2 rb',
+  '1rb': '1 rb',
+  '500rp': '500 rp'
 };
 
 function sanitizeCount(v) {
@@ -49,44 +64,54 @@ export default async function handler(req, res) {
       ? String(mimeType || 'image/jpeg')
       : 'image/jpeg';
 
-    const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim();
+    const model = String(process.env.GEMINI_MODEL || 'gemini-helium').trim();
+    const isNewGen = /helium|neon|argon|carbon|gemini-3|gemini-4/i.test(model);
+
     const prompt = [
-      'Kamu adalah asisten penghitung uang tunai Rupiah Indonesia untuk kasir kedai kopi.',
-      'Hitung JUMLAH LEMBAR/KEPING setiap pecahan Rupiah yang TERLIHAT JELAS di foto ini.',
-      'Pecahan valid:',
-      '- "100rb" = uang kertas Rp100.000 (merah)',
-      '- "50rb" = uang kertas Rp50.000 (biru)',
-      '- "20rb" = uang kertas Rp20.000 (hijau)',
-      '- "10rb" = uang kertas Rp10.000 (ungu)',
-      '- "5rb" = uang kertas Rp5.000 (cokelat/kuning kecokelatan)',
-      '- "2rb" = uang kertas Rp2.000 (abu-abu)',
-      '- "1rb" = uang kertas Rp1.000 (kuning-hijau) atau koin Rp1.000',
-      '- "500rp" = koin Rp500 (perak/emas)',
-      'Aturan penting:',
-      '- Jangan menghitung ganda lembar yang sama.',
-      '- Jika ada bagian uang yang tertutup/buram dan tidak bisa dipastikan, tulis singkat di field "catatan".',
-      '- Jika tidak ada uang terlihat, semua angka = 0 dan jelaskan di "catatan".',
-      'Balas HANYA dalam JSON valid dengan struktur persis:',
-      '{"100rb":0,"50rb":0,"20rb":0,"10rb":0,"5rb":0,"2rb":0,"1rb":0,"500rp":0,"catatan":""}'
+      'Hitung setiap pecahan uang tunai Rupiah Indonesia yang terlihat di foto ini.',
+      'Kunci valid: "100rb" (Rp100.000 merah), "50rb" (Rp50.000 biru), "20rb" (Rp20.000 hijau), "10rb" (Rp10.000 ungu), "5rb" (Rp5.000 cokelat), "2rb" (Rp2.000 abu-abu), "1rb" (Rp1.000 kuning-hijau/koin), "500rp" (koin Rp500).',
+      'Jangan hitung objek non-uang (kemasan, gelas, meja, tangan). Jangan hitung ganda lembar yang sama.',
+      'Sertakan daftar "detections" dengan koordinat box ternormalisasi [ymin, xmin, ymax, xmax] skala 0-1000.',
+      'Balas HANYA JSON valid dengan format:',
+      '{"counts":{"100rb":0,"50rb":0,"20rb":0,"10rb":0,"5rb":0,"2rb":0,"1rb":0,"500rp":0},"detections":[{"denom":"50rb","box":[100,200,400,600],"uncertain":false}],"catatan":""}'
     ].join('\n');
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const geminiResp = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { text: prompt },
-            { inlineData: { mimeType: cleanMime, data: cleanBase64 } }
-          ]
-        }],
-        generationConfig: {
-          temperature: 0,
-          responseMimeType: 'application/json'
-        }
-      })
-    });
+    const generationConfig = {
+      responseMimeType: 'application/json'
+    };
+    if (isNewGen) {
+      // Gunakan thinking MINIMAL agar respon sangat cepat & tidak terkena HTTP 504 timeout
+      generationConfig.thinkingConfig = { thinkingLevel: 'MINIMAL' };
+    } else if (/2\.5-flash/i.test(model)) {
+      generationConfig.temperature = 0;
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    } else {
+      generationConfig.temperature = 0;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+
+    let geminiResp;
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      geminiResp = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: cleanMime, data: cleanBase64 } }
+            ]
+          }],
+          generationConfig
+        })
+      });
+    } finally {
+      clearTimeout(timer);
+    }
 
     const geminiData = await geminiResp.json().catch(() => ({}));
     if (!geminiResp.ok) {
@@ -99,7 +124,7 @@ export default async function handler(req, res) {
     ).trim();
 
     if (!rawText) {
-      return res.status(502).json({ ok: false, error: 'AI tidak mengembalikan hasil. Coba foto ulang dengan cahaya lebih terang.' });
+      return res.status(502).json({ ok: false, error: 'AI tidak mengembalikan hasil. Coba foto ulang lebih dekat & terang.' });
     }
 
     let parsed = {};
@@ -113,25 +138,42 @@ export default async function handler(req, res) {
       parsed = JSON.parse(jsonMatch[0]);
     }
 
+    const srcCounts = parsed.counts && typeof parsed.counts === 'object' ? parsed.counts : parsed;
     const counts = {};
     let total = 0;
     let totalPieces = 0;
     for (const [key, value] of Object.entries(DENOM_VALUES)) {
-      const qty = sanitizeCount(parsed[key]);
+      const qty = sanitizeCount(srcCounts[key]);
       counts[key] = qty;
       total += qty * value;
       totalPieces += qty;
     }
 
+    const detections = Array.isArray(parsed.detections)
+      ? parsed.detections
+          .filter(d => d && DENOM_VALUES[d.denom] && Array.isArray(d.box) && d.box.length === 4)
+          .slice(0, 80)
+          .map(d => ({
+            denom: d.denom,
+            label: `1 × ${DENOM_LABELS[d.denom]}${d.uncertain ? ' ?' : ''}`,
+            box: d.box.map(n => Math.max(0, Math.min(1000, Number(n) || 0))),
+            uncertain: Boolean(d.uncertain)
+          }))
+      : [];
+
     return res.status(200).json({
       ok: true,
       counts,
+      detections,
       total,
       totalPieces,
       catatan: String(parsed.catatan || '').trim(),
       model
     });
   } catch (err) {
+    if (err?.name === 'AbortError') {
+      return res.status(504).json({ ok: false, error: 'Proses AI terlalu lama (timeout). Coba foto ulang lebih dekat.' });
+    }
     return res.status(500).json({ ok: false, error: err.message || 'Gagal memproses foto uang.' });
   }
 }

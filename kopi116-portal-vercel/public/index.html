@@ -5011,7 +5011,7 @@
           kScanStatus.textContent = msg;
         };
 
-        const compressImageToBase64 = (file, maxDim = 1280, quality = 0.82) => new Promise((resolve, reject) => {
+        const compressImageToBase64 = (file, maxDim = 1024, quality = 0.75) => new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
           reader.onload = () => {
@@ -5031,31 +5031,385 @@
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, w, h);
               const dataUrl = canvas.toDataURL('image/jpeg', quality);
-              resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg' });
+              resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg', dataUrl, width: w, height: h });
             };
             img.src = reader.result;
           };
           reader.readAsDataURL(file);
         });
 
-        if (kScanBtn && kScanInput) {
-          kScanBtn.onclick = () => kScanInput.click();
-          kScanInput.onchange = async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            kScanBtn.disabled = true;
-            setScanStatus('Memindai pecahan uang dengan AI...', 'loading');
-            try {
-              const { base64, mimeType } = await compressImageToBase64(file);
-              const resp = await apiFetch('/api/scan-uang', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ imageBase64: base64, mimeType })
-              });
-              const data = await resp.json().catch(() => ({}));
-              if (!resp.ok || !data.ok) {
-                throw new Error(data.error || ('HTTP ' + resp.status));
+        const ensureScanCameraModal = () => {
+          let el = document.getElementById('scan-camera-modal');
+          if (el) return el;
+          el = document.createElement('div');
+          el.id = 'scan-camera-modal';
+          el.className = 'hidden fixed inset-0 z-[9999] bg-[#12110f] text-white flex flex-col';
+          el.style.paddingTop = 'max(10px, env(safe-area-inset-top))';
+          el.style.paddingBottom = 'max(14px, env(safe-area-inset-bottom))';
+          el.innerHTML = `
+            <div id="scm-top-banner" class="hidden px-4 pt-2 pb-1 text-center shrink-0">
+              <div id="scm-top-pill" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-amber-950/90 text-amber-300 border border-amber-500/30">
+                Cek yang bertanda merah
+              </div>
+              <p id="scm-top-caption" class="text-[11px] text-stone-400 mt-1.5 leading-snug max-w-xs mx-auto">
+                Ini hitungan awal dari AI. Pastikan angka sudah sesuai sebelum tekan Pakai Hasil.
+              </p>
+            </div>
+
+            <div class="flex-1 min-h-0 px-3 py-2 flex flex-col">
+              <div class="relative flex-1 min-h-0 w-full rounded-[26px] overflow-hidden bg-black flex items-center justify-center">
+                <video id="scm-video" autoplay playsinline muted class="w-full h-full object-cover"></video>
+                <canvas id="scm-preview-canvas" class="hidden max-w-full max-h-full object-contain"></canvas>
+
+                <!-- Corner brackets & rule-of-thirds grid (live mode) -->
+                <div id="scm-guides" class="pointer-events-none absolute inset-0">
+                  <div class="absolute inset-0 grid grid-cols-3 grid-rows-3">
+                    <div class="border-r border-b border-white/15"></div>
+                    <div class="border-r border-b border-white/15"></div>
+                    <div class="border-b border-white/15"></div>
+                    <div class="border-r border-b border-white/15"></div>
+                    <div class="border-r border-b border-white/15"></div>
+                    <div class="border-b border-white/15"></div>
+                    <div class="border-r border-white/15"></div>
+                    <div class="border-r border-white/15"></div>
+                    <div></div>
+                  </div>
+                  <div class="absolute top-4 left-4 w-9 h-9 border-t-[3px] border-l-[3px] border-white rounded-tl-xl"></div>
+                  <div class="absolute top-4 right-4 w-9 h-9 border-t-[3px] border-r-[3px] border-white rounded-tr-xl"></div>
+                  <div class="absolute bottom-4 left-4 w-9 h-9 border-b-[3px] border-l-[3px] border-white rounded-bl-xl"></div>
+                  <div class="absolute bottom-4 right-4 w-9 h-9 border-b-[3px] border-r-[3px] border-white rounded-br-xl"></div>
+                </div>
+
+                <!-- Loading overlay -->
+                <div id="scm-loading" class="hidden absolute inset-0 bg-black/55 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3 px-6 text-center">
+                  <div class="w-9 h-9 rounded-full border-[3px] border-white/25 border-t-white animate-spin"></div>
+                  <div class="text-sm font-semibold text-white">Memindai pecahan uang...</div>
+                  <div class="text-[11px] text-stone-300">Tunggu sebentar, AI sedang menghitung</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live controls footer -->
+            <div id="scm-live-footer" class="px-4 pt-2 pb-1 space-y-2.5 shrink-0">
+              <div class="flex items-center justify-between gap-2">
+                <div id="scm-hint-pill" class="px-3.5 py-1.5 rounded-full bg-[#2b2926] text-stone-100 text-xs font-semibold">
+                  Arahkan ke uangnya
+                </div>
+                <button type="button" id="scm-btn-gallery" class="px-3 py-1.5 rounded-full text-xs font-semibold text-stone-300 hover:text-white active:scale-95">
+                  Pilih Galeri
+                </button>
+              </div>
+              <div>
+                <div id="scm-live-status" class="text-[15px] font-bold text-emerald-400">Siap scan. Ambil fotonya.</div>
+                <div class="text-[11px] text-stone-400 mt-0.5 leading-snug">Sebar uang agar tidak saling menumpuk. Tekan Ambil foto untuk hitungan AI.</div>
+              </div>
+              <div class="grid grid-cols-[1.45fr_0.95fr_0.95fr] gap-2.5 pt-1">
+                <button type="button" id="scm-btn-capture" class="h-12 rounded-full bg-[#f5f2ed] text-[#171614] font-bold text-sm active:scale-[0.98] transition">
+                  Ambil foto
+                </button>
+                <button type="button" id="scm-btn-torch" class="h-12 rounded-full bg-[#2e2c28] text-white font-semibold text-sm active:scale-[0.98] transition disabled:opacity-40">
+                  Senter
+                </button>
+                <button type="button" id="scm-btn-close" class="h-12 rounded-full bg-[#2e2c28] text-white font-semibold text-sm active:scale-[0.98] transition">
+                  Tutup
+                </button>
+              </div>
+            </div>
+
+            <!-- Result controls footer -->
+            <div id="scm-result-footer" class="hidden px-4 pt-1 pb-1 space-y-2.5 shrink-0">
+              <div class="rounded-2xl bg-[#1e1d1a] border border-white/10 px-4 py-3 space-y-2">
+                <div class="flex items-baseline justify-between gap-2">
+                  <span id="scm-res-pieces" class="text-xs font-semibold text-stone-300">0 lembar</span>
+                  <span id="scm-res-total" class="text-lg font-bold font-num text-white">Rp 0</span>
+                </div>
+                <div id="scm-res-breakdown" class="flex flex-wrap gap-1.5"></div>
+                <div id="scm-res-note" class="hidden text-[11px] text-amber-300 leading-snug"></div>
+              </div>
+              <div class="grid grid-cols-[1fr_1.4fr] gap-2.5">
+                <button type="button" id="scm-btn-retake" class="h-12 rounded-full bg-[#2e2c28] text-white font-semibold text-sm active:scale-[0.98] transition">
+                  + Foto lagi
+                </button>
+                <button type="button" id="scm-btn-apply" class="h-12 rounded-full bg-[#f5f2ed] text-[#171614] font-bold text-sm active:scale-[0.98] transition disabled:opacity-40">
+                  Pakai Hasil
+                </button>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(el);
+          return el;
+        };
+
+        const scmState = { stream: null, track: null, torchOn: false, lastResult: null };
+
+        const stopScanStream = () => {
+          if (scmState.stream) {
+            try { scmState.stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+          }
+          scmState.stream = null;
+          scmState.track = null;
+          scmState.torchOn = false;
+          const modal = document.getElementById('scan-camera-modal');
+          if (modal) {
+            const video = modal.querySelector('#scm-video');
+            if (video) video.srcObject = null;
+            const torchBtn = modal.querySelector('#scm-btn-torch');
+            if (torchBtn) {
+              torchBtn.textContent = 'Senter';
+              torchBtn.classList.remove('bg-amber-400', 'text-black');
+              torchBtn.classList.add('bg-[#2e2c28]', 'text-white');
+            }
+          }
+        };
+
+        const closeScanModal = () => {
+          stopScanStream();
+          const modal = document.getElementById('scan-camera-modal');
+          if (modal) modal.classList.add('hidden');
+          document.body.style.overflow = '';
+        };
+
+        const drawDetectionsOnCanvas = (canvas, imgEl, detections = []) => {
+          const w = imgEl.naturalWidth || imgEl.width || 1024;
+          const h = imgEl.naturalHeight || imgEl.height || 768;
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(imgEl, 0, 0, w, h);
+
+          if (!Array.isArray(detections) || detections.length === 0) return;
+
+          const baseScale = Math.max(1, Math.min(w, h) / 480);
+          const lineW = Math.max(2.5, Math.round(2.8 * baseScale));
+          const fontSize = Math.max(13, Math.round(14 * baseScale));
+          const padX = Math.round(8 * baseScale);
+          const padY = Math.round(4 * baseScale);
+
+          ctx.font = `700 ${fontSize}px system-ui, -apple-system, sans-serif`;
+          ctx.textBaseline = 'top';
+
+          detections.forEach(d => {
+            if (!d || !Array.isArray(d.box) || d.box.length !== 4) return;
+            const [ymin, xmin, ymax, xmax] = d.box;
+            const x = (xmin / 1000) * w;
+            const y = (ymin / 1000) * h;
+            const bw = Math.max(16, ((xmax - xmin) / 1000) * w);
+            const bh = Math.max(16, ((ymax - ymin) / 1000) * h);
+            const isUncertain = Boolean(d.uncertain);
+            const strokeColor = isUncertain ? '#ef4444' : '#22c55e';
+            const fillColor = isUncertain ? 'rgba(239,68,68,0.18)' : 'rgba(34,197,94,0.16)';
+            const pillColor = isUncertain ? '#dc2626' : '#16a34a';
+
+            ctx.fillStyle = fillColor;
+            ctx.strokeStyle = strokeColor;
+            ctx.lineWidth = lineW;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, 8 * baseScale);
+            else ctx.rect(x, y, bw, bh);
+            ctx.fill();
+            ctx.stroke();
+
+            const label = String(d.label || d.denom || '').trim();
+            if (!label) return;
+            const tw = ctx.measureText(label).width;
+            const pillW = tw + padX * 2;
+            const pillH = fontSize + padY * 2;
+            const px = Math.max(4, Math.min(w - pillW - 4, x));
+            const py = y >= pillH + 4 ? y - pillH - 2 : Math.min(h - pillH - 4, y + 4);
+
+            ctx.fillStyle = pillColor;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(px, py, pillW, pillH, 999);
+            else ctx.rect(px, py, pillW, pillH);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(label, px + padX, py + padY);
+          });
+        };
+
+        const runScanAndShowPreview = async (base64, mimeType, dataUrl) => {
+          const modal = ensureScanCameraModal();
+          const video = modal.querySelector('#scm-video');
+          const canvas = modal.querySelector('#scm-preview-canvas');
+          const guides = modal.querySelector('#scm-guides');
+          const loading = modal.querySelector('#scm-loading');
+          const liveFooter = modal.querySelector('#scm-live-footer');
+          const resultFooter = modal.querySelector('#scm-result-footer');
+          const topBanner = modal.querySelector('#scm-top-banner');
+          const topPill = modal.querySelector('#scm-top-pill');
+          const topCaption = modal.querySelector('#scm-top-caption');
+          const resPieces = modal.querySelector('#scm-res-pieces');
+          const resTotal = modal.querySelector('#scm-res-total');
+          const resBreakdown = modal.querySelector('#scm-res-breakdown');
+          const resNote = modal.querySelector('#scm-res-note');
+          const applyBtn = modal.querySelector('#scm-btn-apply');
+
+          modal.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+          stopScanStream();
+
+          video.classList.add('hidden');
+          guides.classList.add('hidden');
+          canvas.classList.remove('hidden');
+          liveFooter.classList.add('hidden');
+          resultFooter.classList.remove('hidden');
+          topBanner.classList.remove('hidden');
+          loading.classList.remove('hidden');
+          applyBtn.disabled = true;
+          scmState.lastResult = null;
+
+          topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-stone-800 text-stone-200 border border-white/10';
+          topPill.textContent = 'Menganalisis foto...';
+          topCaption.textContent = 'AI sedang membaca tiap lembar & keping uang.';
+          resPieces.textContent = 'Menghitung...';
+          resTotal.textContent = '...';
+          resBreakdown.innerHTML = '';
+          resNote.classList.add('hidden');
+
+          const imgEl = new Image();
+          await new Promise((res) => {
+            imgEl.onload = res;
+            imgEl.onerror = res;
+            imgEl.src = dataUrl;
+          });
+          drawDetectionsOnCanvas(canvas, imgEl, []);
+
+          kScanBtn.disabled = true;
+          setScanStatus('Memindai pecahan uang dengan AI...', 'loading');
+
+          try {
+            const resp = await apiFetch('/api/scan-uang', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ imageBase64: base64, mimeType })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.ok) {
+              throw new Error(data.error || ('HTTP ' + resp.status));
+            }
+
+            scmState.lastResult = data;
+            const detections = Array.isArray(data.detections) ? data.detections : [];
+            const hasUncertain = detections.some(d => d && d.uncertain);
+
+            drawDetectionsOnCanvas(canvas, imgEl, detections);
+
+            if (hasUncertain) {
+              topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-amber-950/90 text-amber-300 border border-amber-500/35';
+              topPill.textContent = 'Cek yang bertanda merah';
+              topCaption.textContent = 'Kotak merah tanda AI kurang yakin. Kamu tetap bisa edit angka setelah Pakai Hasil.';
+            } else if ((data.totalPieces || 0) > 0) {
+              topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-emerald-950/90 text-emerald-300 border border-emerald-500/35';
+              topPill.textContent = 'Scan selesai & siap dipakai';
+              topCaption.textContent = 'Cek ringkasan di bawah, lalu tekan Pakai Hasil untuk mengisi setoran.';
+            } else {
+              topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-stone-800 text-stone-200 border border-white/10';
+              topPill.textContent = 'Tidak ada uang terdeteksi';
+              topCaption.textContent = 'Coba foto lebih dekat, terang, dan sebar uang di permukaan kontras.';
+            }
+
+            resPieces.textContent = `${data.totalPieces || 0} lembar/keping`;
+            resTotal.textContent = formatRp(data.total || 0);
+
+            const labelMap = { '100rb': '100rb', '50rb': '50rb', '20rb': '20rb', '10rb': '10rb', '5rb': '5rb', '2rb': '2rb', '1rb': '1rb', '500rp': '500rp' };
+            const counts = data.counts || {};
+            const pills = Object.keys(labelMap)
+              .filter(k => Number(counts[k] || 0) > 0)
+              .map(k => `<span class="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-semibold text-stone-100">${labelMap[k]} × ${Number(counts[k])}</span>`);
+            resBreakdown.innerHTML = pills.join('') || '<span class="text-[11px] text-stone-400">Belum ada pecahan terdeteksi</span>';
+
+            if (data.catatan) {
+              resNote.textContent = `Catatan AI: ${data.catatan}`;
+              resNote.classList.remove('hidden');
+            }
+            applyBtn.disabled = false;
+            setScanStatus(`Preview siap: ${data.totalPieces || 0} lembar/keping (${formatRp(data.total || 0)}).`, true);
+          } catch (err) {
+            const msg = err.message || 'error server';
+            topPill.className = 'inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-bold bg-red-950/90 text-red-300 border border-red-500/35';
+            topPill.textContent = 'Gagal scan foto';
+            topCaption.textContent = msg;
+            resPieces.textContent = 'Error';
+            resTotal.textContent = 'Rp 0';
+            resNote.textContent = msg;
+            resNote.classList.remove('hidden');
+            setScanStatus(`Gagal scan foto: ${msg}`, false);
+            showToast('Gagal scan foto: ' + msg, 'warn');
+          } finally {
+            loading.classList.add('hidden');
+            kScanBtn.disabled = false;
+            if (kScanInput) kScanInput.value = '';
+          }
+        };
+
+        const openLiveScanCamera = async () => {
+          const modal = ensureScanCameraModal();
+          const video = modal.querySelector('#scm-video');
+          const canvas = modal.querySelector('#scm-preview-canvas');
+          const guides = modal.querySelector('#scm-guides');
+          const loading = modal.querySelector('#scm-loading');
+          const liveFooter = modal.querySelector('#scm-live-footer');
+          const resultFooter = modal.querySelector('#scm-result-footer');
+          const topBanner = modal.querySelector('#scm-top-banner');
+          const liveStatus = modal.querySelector('#scm-live-status');
+          const torchBtn = modal.querySelector('#scm-btn-torch');
+          const captureBtn = modal.querySelector('#scm-btn-capture');
+          const closeBtn = modal.querySelector('#scm-btn-close');
+          const galleryBtn = modal.querySelector('#scm-btn-gallery');
+          const retakeBtn = modal.querySelector('#scm-btn-retake');
+          const applyBtn = modal.querySelector('#scm-btn-apply');
+
+          // Bind modal button handlers once
+          if (!modal.dataset.bound) {
+            modal.dataset.bound = '1';
+            closeBtn.onclick = closeScanModal;
+            galleryBtn.onclick = () => {
+              stopScanStream();
+              if (kScanInput) kScanInput.click();
+            };
+            retakeBtn.onclick = () => openLiveScanCamera();
+            torchBtn.onclick = async () => {
+              if (!scmState.track) return;
+              try {
+                scmState.torchOn = !scmState.torchOn;
+                await scmState.track.applyConstraints({ advanced: [{ torch: scmState.torchOn }] });
+                if (scmState.torchOn) {
+                  torchBtn.textContent = 'Senter ON';
+                  torchBtn.classList.remove('bg-[#2e2c28]', 'text-white');
+                  torchBtn.classList.add('bg-amber-400', 'text-black');
+                } else {
+                  torchBtn.textContent = 'Senter';
+                  torchBtn.classList.remove('bg-amber-400', 'text-black');
+                  torchBtn.classList.add('bg-[#2e2c28]', 'text-white');
+                }
+              } catch (_) {
+                showToast('Senter tidak didukung di perangkat ini', 'warn');
               }
+            };
+            captureBtn.onclick = async () => {
+              if (!video.videoWidth || !video.videoHeight) {
+                showToast('Kamera belum siap, tunggu sebentar', 'warn');
+                return;
+              }
+              const maxDim = 1024;
+              let w = video.videoWidth;
+              let h = video.videoHeight;
+              if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.round(w * ratio);
+                h = Math.round(h * ratio);
+              }
+              const snap = document.createElement('canvas');
+              snap.width = w;
+              snap.height = h;
+              snap.getContext('2d').drawImage(video, 0, 0, w, h);
+              const dataUrl = snap.toDataURL('image/jpeg', 0.75);
+              await runScanAndShowPreview(dataUrl.split(',')[1], 'image/jpeg', dataUrl);
+            };
+            applyBtn.onclick = () => {
+              const data = scmState.lastResult;
+              if (!data) return;
               const counts = data.counts || {};
               denomInputs.forEach(inp => {
                 const key = inp.dataset.denomKey;
@@ -5066,12 +5420,67 @@
               updateSetoran();
               const noteTxt = data.catatan ? ` · Catatan: ${data.catatan}` : '';
               setScanStatus(`Terdeteksi ${data.totalPieces || 0} lembar/keping (${formatRp(data.total || 0)})${noteTxt}`, true);
-              showToast(`Scan selesai: ${formatRp(data.total || 0)}`);
+              showToast(`Scan diterapkan: ${formatRp(data.total || 0)}`);
+              closeScanModal();
+            };
+          }
+
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            if (kScanInput) kScanInput.click();
+            return;
+          }
+
+          modal.classList.remove('hidden');
+          document.body.style.overflow = 'hidden';
+          video.classList.remove('hidden');
+          guides.classList.remove('hidden');
+          canvas.classList.add('hidden');
+          loading.classList.add('hidden');
+          topBanner.classList.add('hidden');
+          resultFooter.classList.add('hidden');
+          liveFooter.classList.remove('hidden');
+          liveStatus.textContent = 'Membuka kamera...';
+          liveStatus.className = 'text-[15px] font-bold text-amber-300';
+          torchBtn.disabled = true;
+
+          stopScanStream();
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1280 },
+                height: { ideal: 960 }
+              },
+              audio: false
+            });
+            scmState.stream = stream;
+            const track = stream.getVideoTracks()[0] || null;
+            scmState.track = track;
+            video.srcObject = stream;
+            await video.play().catch(() => {});
+
+            const caps = track && typeof track.getCapabilities === 'function' ? track.getCapabilities() : {};
+            torchBtn.disabled = !caps.torch;
+
+            liveStatus.textContent = 'Sudah jelas. Ambil fotonya.';
+            liveStatus.className = 'text-[15px] font-bold text-emerald-400';
+          } catch (_) {
+            closeScanModal();
+            if (kScanInput) kScanInput.click();
+          }
+        };
+
+        if (kScanBtn && kScanInput) {
+          kScanBtn.onclick = () => openLiveScanCamera();
+          kScanInput.onchange = async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+              const { base64, mimeType, dataUrl } = await compressImageToBase64(file, 1024, 0.75);
+              await runScanAndShowPreview(base64, mimeType, dataUrl);
             } catch (err) {
-              setScanStatus(`Gagal scan foto: ${err.message || 'error server'}`, false);
-              showToast('Gagal scan foto: ' + (err.message || 'error'), 'warn');
-            } finally {
-              kScanBtn.disabled = false;
+              setScanStatus(`Gagal membaca foto: ${err.message || 'error'}`, false);
+              showToast('Gagal membaca foto', 'warn');
               kScanInput.value = '';
             }
           };

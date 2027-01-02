@@ -140,15 +140,25 @@ function normalizeDateCell(raw, defaultYear, defaultMonth) {
 
 function parseMonthHeader(raw) {
   const s = String(raw || '').toLowerCase().trim();
+  if (!s) return null;
   const monthMap = {
-    januari: 1, january: 1, feb: 2, februari: 2, february: 2,
-    maret: 3, march: 3, april: 4, mei: 5, may: 5,
-    juni: 6, june: 6, juli: 7, july: 7, agustus: 8, august: 8,
-    september: 9, oktober: 10, october: 10, november: 11,
-    desember: 12, december: 12
+    jan: 1, januari: 1, january: 1,
+    feb: 2, februari: 2, february: 2,
+    mar: 3, maret: 3, march: 3,
+    apr: 4, april: 4,
+    mei: 5, may: 5,
+    jun: 6, juni: 6, june: 6,
+    jul: 7, juli: 7, july: 7,
+    agu: 8, aug: 8, agustus: 8, august: 8,
+    sep: 9, sept: 9, september: 9,
+    okt: 10, oct: 10, oktober: 10, october: 10,
+    nov: 11, november: 11,
+    des: 12, dec: 12, desember: 12, december: 12
   };
-  const m = s.match(/(januari|january|februari|february|maret|march|april|mei|may|juni|june|juli|july|agustus|august|september|oktober|october|november|desember|december)\s+(20\d{2})/);
-  if (m) return { month: monthMap[m[1]], year: parseInt(m[2], 10) };
+  const m = s.match(/\b(januari|january|jan|februari|february|feb|maret|march|mar|april|apr|mei|may|juni|june|jun|juli|july|jul|agustus|august|agu|aug|september|sept|sep|oktober|october|okt|oct|november|nov|desember|december|des|dec)\s+(20\d{2})\b/);
+  if (m && monthMap[m[1]]) return { month: monthMap[m[1]], year: parseInt(m[2], 10) };
+  const mNum = s.match(/\b(20\d{2})[\-\/](0?[1-9]|1[0-2])\b/);
+  if (mNum) return { month: parseInt(mNum[2], 10), year: parseInt(mNum[1], 10) };
   return null;
 }
 
@@ -163,7 +173,7 @@ async function resolveAbsenRow(sheets, tab, tanggal) {
   try {
     const resp = await sheets.spreadsheets.values.get({
       spreadsheetId: ABSEN_ID,
-      range: `${tab}!A1:B200`
+      range: `${tab}!A1:H500`
     });
     const rows = resp.data.values || [];
     let ctxYear = targetYear;
@@ -171,14 +181,20 @@ async function resolveAbsenRow(sheets, tab, tanggal) {
     let sawMonthHeader = false;
 
     for (let i = 0; i < rows.length; i++) {
-      const a = String(rows[i]?.[0] || '').trim();
-      const b = String(rows[i]?.[1] || '').trim();
-      const mh = parseMonthHeader(`${a} ${b}`);
-      if (mh) {
-        ctxYear = mh.year;
-        ctxMonth = mh.month;
-        sawMonthHeader = true;
-        continue;
+      const row = rows[i] || [];
+      const a = String(row[0] || '').trim();
+      const b = String(row[1] || '').trim();
+      const fullLine = row.slice(0, 8).map(c => String(c || '').trim()).join(' ');
+      // Hanya deteksi baris header bulan (hindari baris tanggal seperti "1 Januari 2027")
+      const isDateRow = Boolean(normalizeDateCell(a, null, null) || normalizeDateCell(b, null, null));
+      if (!isDateRow) {
+        const mh = parseMonthHeader(fullLine);
+        if (mh) {
+          ctxYear = mh.year;
+          ctxMonth = mh.month;
+          sawMonthHeader = true;
+          continue;
+        }
       }
       const normA = normalizeDateCell(a, sawMonthHeader ? ctxYear : null, sawMonthHeader ? ctxMonth : null);
       const normB = normalizeDateCell(b, sawMonthHeader ? ctxYear : null, sawMonthHeader ? ctxMonth : null);
@@ -260,27 +276,31 @@ export default async function handler(req, res) {
         try {
           const resp = await sheets.spreadsheets.values.get({
             spreadsheetId: ABSEN_ID,
-            range: `${tab}!A1:H200`
+            range: `${tab}!A1:H500`
           });
           const rows = resp.data.values || [];
           const parsedRows = [];
-          let ctxYear = 2026;
-          let ctxMonth = 12;
+          let ctxYear = tYear;
+          let ctxMonth = tMonth;
           let sawHeader = false;
 
           for (let i = 0; i < rows.length; i++) {
             const r = rows[i] || [];
             const a = String(r[0] || '').trim();
             const b = String(r[1] || '').trim();
-            const mh = parseMonthHeader(`${a} ${b}`);
-            if (mh) {
-              ctxYear = mh.year;
-              ctxMonth = mh.month;
-              sawHeader = true;
-              continue;
+            const fullLine = r.slice(0, 8).map(c => String(c || '').trim()).join(' ');
+            const isDateRow = Boolean(normalizeDateCell(a, null, null) || normalizeDateCell(b, null, null));
+            if (!isDateRow) {
+              const mh = parseMonthHeader(fullLine);
+              if (mh) {
+                ctxYear = mh.year;
+                ctxMonth = mh.month;
+                sawHeader = true;
+                continue;
+              }
             }
-            const dateISO = normalizeDateCell(a, sawHeader ? ctxYear : 2026, sawHeader ? ctxMonth : 12)
-              || normalizeDateCell(b, sawHeader ? ctxYear : 2026, sawHeader ? ctxMonth : 12);
+            const dateISO = normalizeDateCell(a, sawHeader ? ctxYear : tYear, sawHeader ? ctxMonth : tMonth)
+              || normalizeDateCell(b, sawHeader ? ctxYear : tYear, sawHeader ? ctxMonth : tMonth);
             if (!dateISO) continue;
             const m1 = String(r[2] || '').trim();
             const k1 = String(r[3] || '').trim();
